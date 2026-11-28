@@ -1,0 +1,48 @@
+name: Base do algoritmo (Matriz + Seguranca -> portal)
+
+# 28/11/2026 (Robson): substitui a tarefa agendada do Claude que atualizava a base do algoritmo de equipes.
+# Baixa Matriz, Seguranca e Diario de Bordo do Dropbox, atualiza certificados numa copia, recalcula e manda ao portal.
+# A Matriz do Dropbox NAO e alterada. Sem alerta automatico (o Robson confere). Manual: Run workflow (dry_run true so testa).
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = so testa (portal nao grava); false = grava a base nova"
+        required: true
+        default: "true"
+  schedule:
+    - cron: "40 9 * * *"   # 06:40 Brasilia, todo dia
+
+concurrency:
+  group: base-algoritmo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dependencias
+        run: |
+          pip install openpyxl
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-calc > /dev/null
+      - name: Gerar e enviar a base
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          PORTAL_STATUS_URL: ${{ secrets.PORTAL_STATUS_URL }}
+          PORTAL_STATUS_KEY: ${{ secrets.PORTAL_STATUS_KEY }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: python tools/base_algoritmo.py
