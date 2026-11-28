@@ -521,6 +521,8 @@
     var row = vPage.querySelector('tr[data-vr="' + mat + '"]'), t = vDados.filter(function (x) { return x.mat === mat; })[0]; if (!row || !t) return;
     var s = row.querySelector('select').value, m = row.querySelector('input').value, msg = row.querySelector('[data-vs="' + mat + '"]');
     if (s === t.status && m === t.motivo) return;
+    // v62 (28/11/2026, Robson): Desligado apaga a linha do tecnico na VAGAS (proximo sincronismo, ate 15 min) -> confirma antes
+    if (s === 'Desligado' && s !== t.status && !window.confirm('Desligar ' + t.nome + ' (mat. ' + mat + ')?\n\nA linha dele será APAGADA da planilha VAGAS no próximo sincronismo (até 15 min) e ele sai do portal e do algoritmo.\nNão tem volta pelo portal (fica só um backup do arquivo da VAGAS).')) { row.querySelector('select').value = t.status; return; }
     msg.textContent = 'Salvando…';
     EWAuth.post({ action: 'indicarEquipes', modo: 'statusSalvar', mat: mat, status: s, motivo: m }).then(function (j) {
       if (!j || !j.ok) throw new Error(j && j.motivo === 'NEGADO' ? 'NEGADO' : (j && j.error) || 'falha');
@@ -637,4 +639,50 @@
   setTimeout(carregar, 2500);
   setTimeout(carregar, 15000);
   setInterval(carregar, 10 * 60 * 1000);
+})();
+
+/* ===== 28/11/2026 (Robson): BLOCO 5 (Temas diversos) — projetos concluídos aguardando avaliação dos setores =====
+   Fonte: Portal Administrativo › Avaliação de projetos (?acao=avaliacoes, só leitura, sem notas). Caixinha por setor:
+   ✓ verde = avaliou (primeiro nome de quem avaliou) · ✗ laranja = aguardando. O projeto some quando todos os setores avaliarem.
+   As notas vão para o algoritmo de equipes pela aba EQ_AvalNotas (gravada pelo portal a cada avaliação). */
+(function () {
+  var URL_AV = 'https://script.google.com/macros/s/AKfycbyIT6qWi8CXQog8eQ6EHg65_CDVc1JPevbCGUj9wziNuhHDhyWXmOXvk-9shPrNwuxe/exec?acao=avaliacoes';
+  var dados = null;
+  var st = document.createElement('style');
+  st.textContent = '#rdoAval .rdoav{margin:0 0 14px;border:1px solid var(--line,#1E4363);border-left:4px solid #F28C28;border-radius:10px;padding:10px 12px;background:var(--panel,#0F2A40)}' +
+    '#rdoAval h4{margin:0 0 6px;font:700 16px Montserrat,Arial,sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#rdoAval h4 b{background:#F28C28;color:#fff;border-radius:10px;padding:1px 9px;font-size:12px}' +
+    '#rdoAval .rdoav-p{padding:8px 0;border-top:1px dashed var(--line,#1E4363)}#rdoAval .rdoav-t{font-weight:700;font-size:15px}#rdoAval .rdoav-t small{font-weight:400;opacity:.75;margin-left:6px;font-size:13px}' +
+    '#rdoAval .rdoav-s{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#rdoAval .rdoav-c{font-size:13px;font-weight:700;border-radius:6px;padding:4px 10px;border:1px solid}' +
+    '#rdoAval .rdoav-c.ok{color:#12A874;border-color:#12A874;background:rgba(18,168,116,.12)}#rdoAval .rdoav-c.pe{color:#E8781A;border-color:#E8781A;background:rgba(242,140,40,.10)}' +
+    '#rdoAval .rdoav-c small{font-weight:500;opacity:.85;margin-left:4px}#rdoAval .rdoav-r{font-size:12px;opacity:.7;margin-top:6px}';
+  document.head.appendChild(st);
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function br(d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : esc(d); }
+  function html() {
+    if (!dados || !dados.projetos) return '';
+    var P = dados.projetos;
+    if (!P.length) return '<div class="rdoav"><h4>Avaliação de projetos concluídos</h4><div style="color:#12A874;font-size:12.5px">✓ Nenhum projeto aguardando avaliação dos setores.</div></div>';
+    return '<div class="rdoav"><h4>Avaliação de projetos concluídos <b>' + P.length + ' projeto' + (P.length > 1 ? 's' : '') + ' pendente' + (P.length > 1 ? 's' : '') + '</b></h4>' +
+      P.map(function (p) {
+        return '<div class="rdoav-p"><div class="rdoav-t">' + esc(p.parque) + '<small>' + esc(p.codigo) + ' · ' + esc(p.cliente) + ' · fim ' + br(p.fim) + (p.dias != null ? ' · há ' + p.dias + ' dia' + (p.dias === 1 ? '' : 's') : '') + ' · faltam ' + p.pendentes + '</small></div><div class="rdoav-s">' +
+          (p.setores || []).map(function (s) {
+            return s.ok ? '<span class="rdoav-c ok" title="Avaliado por ' + esc(s.avaliador) + ' em ' + br(s.em) + '">✓ ' + esc(s.setor) + '<small>' + esc(s.avaliador) + '</small></span>'
+              : '<span class="rdoav-c pe" title="Aguardando avaliação do setor">✗ ' + esc(s.setor) + '<small>aguardando</small></span>';
+          }).join('') + '</div></div>';
+      }).join('') + '<div class="rdoav-r">Avaliar em Portal Administrativo › Avaliação de projetos. O projeto sai daqui quando todos os setores avaliarem. Atualizado ' + esc(dados.gerado_em || '') + '.</div></div>';
+  }
+  function pintar() {
+    var b5 = document.getElementById('b5'); if (!b5) return;
+    var box = document.getElementById('rdoAval'), h = html();
+    if (!box) { box = document.createElement('div'); box.id = 'rdoAval'; b5.insertBefore(box, b5.firstChild); }
+    if (box.getAttribute('data-h') !== h) { box.setAttribute('data-h', h); box.innerHTML = h; }
+  }
+  function carregar() {
+    fetch(URL_AV + '&t=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) { dados = j; pintar(); } }).catch(function () { });
+  }
+  function iniciar() {
+    carregar(); setInterval(carregar, 10 * 60 * 1000);
+    new MutationObserver(function () { if (dados && document.getElementById('b5') && !document.getElementById('rdoAval')) pintar(); }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
