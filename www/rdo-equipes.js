@@ -720,7 +720,7 @@
     var p = parque(id); if (!p) return;
     var nome = String(p.NomeParque || '').trim() || 'este projeto';
     if (!confirm('Finalizar "' + nome + '"?\n\n• O card sai do Bloco 1 (a equipe fica livre para outro projeto).\n' +
-      '• Abre a avaliação de fim de projeto para TODOS os setores (Bloco 5).\n• As notas alimentam o algoritmo de montagem de equipes.\n\n' +
+      '• Abre a avaliação de fim de projeto para TODOS os setores (Bloco 5), com todos os técnicos que passaram pelo projeto (RDOs + equipe atual).\n• As notas alimentam o algoritmo de montagem de equipes.\n\n' +
       'Se o card foi criado por engano, use "Excluir projeto".')) return;
     b.disabled = true; b.textContent = 'Finalizando…';
     var r;
@@ -740,7 +740,7 @@
       if (typeof renderKpis === 'function') renderKpis();
     } catch (e2) { console.error('finalizar: tela', e2); }
     var f = r.result && r.result.finalizado;
-    alert('Projeto "' + nome + '" finalizado.' + (f ? '\nAvaliação de fim de projeto aberta (' + f.tecnicos + ' técnico(s)) — aparece no Bloco 5.' +
+    alert('Projeto "' + nome + '" finalizado.' + (f ? '\nAvaliação de fim de projeto aberta para ' + f.tecnicos + ' técnico(s) que passaram pelo projeto' + (f.desde ? ' desde ' + f.desde.split('-').reverse().join('/') : '') + ' — aparece no Bloco 5.' +
       (f.semMatricula ? '\n⚠ ' + f.semMatricula + ' nome(s) sem matrícula reconhecida na VAGAS: a nota deles não entra no algoritmo.' : '') : ''));
     if (typeof window.rdoAvalRecarregar === 'function') setTimeout(window.rdoAvalRecarregar, 5000);
   }
