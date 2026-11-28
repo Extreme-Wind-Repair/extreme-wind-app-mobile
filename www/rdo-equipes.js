@@ -253,7 +253,7 @@
           if (f0.abr === 'brasil' && f0.uf) campos.Estado = f0.uf;
           if (f0.dur) campos.Duracao = f0.dur;
           if (at0) campos.Tipo = at0[1];
-          if (cl0) campos.Fabricante = cl0[1];
+          if (cl0) { campos.Fabricante = cl0[1]; payload.template.Fabricante = cl0[1]; window.__npFab = cl0[1]; }   /* 28/11: logo do cliente já na criação (antes nascia GE) */
         }
       }
       var pr = orig.apply(this, arguments);
@@ -266,7 +266,7 @@
         return seq.then(function () {
           var n = 0, t = setInterval(function () {
             var L = (typeof DATA !== 'undefined' && DATA && DATA.parques) || [], p = L.filter(function (x) { return x.ParkID === id; })[0];
-            if (p) { Object.keys(campos).forEach(function (k) { p[k] = String(campos[k]).replace(/^'/, ''); }); clearInterval(t); if (typeof renderBlock === 'function') renderBlock('b3'); } else if (++n > 75) clearInterval(t);
+            if (p) { Object.keys(campos).forEach(function (k) { p[k] = String(campos[k]).replace(/^'/, ''); }); clearInterval(t); if (typeof renderBlock === 'function') renderBlock('b3'); } else if (++n > 600) clearInterval(t);
           }, 200);
           return resp;
         });
