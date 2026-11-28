@@ -116,7 +116,7 @@
     function v(id) { var e = root.querySelector('#' + pref + id); return e ? e.value : ''; }
     var atv = v('Atv'), c = ATIVIDADES.filter(function (a) { return a[0] === atv; })[0], cordas = c && c[2] === 'c';
     var dtTopo = root.querySelector('#npDataInicio');   // Novo Projeto: a busca usa a Data Prevista Início de cima
-    return { cli: v('Cli'), atv: atv, abr: v('Abr'), uf: v('Uf'), dt: v('Dt') || (dtTopo ? dtTopo.value : ''), dur: v('Dur'), qtd: cordas ? '3' : v('For'), cordas: cordas };
+    return { cli: v('Cli'), atv: atv, abr: v('Abr'), uf: v('Uf'), dt: v('Dt') || (dtTopo ? dtTopo.value : ''), dur: v('Dur'), cid: String(v('Cid') || '').trim(), qtd: cordas ? '3' : v('For'), cordas: cordas };
   }
   function aplicarRegras(pref, root) {
     var abr = root.querySelector('#' + pref + 'Abr').value, selC = root.querySelector('#' + pref + 'Cli'), selA = root.querySelector('#' + pref + 'Atv'), sf = root.querySelector('#' + pref + 'For');
@@ -134,6 +134,7 @@
       '<label class="rdoeq-field">Atividade<select class="rdoeq-sel" id="' + pref + 'Atv">' + opts(ATIVIDADES, 'Selecione…') + '</select></label>' +
       '<label class="rdoeq-field">Abrangência<select class="rdoeq-sel" id="' + pref + 'Abr"><option value="">Selecione…</option><option value="brasil">Brasil</option><option value="exterior">Exterior</option></select></label>' +
       '<label class="rdoeq-field">Local do projeto (UF)<select class="rdoeq-sel" id="' + pref + 'Uf"><option value="">Não informar</option>' + UFS.map(function (u) { return '<option value="' + u + '">' + u + '</option>'; }).join('') + '</select></label>' +
+      (pref === 'rdoeqM' ? '<label class="rdoeq-field">Cidade do projeto<input type="text" class="rdoeq-sel" id="' + pref + 'Cid" maxlength="60" placeholder="Ex.: Parazinho"></label>' : '') +
       (pref === 'rdoeqM'   /* 28/11/2026 (Robson): no Novo Projeto a data de início fica só no campo de cima; aqui vira a DURAÇÃO prevista */
         ? '<label class="rdoeq-field">Previsão de duração do projeto<select class="rdoeq-sel" id="' + pref + 'Dur" title="Ao entrar no Bloco 1, a previsão de término é calculada: data de entrada + duração">' + opts(DURACOES, 'Selecione…') + '</select></label>'
         : '<label class="rdoeq-field">Previsão de início<input type="date" class="rdoeq-sel" id="' + pref + 'Dt" title="Opcional: considera também técnicos cujo projeto atual termina antes desta data"></label>') +
@@ -252,6 +253,7 @@
           var at0 = ATIVIDADES.filter(function (x) { return x[0] === f0.atv; })[0], cl0 = CLIENTES.filter(function (x) { return x[0] === f0.cli; })[0];
           if (f0.abr === 'brasil' && f0.uf) campos.Estado = f0.uf;
           if (f0.dur) campos.Duracao = f0.dur;
+          if (f0.cid) campos.Cidade = f0.cid;
           if (at0) campos.Tipo = at0[1];
           if (cl0) { campos.Fabricante = cl0[1]; payload.template.Fabricante = cl0[1]; window.__npFab = cl0[1]; }   /* 28/11: logo do cliente já na criação (antes nascia GE) */
         }
@@ -799,4 +801,39 @@
     return true;
   }
   if (!gancho()) { var t = 0, iv = setInterval(function () { if (gancho() || ++t > 120) clearInterval(iv); }, 500); }
+})();
+/* 28/11/2026 (Robson): caixa CIDADE ao lado de Estado em todos os cards (editável, grava na coluna "Cidade" de RD_Parques)
+   e campo "Cidade do projeto" no Novo Projeto. Estado e Cidade ficam sempre na mesma linha. */
+(function () {
+  'use strict';
+  var feito = false;
+  function campo(ch) { var v = ch.querySelector('[data-field]'); return v ? v.getAttribute('data-field') : ''; }
+  function instalar() {
+    if (feito) return true;
+    if (typeof buildChipsHtml !== 'function' || typeof CHIP_ORDER === 'undefined' || typeof CHIP_LABELS === 'undefined') return false;
+    feito = true;
+    CHIP_LABELS.Cidade = 'Cidade';
+    var orig = buildChipsHtml;
+    window.buildChipsHtml = function (p) {
+      var h = orig.apply(this, arguments);
+      if (!p || p.Placeholder || h.indexOf('data-field="Estado"') < 0) return h;
+      var tpl = document.createElement('template'); tpl.innerHTML = h;
+      var chips = Array.prototype.slice.call(tpl.content.children);
+      var esc = typeof escapeHtml === 'function' ? escapeHtml : function (s) { return String(s); };
+      var cid = document.createElement('template');
+      cid.innerHTML = '<span class="chip"><span class="chip-label">Cidade</span><span class="chip-value" contenteditable="true" data-field="Cidade">' + esc(p.Cidade == null ? '' : p.Cidade) + '</span></span>';
+      var iE = chips.findIndex(function (c) { return campo(c) === 'Estado'; });
+      if (iE % 2 === 1) {                       // Estado na coluna da direita: o Cliente sobe para o lugar dele
+        var iC = chips.findIndex(function (c) { return campo(c) === 'Cliente'; });
+        if (iC > iE) { var cl = chips.splice(iC, 1)[0]; chips.splice(iE, 0, cl); iE++; }
+      }
+      chips.splice(iE + 1, 0, cid.content.firstElementChild);
+      var iCli = chips.findIndex(function (c) { return campo(c) === 'Cliente'; });
+      chips.forEach(function (c) { if (campo(c) === 'Especialista' && iCli >= 0) c.style.gridColumn = String((iCli % 2) + 1); });
+      return chips.map(function (c) { return c.outerHTML; }).join('');
+    };
+    try { ['b1', 'b2', 'b3'].forEach(function (b) { renderBlock(b); }); } catch (e) { }
+    return true;
+  }
+  if (!instalar()) { var t = 0, iv = setInterval(function () { if (instalar() || ++t > 120) clearInterval(iv); }, 500); }
 })();
