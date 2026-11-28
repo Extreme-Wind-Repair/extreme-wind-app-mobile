@@ -681,8 +681,76 @@
     fetch(URL_AV + '&t=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) { dados = j; pintar(); } }).catch(function () { });
   }
   function iniciar() {
+    window.rdoAvalRecarregar = carregar;
     carregar(); setInterval(carregar, 10 * 60 * 1000);
     new MutationObserver(function () { if (dados && document.getElementById('b5') && !document.getElementById('rdoAval')) pintar(); }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+/* 28/11/2026 (Robson): FINALIZAR PROJETO no Bloco 1 da Reunião Diária.
+   Botão verde ao lado do "Excluir projeto" (só nos cards ativos do Bloco 1). Ao finalizar, o servidor guarda
+   parque, cliente e equipe (com matrícula) em RD_Finalizados e tira o card; o Portal Administrativo abre a
+   avaliação de fim de projeto para TODOS os setores, que aparece no Bloco 5. A equipe pode ir para outro projeto.
+   "Excluir projeto" continua para card criado por engano (não gera avaliação). */
+(function () {
+  'use strict';
+  var ROTULO = '✅ Finalizar projeto';
+  function css() {
+    if (document.getElementById('rdoFinCss')) return;
+    var st = document.createElement('style'); st.id = 'rdoFinCss';
+    st.textContent = '.btn-finalizar-park{background:#12A874;color:#fff;border:0;border-radius:6px;padding:6px 12px;margin-right:8px;font:700 13px Montserrat,Arial,sans-serif;cursor:pointer}' +
+      '.btn-finalizar-park:hover{filter:brightness(1.08)}.btn-finalizar-park:disabled{opacity:.6;cursor:wait}';
+    document.head.appendChild(st);
+  }
+  function lista(k) { try { return (DATA && DATA[k]) || []; } catch (e) { return []; } }
+  function parque(id) { return lista('parques').filter(function (x) { return x.ParkID === id; })[0] || null; }
+  function por() {
+    document.querySelectorAll('.panel[data-parkid] .btn-delete-park').forEach(function (del) {
+      if (del.parentNode.querySelector('.btn-finalizar-park')) return;
+      var pn = del.closest('.panel'), p = pn && parque(pn.dataset.parkid);
+      if (!p || p.Placeholder || p.Bloco !== 'b1' || !String(p.NomeParque || '').trim()) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn-finalizar-park'; b.textContent = ROTULO;
+      b.title = 'Projeto terminou: guarda a equipe e abre a avaliação de fim de projeto para todos os setores (Bloco 5)';
+      b.addEventListener('click', function () { finalizar(pn.dataset.parkid, b); });
+      del.parentNode.insertBefore(b, del);
+    });
+  }
+  async function finalizar(id, b) {
+    var p = parque(id); if (!p) return;
+    var nome = String(p.NomeParque || '').trim() || 'este projeto';
+    if (!confirm('Finalizar "' + nome + '"?\n\n• O card sai do Bloco 1 (a equipe fica livre para outro projeto).\n' +
+      '• Abre a avaliação de fim de projeto para TODOS os setores (Bloco 5).\n• As notas alimentam o algoritmo de montagem de equipes.\n\n' +
+      'Se o card foi criado por engano, use "Excluir projeto".')) return;
+    b.disabled = true; b.textContent = 'Finalizando…';
+    var r;
+    try { r = await window.apiPost({ action: 'finalizePark', parkId: id }); } catch (e) { r = { ok: false, motivo: 'conexão: ' + e.message }; }
+    if (!r || r.ok === false) {
+      var m = (r && (r.motivo || r.error)) || 'erro desconhecido';
+      if (m === 'SO_BLOCO1') m = 'só dá para finalizar card ativo do Bloco 1';
+      if (m === 'NEGADO') m = 'seu perfil não pode finalizar projetos';
+      alert('Não foi possível finalizar: ' + m);
+      b.disabled = false; b.textContent = ROTULO; return;
+    }
+    try {
+      DATA.parques = lista('parques').filter(function (x) { return x.ParkID !== id; });
+      DATA.equipe = lista('equipe').filter(function (x) { return x.ParkID !== id; });
+      DATA.aprovados = lista('aprovados').filter(function (x) { return x.ParkID !== id; });
+      if (typeof renderBlock === 'function') renderBlock('b1');
+      if (typeof renderKpis === 'function') renderKpis();
+    } catch (e2) { console.error('finalizar: tela', e2); }
+    var f = r.result && r.result.finalizado;
+    alert('Projeto "' + nome + '" finalizado.' + (f ? '\nAvaliação de fim de projeto aberta (' + f.tecnicos + ' técnico(s)) — aparece no Bloco 5.' +
+      (f.semMatricula ? '\n⚠ ' + f.semMatricula + ' nome(s) sem matrícula reconhecida na VAGAS: a nota deles não entra no algoritmo.' : '') : ''));
+    if (typeof window.rdoAvalRecarregar === 'function') setTimeout(window.rdoAvalRecarregar, 5000);
+  }
+  function iniciar() {
+    css(); por();
+    var agendado = false;
+    new MutationObserver(function () {
+      if (agendado) return; agendado = true;
+      requestAnimationFrame(function () { agendado = false; por(); });
+    }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
