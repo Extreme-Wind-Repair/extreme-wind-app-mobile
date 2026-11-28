@@ -115,7 +115,8 @@
   function ler(pref, root) {
     function v(id) { var e = root.querySelector('#' + pref + id); return e ? e.value : ''; }
     var atv = v('Atv'), c = ATIVIDADES.filter(function (a) { return a[0] === atv; })[0], cordas = c && c[2] === 'c';
-    return { cli: v('Cli'), atv: atv, abr: v('Abr'), uf: v('Uf'), dt: v('Dt'), qtd: cordas ? '3' : v('For'), cordas: cordas };
+    var dtTopo = root.querySelector('#npDataInicio');   // Novo Projeto: a busca usa a Data Prevista Início de cima
+    return { cli: v('Cli'), atv: atv, abr: v('Abr'), uf: v('Uf'), dt: v('Dt') || (dtTopo ? dtTopo.value : ''), dur: v('Dur'), qtd: cordas ? '3' : v('For'), cordas: cordas };
   }
   function aplicarRegras(pref, root) {
     var abr = root.querySelector('#' + pref + 'Abr').value, selC = root.querySelector('#' + pref + 'Cli'), selA = root.querySelector('#' + pref + 'Atv'), sf = root.querySelector('#' + pref + 'For');
@@ -126,13 +127,16 @@
     sf.closest('.rdoeq-field').hidden = !ehSolo; if (!ehSolo) sf.value = '';
     var su = root.querySelector('#' + pref + 'Uf'); if (su) { su.closest('.rdoeq-field').hidden = abr === 'exterior'; if (abr === 'exterior') su.value = ''; }   // UF só vale para projeto no Brasil
   }
+  var DURACOES = [['1 semana', '1 semana'], ['15 dias', '15 dias'], ['1 mês', '1 mês'], ['2 meses', '2 meses'], ['3 meses', '3 meses'], ['4 meses', '4 meses'], ['5 meses', '5 meses'], ['6 meses', '6 meses']];
   var UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
   function camposHtml(pref) {
     return '<label class="rdoeq-field">Cliente<select class="rdoeq-sel" id="' + pref + 'Cli">' + opts(CLIENTES, 'Selecione…') + '</select></label>' +
       '<label class="rdoeq-field">Atividade<select class="rdoeq-sel" id="' + pref + 'Atv">' + opts(ATIVIDADES, 'Selecione…') + '</select></label>' +
       '<label class="rdoeq-field">Abrangência<select class="rdoeq-sel" id="' + pref + 'Abr"><option value="">Selecione…</option><option value="brasil">Brasil</option><option value="exterior">Exterior</option></select></label>' +
       '<label class="rdoeq-field">Local do projeto (UF)<select class="rdoeq-sel" id="' + pref + 'Uf"><option value="">Não informar</option>' + UFS.map(function (u) { return '<option value="' + u + '">' + u + '</option>'; }).join('') + '</select></label>' +
-      '<label class="rdoeq-field">Previsão de início<input type="date" class="rdoeq-sel" id="' + pref + 'Dt" title="Opcional: considera também técnicos cujo projeto atual termina antes desta data"></label>' +
+      (pref === 'rdoeqM'   /* 28/11/2026 (Robson): no Novo Projeto a data de início fica só no campo de cima; aqui vira a DURAÇÃO prevista */
+        ? '<label class="rdoeq-field">Previsão de duração do projeto<select class="rdoeq-sel" id="' + pref + 'Dur" title="Ao entrar no Bloco 1, a previsão de término é calculada: data de entrada + duração">' + opts(DURACOES, 'Selecione…') + '</select></label>'
+        : '<label class="rdoeq-field">Previsão de início<input type="date" class="rdoeq-sel" id="' + pref + 'Dt" title="Opcional: considera também técnicos cujo projeto atual termina antes desta data"></label>') +
       '<label class="rdoeq-field" hidden>Formação<select class="rdoeq-sel" id="' + pref + 'For"><option value="">Selecione…</option><option value="2">Dupla</option><option value="3">Trio</option></select></label>';
   }
   function completo(f) { return f.cli && f.atv && f.abr && f.qtd; }
@@ -247,6 +251,7 @@
         if (f0) {
           var at0 = ATIVIDADES.filter(function (x) { return x[0] === f0.atv; })[0], cl0 = CLIENTES.filter(function (x) { return x[0] === f0.cli; })[0];
           if (f0.abr === 'brasil' && f0.uf) campos.Estado = f0.uf;
+          if (f0.dur) campos.Duracao = f0.dur;
           if (at0) campos.Tipo = at0[1];
           if (cl0) campos.Fabricante = cl0[1];
         }
@@ -753,4 +758,45 @@
     }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+/* 28/11/2026 (Robson): PREVISÃO DE TÉRMINO AUTOMÁTICA ao entrar no Bloco 1.
+   No Bloco 3 o campo Data é a previsão de INÍCIO; no Bloco 1 é a previsão de TÉRMINO. Antes, o card chegava ao Bloco 1
+   com a data de início (já vencida). Agora, quando o card passa para o Bloco 1: Data = dia da entrada + Duração escolhida
+   no Novo Projeto. Sem duração informada, vale a regra de 2 meses (20/10/2026). */
+(function () {
+  'use strict';
+  function somaDuracao(txt) {
+    var d = new Date(), s = String(txt || '').toLowerCase(), m = s.match(/(\d+)/), n = m ? Number(m[1]) : 0;
+    if (!n) n = 2, s = 'meses';
+    if (/semana/.test(s)) d.setDate(d.getDate() + 7 * n);
+    else if (/dia/.test(s)) d.setDate(d.getDate() + n);
+    else d.setMonth(d.getMonth() + n);
+    return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+  }
+  var ok = false;
+  function gancho() {
+    if (ok) return true;
+    if (typeof window.apiPost !== 'function') return false;
+    ok = true;
+    var orig = window.apiPost;
+    window.apiPost = function (payload) {
+      var vaiB1 = payload && payload.action === 'updateCell' && payload.sheet === 'RD_Parques' && payload.field === 'Bloco' && payload.value === 'b1';
+      var pr = orig.apply(this, arguments);
+      if (!vaiB1) return pr;
+      return Promise.resolve(pr).then(function (resp) {
+        if (!resp || resp.ok === false) return resp;
+        var L = []; try { L = (DATA && DATA.parques) || []; } catch (e) { }
+        var p = L.filter(function (x) { return Number(x._row) === Number(payload.row); })[0];
+        if (!p || p.Placeholder) return resp;
+        var fim = somaDuracao(p.Duracao);
+        return Promise.resolve(orig({ action: 'updateCell', sheet: 'RD_Parques', row: payload.row, field: 'Data', value: "'" + fim, autoUnblank: false }))
+          .then(function (r2) {
+            if (r2 && r2.ok !== false) { p.Data = fim; setTimeout(function () { try { if (typeof renderBlock === 'function') renderBlock('b1'); } catch (e) { } }, 300); }
+            return resp;
+          }).catch(function () { return resp; });
+      });
+    };
+    return true;
+  }
+  if (!gancho()) { var t = 0, iv = setInterval(function () { if (gancho() || ++t > 120) clearInterval(iv); }, 500); }
 })();
