@@ -158,7 +158,7 @@ var nn = function(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\
                 bt.addEventListener('click', eqAbrir); ref.parentNode.appendChild(bt);
               };
               var fixP = function(){ var rows = d.querySelectorAll('.ab-row'); for (var z = 0; z < rows.length; z++) { var lb = rows[z].querySelector('.ab-label'); if (lb && /^(Stand by|Produtivo|Setup|Garantia)$/i.test((lb.textContent || '').trim())) rows[z].style.display = 'none'; } };
-              var fixN = function(){ if (CLI !== 'NORDEX') return; var ps = d.querySelectorAll('.panel[data-parkid]'); for (var q = 0; q < ps.length; q++) { var im = ps[q].querySelector('.mfr-logo'); if (nn(im ? im.getAttribute('alt') : '') !== 'NORDEX') ps[q].style.display = 'none'; } };
+              var fixN = function(){ if (CLI !== 'NORDEX') return; var ps = d.querySelectorAll('.panel[data-parkid]'); for (var q = 0; q < ps.length; q++) { var im = ps[q].querySelector('.mfr-logo'); var h2 = ps[q].querySelector('h2'); var okN = nn(im ? im.getAttribute('alt') : '') === 'NORDEX' || /^DOLORES/.test(nn(h2 ? h2.textContent : '')); if (!okN) ps[q].style.display = 'none'; } };
 var fixAll = function(){ fixP(); fixG(); fixT(); fixB(); fixM(); fixR(); fixE(); fixN(); };
               fixAll(); if (window.MutationObserver) new MutationObserver(fixAll).observe(d.body, {childList: true, subtree: true});
             } catch (e) {}
