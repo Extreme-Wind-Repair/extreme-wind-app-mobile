@@ -92,7 +92,8 @@
               var d = f.contentDocument, st = d.createElement('style');
               st.textContent = '.btn-delete-park,.btn-advance-block,#btnNovoProjeto,.undo-toast,#countB3{display:none !important}#b2 [data-ehs-box],#b3 [data-ehs-box]{display:none !important}.ehsr-dia.nok{color:var(--warn) !important;border-color:var(--warn) !important}@keyframes rdoeqFlutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}';
               d.head.appendChild(st);
-              var nn = function(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); };
+              var CLI = ''; try { CLI = String(sessionStorage.getItem('ew_cli') || '').toUpperCase(); } catch (e) {}
+var nn = function(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); };
               var fixG = function(){
                 var nomes = [], ps = d.querySelectorAll('[data-parkname]');
                 for (var k = 0; k < ps.length; k++) nomes.push(nn(ps[k].getAttribute('data-parkname')));
@@ -120,7 +121,7 @@
                 ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(2,8,14,.7);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto';
                 var opts = EQ_ATV.map(function(x){ return '<option value="' + x[0] + '" data-t="' + x[2] + '">' + eqEsc(x[1]) + '</option>'; }).join('');
                 ov.innerHTML = '<div style="background:var(--panel,#0F2A40);color:var(--text,#EAF1F7);border:1px solid var(--line,#1E4363);border-radius:12px;max-width:760px;width:100%;padding:18px 20px">'
-                  + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:16px">Busca de equipes — Siemens</b><button type="button" id="ewEqX" style="cursor:pointer;background:none;border:0;color:inherit;font-size:20px">✕</button></div>'
+                  + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:16px">Busca de equipes — ' + (CLI === 'NORDEX' ? 'Nordex' : 'Siemens') + '</b><button type="button" id="ewEqX" style="cursor:pointer;background:none;border:0;color:inherit;font-size:20px">✕</button></div>'
                   + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">'
                   + '<label style="font-size:12px">Atividade<br><select id="ewEqAtv" style="min-width:210px;padding:6px">' + opts + '</select></label>'
                   + '<label id="ewEqQL" style="font-size:12px">Formação<br><select id="ewEqQtd" style="padding:6px"><option value="2">Dupla</option><option value="3">Trio</option></select></label>'
@@ -157,7 +158,8 @@
                 bt.addEventListener('click', eqAbrir); ref.parentNode.appendChild(bt);
               };
               var fixP = function(){ var rows = d.querySelectorAll('.ab-row'); for (var z = 0; z < rows.length; z++) { var lb = rows[z].querySelector('.ab-label'); if (lb && /^(Stand by|Produtivo|Setup|Garantia)$/i.test((lb.textContent || '').trim())) rows[z].style.display = 'none'; } };
-              var fixAll = function(){ fixP(); fixG(); fixT(); fixB(); fixM(); fixR(); fixE(); };
+              var fixN = function(){ if (CLI !== 'NORDEX') return; var ps = d.querySelectorAll('.panel[data-parkid]'); for (var q = 0; q < ps.length; q++) { var im = ps[q].querySelector('.mfr-logo'); if (nn(im ? im.getAttribute('alt') : '') !== 'NORDEX') ps[q].style.display = 'none'; } };
+var fixAll = function(){ fixP(); fixG(); fixT(); fixB(); fixM(); fixR(); fixE(); fixN(); };
               fixAll(); if (window.MutationObserver) new MutationObserver(fixAll).observe(d.body, {childList: true, subtree: true});
             } catch (e) {}
           });
@@ -179,6 +181,7 @@
     });
   }
   function abrir(r){
+try { if (r.perfil === 'VISITANTE' && r.cliente) sessionStorage.setItem('ew_cli', String(r.cliente)); else if (r.perfil !== 'VISITANTE') sessionStorage.removeItem('ew_cli'); } catch (e) {} /* cliente do convite (so rotulo/filtro de tela) */
     var visita = r.perfil === 'VISITANTE';
     if (visita) visitaTopo();
     document.body.classList.toggle('ew-visita', visita);          // visitante: só Início + Reunião Diária (menu e cards)
