@@ -878,14 +878,15 @@
     var nome = m[2], resto = m[3] || '', mat = matDoNome(nome);
     if (!mat) return seg;
     var uf = ufDe(mat, resto), nota = (resto.match(/\(.*\)\s*$/) || [''])[0];
-    var curto = nome.trim().split(/\s+/).slice(0, 2).join(' ');
+    var pal = nome.trim().split(/\s+/), sob = pal.slice(1).filter(function (w) { return !/^(DA|DE|DO|DAS|DOS|E)$/i.test(w); })[0];
+    var curto = pal[0] + (sob ? ' ' + sob : '');   // "ARLINDO DA SILVA" -> "ARLINDO SILVA"
     return m[1] + mat + ' - ' + curto + (uf ? ' - ' + uf : '') + (nota ? ' ' + nota : '');
   }
   /* certificação no formato da coluna (chips separados por vírgula): "N1, BST, ART" */
   function certsTexto(mat) {
     var t = TECS && TECS[mat]; if (!t) return null;
     var it = [];
-    if (t.nivel) it.push(String(t.nivel).toUpperCase().replace(/^NIVEL\s*/, 'N'));
+    var nv = String(t.nivel || '').toUpperCase().replace(/^NIVEL\s*/, 'N').trim(); if (/^N[123]$/.test(nv)) it.push(nv);   // N/A e afins não entram
     (t.certs || []).forEach(function (c) { var s = String(c).replace(/\s*\(?(vencid[oa]|a vencer)[^)]*\)?/gi, '').trim(); if (/^acesso por cordas$/i.test(s)) return; if (s && it.indexOf(s) < 0) it.push(s); });
     return it.join(', ');
   }
