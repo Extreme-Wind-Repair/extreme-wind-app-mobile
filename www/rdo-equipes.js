@@ -883,12 +883,16 @@
     return m[1] + mat + ' - ' + curto + (uf ? ' - ' + uf : '') + (nota ? ' ' + nota : '');
   }
   /* certificação no formato da coluna (chips separados por vírgula): "N1, BST, ART" */
-  function certsTexto(mat) {
+  function certsTexto(mat) {   /* padrão da reunião: "N1 + BST + ART" (nível IRATA + certificações-chave válidas) */
     var t = TECS && TECS[mat]; if (!t) return null;
     var it = [];
     var nv = String(t.nivel || '').toUpperCase().replace(/^NIVEL\s*/, 'N').trim(); if (/^N[123]$/.test(nv)) it.push(nv);   // N/A e afins não entram
-    (t.certs || []).forEach(function (c) { var s = String(c).replace(/\s*\(?(vencid[oa]|a vencer)[^)]*\)?/gi, '').trim(); if (/^acesso por cordas$/i.test(s)) return; if (s && it.indexOf(s) < 0) it.push(s); });
-    return it.join(', ');
+    ['BST', 'ART'].forEach(function (k) {
+      var ok = (t.certs || []).some(function (c) { c = String(c).trim(); return new RegExp('^' + k + '\\b', 'i').test(c) && !/vencid/i.test(c); });
+      if (ok) it.push(k);
+    });
+    if ((t.certs || []).some(function (c) { return /LOTO/i.test(c) && /\bGE\b/i.test(c) && !/vencid/i.test(c); })) it.push('LOTO GE');
+    return it.join(' + ');
   }
   var ok = false;
   function instalar() {
@@ -907,17 +911,33 @@
         if (!resp || resp.ok === false) return resp;
         var novo = String(payload.value || '').split('=')[0].split(/\s[—–-]\s|\s\(/)[0];
         if (antes != null && antes !== String(payload.value || '') && norm(String(antes).split('=')[0].split(/\s[—–-]\s|\s\(/)[0]) === norm(novo)) return resp;   // mesmo técnico
+        /* 30/11/2026: a LINHA INTEIRA passa a ser do técnico que entrou. Certificação = nível + ART/BST da VAGAS;
+           Observação, Sistema, Smart, Cliente e Integração (dados do técnico anterior) ficam em branco para preencher;
+           bonificação e alertas de certificação são calculados pelo nome a cada desenho da tela.
+           O que foi apagado fica registrado no log de edições do servidor (valor anterior). */
         return Promise.resolve(carregar()).then(function () {
           var row = DATA.equipe.filter(function (x) { return Number(x._row) === Number(payload.row); })[0]; if (!row) return resp;
           var p = DATA.parques.filter(function (x) { return x.ParkID === row.ParkID; })[0]; if (!p) return resp;
           var cols = typeof colunasEquipe === 'function' ? colunasEquipe(p) : [];
-          var ci = cols.findIndex(function (c) { return /certifica/i.test(String(c).normalize('NFD').replace(/[̀-ͯ]/g, '')); });
-          if (ci < 0) return resp;
-          var campo = 'Val' + (ci + 1), mat = matDoNome(novo), txt = norm(novo) ? certsTexto(mat) : '';
-          if (txt == null) return resp;                                             // técnico fora da base: não mexe
-          return Promise.resolve(orig({ action: 'updateCell', sheet: 'RD_Equipe', row: payload.row, field: campo, value: txt, autoUnblank: false }))
-            .then(function (r2) { if (r2 && r2.ok !== false) { row[campo] = txt; setTimeout(function () { try { renderBlock(p.Bloco); } catch (e) { } }, 200); } return resp; })
-            .catch(function () { return resp; });
+          var semAc = function (c) { return String(c).normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+          var mat = matDoNome(novo), cert = norm(novo) ? certsTexto(mat) : '';
+          var mud = {};
+          cols.forEach(function (c, i) {
+            if (i === 0) return;                                   // o próprio nome
+            var f = 'Val' + (i + 1);
+            if (/certifica/i.test(semAc(c))) mud[f] = cert == null ? '' : cert;
+            else if (String(row[f] || '').trim()) mud[f] = '';
+          });
+          (typeof INTEGRACAO_COLS !== 'undefined' ? INTEGRACAO_COLS : []).forEach(function (c) { if (String(row[c.f] || '').trim()) mud[c.f] = ''; });
+          var seq = Promise.resolve();
+          Object.keys(mud).forEach(function (f) {
+            if (String(row[f] == null ? '' : row[f]) === mud[f]) return;
+            seq = seq.then(function () {
+              return Promise.resolve(orig({ action: 'updateCell', sheet: 'RD_Equipe', row: payload.row, field: f, value: mud[f], autoUnblank: false }))
+                .then(function (r2) { if (r2 && r2.ok !== false) row[f] = mud[f]; }).catch(function () { });
+            });
+          });
+          return seq.then(function () { setTimeout(function () { try { renderBlock(p.Bloco); } catch (e) { } }, 200); return resp; });
         });
       });
     };
