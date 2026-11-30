@@ -846,11 +846,12 @@
 (function () {
   'use strict';
   var UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
-  var TECS = null, pedido = null;
+  var TECS = null, pedido = null, RES = null;   // RES: {mat: [RESUMO IGOR, UF]} da VAGAS MESTRE (30/11/2026)
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
   function carregar() {
     if (TECS || pedido || !window.EWAuth || !EWAuth.post) return pedido;
-    pedido = EWAuth.post({ action: 'indicarEquipes', modo: 'tecnicos' }).then(function (j) {
+    var pRes = EWAuth.post({ action: 'indicarEquipes', modo: 'resumoVagas' }).then(function (j) { if (j && j.ok && j.resumos) RES = j.resumos; }).catch(function () { });
+    pedido = Promise.all([pRes, EWAuth.post({ action: 'indicarEquipes', modo: 'tecnicos' })]).then(function (rr) { return rr[1]; }).then(function (j) {
       if (j && j.ok && j.tecnicos) {
         TECS = {};
         j.tecnicos.forEach(function (r) { TECS[String(r[0])] = { mat: String(r[0]), nome: String(r[1] || ''), nivel: String(r[2] || ''), uf: String(r[3] || ''), certs: r[5] || [], n: norm(r[1]) }; });
@@ -866,6 +867,8 @@
     return '';
   }
   function ufDe(mat, resto) {
+    var rv = mat && RES && RES[mat] ? String(RES[mat][1] || '').toUpperCase().trim() : '';
+    if (UFS.indexOf(rv) >= 0) return rv;                       // UF da VAGAS MESTRE
     var t = mat && TECS && TECS[mat];
     if (t && UFS.indexOf(String(t.uf).toUpperCase().trim()) >= 0) return String(t.uf).toUpperCase().trim();
     var m = String(resto || '').toUpperCase().match(/\b[A-Z]{2}\b/g) || [];
@@ -884,6 +887,8 @@
   }
   /* certificação no formato da coluna (chips separados por vírgula): "N1, BST, ART" */
   function certsTexto(mat) {   /* padrão da reunião: "N1 + BST + ART" (nível IRATA + certificações-chave válidas) */
+    var rz = mat && RES && RES[mat] ? String(RES[mat][0] || '').replace(/\*/g, '').replace(/\s+/g, ' ').replace(/\s*\+\s*$/, '').trim() : '';
+    if (rz) return rz;                                         // fonte oficial: RESUMO IGOR da VAGAS MESTRE (ex.: "N1 + ART")
     var t = TECS && TECS[mat]; if (!t) return null;
     var it = [];
     var nv = String(t.nivel || '').toUpperCase().replace(/^NIVEL\s*/, 'N').trim(); if (/^N[123]$/.test(nv)) it.push(nv);   // N/A e afins não entram
