@@ -902,6 +902,21 @@
     window.nomeCurtoSegmento = segmento;
     var orig = window.apiPost;
     window.apiPost = function (payload) {
+      /* linha NOVA de equipe (card criado no Novo Projeto, vaga acrescentada): já nasce com a certificação do técnico */
+      var nova = payload && payload.action === 'addRow' && payload.sheet === 'RD_Equipe' && payload.template && norm(String(payload.template.Val1 || '').split('=')[0].split(/\s[—–-]\s|\s\(/)[0]);
+      if (nova) {
+        var self = this, args = arguments;
+        return Promise.resolve(carregar()).then(function () {
+          try {
+            var tp = payload.template, p0 = DATA.parques.filter(function (x) { return x.ParkID === tp.ParkID; })[0];
+            var cols0 = (p0 && typeof colunasEquipe === 'function') ? colunasEquipe(p0) : ['Nome — Estado', 'Certificação'];
+            var ci0 = cols0.findIndex(function (c) { return /certifica/i.test(String(c).normalize('NFD').replace(/[\u0300-\u036f]/g, '')); });
+            var f0 = 'Val' + ((ci0 < 0 ? 1 : ci0) + 1), c0 = certsTexto(matDoNome(String(tp.Val1).split('=')[0].split(/\s[—–-]\s|\s\(/)[0]));
+            if (c0 && !String(tp[f0] || '').trim()) tp[f0] = c0;
+          } catch (e) { }
+          return orig.apply(self, args);
+        });
+      }
       var troca = payload && payload.action === 'updateCell' && payload.sheet === 'RD_Equipe' && payload.field === 'Val1';
       var antes = null;
       if (troca) { try { var r0 = DATA.equipe.filter(function (x) { return Number(x._row) === Number(payload.row); })[0]; antes = r0 ? String(r0.Val1 || '') : null; } catch (e) { } }
