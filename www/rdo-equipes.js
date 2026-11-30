@@ -445,7 +445,7 @@
       var tr = td.closest('tr[data-row]'); if (!tr || td.isContentEditable || String(td.dataset.raw || '').trim()) return;
       var n = tr.querySelector('td[data-field="Val1"]'); if (!n) return;
       var txt = String(n.dataset.raw != null && n.dataset.raw !== '' ? n.dataset.raw : n.textContent).split('=')[0];
-      var mm = /^\s*(\d+)\s*·/.exec(txt), mat = mm ? mm[1] : null, k = norm(txt.replace(/^\s*\d+\s*·\s*/, '')), x = null;
+      var mm = /^\s*(\d+)\s*[·-]/.exec(txt), mat = mm ? mm[1] : null, k = norm(txt.replace(/^\s*\d+\s*[·-]\s*/, '').split(/\s[—–-]\s/)[0]), x = null;
       if (mat) x = TEC.filter(function (t) { return t.mat === mat; })[0];
       if (!x && k) { var c = TEC.filter(function (t) { return t.n === k; }); if (c.length === 1) x = c[0]; }
       var h = (x && x.certs && x.certs.length) ? '<span class="tech-cert-badges" title="Automático (base de equipes)">' + x.certs.map(function (c) { var st = /vencido/.test(c) ? ' style="border-color:#e0483c;color:#e0483c"' : (/a vencer/.test(c) ? ' style="border-color:#d9b234;color:#d9b234"' : ''); return '<span class="badge-cert"' + st + '>' + esc(c) + '</span>'; }).join('') + '</span>' : '<span class="tech-cert-empty">—</span>';
@@ -832,6 +832,95 @@
       chips.forEach(function (c) { if (campo(c) === 'Especialista' && iCli >= 0) c.style.gridColumn = String((iCli % 2) + 1); });
       return chips.map(function (c) { return c.outerHTML; }).join('');
     };
+    try { ['b1', 'b2', 'b3'].forEach(function (b) { renderBlock(b); }); } catch (e) { }
+    return true;
+  }
+  if (!instalar()) { var t = 0, iv = setInterval(function () { if (instalar() || ++t > 120) clearInterval(iv); }, 500); }
+})();
+/* 30/11/2026 (Robson): PADRÃO DO NOME NA TABELA DE EQUIPE: "MAT - NOME SOBRENOME - UF".
+   - UF vem da base de equipes (VAGAS) pela matrícula; sem isso, da própria célula. Nível IRATA (N1/N2/N3) e outros textos
+     depois do nome deixam de aparecer junto do nome (o nível já está na coluna Certificação).
+   - Só exibição: o valor gravado continua o nome oficial completo (ao clicar para editar aparece o texto gravado).
+   TROCA DE TÉCNICO: quando o titular (Val1) muda, a coluna Certificação daquela linha é regravada com o nível e as
+   certificações do técnico que entrou (base de equipes). Vaga esvaziada limpa a certificação. */
+(function () {
+  'use strict';
+  var UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
+  var TECS = null, pedido = null;
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function carregar() {
+    if (TECS || pedido || !window.EWAuth || !EWAuth.post) return pedido;
+    pedido = EWAuth.post({ action: 'indicarEquipes', modo: 'tecnicos' }).then(function (j) {
+      if (j && j.ok && j.tecnicos) {
+        TECS = {};
+        j.tecnicos.forEach(function (r) { TECS[String(r[0])] = { mat: String(r[0]), nome: String(r[1] || ''), nivel: String(r[2] || ''), uf: String(r[3] || ''), certs: r[5] || [], n: norm(r[1]) }; });
+        try { ['b1', 'b2', 'b3'].forEach(function (b) { renderBlock(b); }); } catch (e) { }
+      }
+    }).catch(function () { }).then(function () { pedido = null; });
+    return pedido;
+  }
+  function matDoNome(nome) {
+    var k = norm(nome); if (!k) return '';
+    try { if (typeof NOMES_OFICIAIS !== 'undefined' && NOMES_OFICIAIS[k]) return String(NOMES_OFICIAIS[k]); } catch (e) { }
+    if (TECS) { var c = Object.keys(TECS).filter(function (m) { return TECS[m].n === k; }); if (c.length === 1) return c[0]; }
+    return '';
+  }
+  function ufDe(mat, resto) {
+    var t = mat && TECS && TECS[mat];
+    if (t && UFS.indexOf(String(t.uf).toUpperCase().trim()) >= 0) return String(t.uf).toUpperCase().trim();
+    var m = String(resto || '').toUpperCase().match(/\b[A-Z]{2}\b/g) || [];
+    for (var i = 0; i < m.length; i++) if (UFS.indexOf(m[i]) >= 0) return m[i];
+    return '';
+  }
+  function segmento(seg) {
+    var m = String(seg).match(/^(\s*)(.*?)(\s+[—–-]\s+.*|\s+\(.*)?$/);
+    if (!m) return seg;
+    var nome = m[2], resto = m[3] || '', mat = matDoNome(nome);
+    if (!mat) return seg;
+    var uf = ufDe(mat, resto), nota = (resto.match(/\(.*\)\s*$/) || [''])[0];
+    var curto = nome.trim().split(/\s+/).slice(0, 2).join(' ');
+    return m[1] + mat + ' - ' + curto + (uf ? ' - ' + uf : '') + (nota ? ' ' + nota : '');
+  }
+  /* certificação no formato da coluna (chips separados por vírgula): "N1, BST, ART" */
+  function certsTexto(mat) {
+    var t = TECS && TECS[mat]; if (!t) return null;
+    var it = [];
+    if (t.nivel) it.push(String(t.nivel).toUpperCase().replace(/^NIVEL\s*/, 'N'));
+    (t.certs || []).forEach(function (c) { var s = String(c).replace(/\s*\(?(vencid[oa]|a vencer)[^)]*\)?/gi, '').trim(); if (/^acesso por cordas$/i.test(s)) return; if (s && it.indexOf(s) < 0) it.push(s); });
+    return it.join(', ');
+  }
+  var ok = false;
+  function instalar() {
+    if (ok) return true;
+    if (typeof nomeCurtoSegmento !== 'function' || typeof window.apiPost !== 'function' || typeof renderBlock !== 'function') return false;
+    ok = true;
+    window.nomeCurtoSegmento = segmento;
+    var orig = window.apiPost;
+    window.apiPost = function (payload) {
+      var troca = payload && payload.action === 'updateCell' && payload.sheet === 'RD_Equipe' && payload.field === 'Val1';
+      var antes = null;
+      if (troca) { try { var r0 = DATA.equipe.filter(function (x) { return Number(x._row) === Number(payload.row); })[0]; antes = r0 ? String(r0.Val1 || '') : null; } catch (e) { } }
+      var pr = orig.apply(this, arguments);
+      if (!troca) return pr;
+      return Promise.resolve(pr).then(function (resp) {
+        if (!resp || resp.ok === false) return resp;
+        var novo = String(payload.value || '').split('=')[0].split(/\s[—–-]\s|\s\(/)[0];
+        if (antes != null && antes !== String(payload.value || '') && norm(String(antes).split('=')[0].split(/\s[—–-]\s|\s\(/)[0]) === norm(novo)) return resp;   // mesmo técnico
+        return Promise.resolve(carregar()).then(function () {
+          var row = DATA.equipe.filter(function (x) { return Number(x._row) === Number(payload.row); })[0]; if (!row) return resp;
+          var p = DATA.parques.filter(function (x) { return x.ParkID === row.ParkID; })[0]; if (!p) return resp;
+          var cols = typeof colunasEquipe === 'function' ? colunasEquipe(p) : [];
+          var ci = cols.findIndex(function (c) { return /certifica/i.test(String(c).normalize('NFD').replace(/[̀-ͯ]/g, '')); });
+          if (ci < 0) return resp;
+          var campo = 'Val' + (ci + 1), mat = matDoNome(novo), txt = norm(novo) ? certsTexto(mat) : '';
+          if (txt == null) return resp;                                             // técnico fora da base: não mexe
+          return Promise.resolve(orig({ action: 'updateCell', sheet: 'RD_Equipe', row: payload.row, field: campo, value: txt, autoUnblank: false }))
+            .then(function (r2) { if (r2 && r2.ok !== false) { row[campo] = txt; setTimeout(function () { try { renderBlock(p.Bloco); } catch (e) { } }, 200); } return resp; })
+            .catch(function () { return resp; });
+        });
+      });
+    };
+    carregar();
     try { ['b1', 'b2', 'b3'].forEach(function (b) { renderBlock(b); }); } catch (e) { }
     return true;
   }
