@@ -182,6 +182,7 @@ var fixAll = function(){ fixP(); fixG(); fixT(); fixB(); fixM(); fixR(); fixE();
   }
   function abrir(r){
 try { if (r.perfil === 'VISITANTE' && r.cliente) sessionStorage.setItem('ew_cli', String(r.cliente)); else if (r.perfil !== 'VISITANTE') sessionStorage.removeItem('ew_cli'); } catch (e) {} /* cliente do convite (so rotulo/filtro de tela) */
+try { if (r.perfil === 'VISITANTE' && String(r.cliente || sessionStorage.getItem('ew_cli') || '').toUpperCase() === 'NORDEX') { [].slice.call(document.querySelectorAll('.l')).filter(function(x){ return x.textContent.trim() === 'Ativos'; }).forEach(function(l){ var nEl = l.previousElementSibling; if (!nEl) return; var set = function(){ if (nEl.textContent.indexOf('102') < 0) nEl.textContent = '\uD83D\uDC64 102'; }; set(); new MutationObserver(set).observe(nEl, {childList: true, characterData: true, subtree: true}); }); } } catch (e) {} /* NORDEX: tecnicos ativos = 102 (valor informado, ja sem indisponiveis) */
     var visita = r.perfil === 'VISITANTE';
     if (visita) visitaTopo();
     document.body.classList.toggle('ew-visita', visita);          // visitante: só Início + Reunião Diária (menu e cards)
