@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Extreme Wind — Nordex</title>
+<style>
+:root{--bg:#0b141d;--card:#122130;--bd:#24384c;--tx:#e8eef5;--mu:#8fa3b8;--pri:#0b5fae;--ok:#3ecf8e;--er:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 Montserrat,system-ui,Segoe UI,Arial,sans-serif}
+.w{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-top:14px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}
+.mu{color:var(--mu);font-size:13px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:#0b141d;color:var(--tx);font-size:15px}
+button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--pri);color:#fff;font-size:15px;cursor:pointer}
+button:disabled{opacity:.6}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+.msg{margin-top:10px;font-size:13px}.er{color:var(--er)}.ok{color:var(--ok)}
+.eq{border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:10px}
+.eq b{display:block;margin-bottom:6px}
+.m{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--bd)}
+.m:first-of-type{border-top:0}
+.nv{color:var(--mu);white-space:nowrap}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top a{color:var(--mu);font-size:13px;text-decoration:underline;cursor:pointer}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top"><div><h1>Extreme Wind × Nordex</h1><div class="mu">Sugestão de equipes disponíveis</div></div><a id="sair" class="hide">Sair</a></div>
+
+  <div class="card" id="vLogin">
+    <h2>Acesso</h2>
+    <label for="cod">Código de visita (válido por 72 h)</label>
+    <input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button id="go">Entrar</button>
+    <div class="msg" id="mLogin"></div>
+  </div>
+
+  <div class="card hide" id="vBusca">
+    <h2>Buscar equipe</h2>
+    <label for="atv">Atividade</label>
+    <select id="atv">
+      <option value="inspecao_cordas">Inspeção (cordas)</option>
+      <option value="mcu">MCU (cordas)</option>
+      <option value="reparo_cordas">Reparo (cordas)</option>
+      <option value="troca_tip">Troca de TIP (cordas)</option>
+      <option value="tower_light">Tower light (cordas)</option>
+      <option value="reparo_solo">Reparo solo</option>
+      <option value="inspecao_solo">Inspeção solo</option>
+      <option value="inspecao_interna">Inspeção interna</option>
+    </select>
+    <div class="row">
+      <div><label for="qtd">Formação (solo/interna)</label>
+        <select id="qtd"><option value="3">3 pessoas</option><option value="2">2 pessoas</option></select></div>
+      <div><label for="uf">UF do projeto (opcional)</label>
+        <input id="uf" maxlength="2" placeholder="Ex.: BA" autocapitalize="characters"></div>
+    </div>
+    <button id="busca">Buscar equipes</button>
+    <div class="msg" id="mBusca"></div>
+    <div id="res"></div>
+  </div>
+</div>
+
+<script src="ew-auth.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  function mostra(logado){ $('vLogin').classList.toggle('hide',logado); $('vBusca').classList.toggle('hide',!logado); $('sair').classList.toggle('hide',!logado); }
+  function msg(id,t,cls){ var e=$(id); e.textContent=t||''; e.className='msg '+(cls||''); }
+
+  // sessão existente (só vale se for visita)
+  EWAuth.validar().then(function(r){ mostra(!!(r && r.perfil==='VISITANTE')); if(!(r && r.perfil==='VISITANTE')) EWAuth.limpar(); });
+
+  $('go').onclick=function(){
+    var c=$('cod').value.replace(/\s/g,'').toUpperCase(); if(!c){msg('mLogin','Digite o código.','er');return;}
+    $('go').disabled=true; msg('mLogin','Verificando…');
+    EWAuth.entrarConvite(c).then(function(r){
+      $('go').disabled=false;
+      if(r && r.ok && r.perfil==='VISITANTE'){ mostra(true); msg('mLogin',''); }
+      else msg('mLogin', r && r.motivo==='TENTE_MAIS_TARDE' ? 'Muitas tentativas. Tente mais tarde.' : 'Código inválido ou expirado.', 'er');
+    });
+  };
+  $('sair').onclick=function(){ EWAuth.sair().then(function(){ mostra(false); $('res').innerHTML=''; $('cod').value=''; }); };
+
+  $('busca').onclick=function(){
+    var b=$('busca'); b.disabled=true; msg('mBusca','Buscando…'); $('res').innerHTML='';
+    // o servidor ignora qualquer cliente enviado: o cliente vem do convite (Nordex)
+    EWAuth.post({ action:'indicarEquipes', atv:$('atv').value, qtd:$('qtd').value, uf:$('uf').value.trim().toUpperCase(), n:5 }).then(function(j){
+      b.disabled=false;
+      if(!j || !j.ok){ msg('mBusca', j && j.motivo==='NEGADO' ? 'Acesso não autorizado para esta consulta.' : 'Indisponível no momento. Tente novamente.', 'er'); return; }
+      msg('mBusca', (j.equipes||[]).length ? '' : 'Nenhuma equipe disponível para este filtro.', '');
+      var h=''; (j.equipes||[]).forEach(function(e,i){
+        h+='<div class="eq"><b>Opção '+(i+1)+'</b>'+(e.membros||[]).map(function(m){return '<div class="m"><span>'+esc(m.nome)+'</span><span class="nv">'+esc(m.nivel)+(m.uf?' · '+esc(m.uf):'')+'</span></div>';}).join('')+'</div>';
+      });
+      if(j.faltam) h+='<div class="msg">Equipe incompleta: faltam '+esc(j.faltam)+' profissional(is).</div>';
+      $('res').innerHTML=h;
+    });
+  };
+})();
+</script>
+</body>
+</html>
