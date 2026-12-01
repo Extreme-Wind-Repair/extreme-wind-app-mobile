@@ -326,7 +326,7 @@ const locked=t=>`<span class="lock">🔒 ${t}</span>`;
 const ET_SEL=['Em seleção de currículos','Aguardando entrevista RH','Aguardando entrevista técnica','Selecionado'];
 const IND={2026:{ab:[3,2,4,3,5,2,4,3,6,4,3,null],en:[14,9,18,12,22,10,16,13,26,19,15,null],se:[4,3,6,4,8,3,6,4,10,7,5,null]},2027:{ab:Array(12).fill(null),en:Array(12).fill(null),se:Array(12).fill(null)}};
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-let bv={vaga:'',hab:'',org:'',ver:'ativos',fn:'',certs:[],nivel:'',parque:'',expMin:'',cid:''},iy=2026;
+let bv={vaga:'',hab:'',org:'',ver:'ativos',fn:'',certs:[],nivel:'',parque:'',expMin:'',cid:'',indp:'',canal:''},iy=2026;
 const idade=d=>d==null?'sem data':d<30?d+' dias':Math.round(d/30)+' meses';
 const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const chips=(a,hit=[])=>a.map(h=>`<span class="chip ${hit.includes(h)?'ok':''}" style="margin:0 3px 3px 0">${h}</span>`).join('');
@@ -350,9 +350,12 @@ const passaPerfil=c=>{
  if(bv.parque==='nao'&&/^sim/i.test(c.parque||''))return false;
  if(bv.expMin!==''&&!(c.exp>=+bv.expMin))return false;
  if(bv.cid&&!nrm(c.cid).includes(nrm(bv.cid.trim())))return false;
+ if(bv.canal!==''&&!(c.canais||[]).includes(+bv.canal))return false;
+ if(bv.indp==='ANY'&&!(c.indl&&c.indl.length))return false;
+ if(bv.indp&&bv.indp!=='ANY'&&!(c.indl&&c.indl.includes(bv.indp)))return false;
  return true};
 const certTog=i=>{const k=bv.certs.indexOf(i);if(k<0)bv.certs.push(i);else bv.certs.splice(k,1);go('banco')};
-const bLimpa=()=>{bv.hab='';bv.org='';bv.fn='';bv.certs=[];bv.nivel='';bv.parque='';bv.expMin='';bv.cid='';bv.ver='ativos';go('banco')};
+const bLimpa=()=>{bv.hab='';bv.org='';bv.fn='';bv.certs=[];bv.nivel='';bv.parque='';bv.expMin='';bv.cid='';bv.indp='';bv.canal='';bv.ver='ativos';go('banco')};
 const bNomeTopo=()=>{const q=document.getElementById('q').value;bv.hab=q;bv.ver='todos';if(canMod('banco'))go('banco')};
 const bfil=(k,x)=>{bv[k]=x;go('banco')};
 const setY=y=>{iy=y;go('indic')};
@@ -689,7 +692,9 @@ banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim());
   <select onchange="bfil('nivel',this.value)"><option value="">Qualquer nível de cordas</option>${['N1','N2','N3'].map(n=>`<option ${n===bv.nivel?'selected':''}>${n}</option>`).join('')}</select>
   <select onchange="bfil('parque',this.value)"><option value="">Experiência em parque: qualquer</option><option value="sim" ${bv.parque==='sim'?'selected':''}>Já atuou em parque</option><option value="nao" ${bv.parque==='nao'?'selected':''}>Nunca atuou em parque</option></select>
   <select onchange="bfil('expMin',this.value)"><option value="">Qualquer experiência</option>${[1,2,3,5].map(n=>`<option value="${n}" ${String(n)===String(bv.expMin)?'selected':''}>${n}+ ano(s) em parque</option>`).join('')}</select>
-  <input placeholder="Cidade" value="${escH(bv.cid)}" onchange="bfil('cid',this.value)"></div>
+  <input placeholder="Cidade" value="${escH(bv.cid)}" onchange="bfil('cid',this.value)">
+  <select onchange="bfil('canal',this.value)"><option value="">Origem do currículo: qualquer</option>${CANAIS.map((n,i)=>`<option value="${i}" ${String(i)===String(bv.canal)?'selected':''}>${n} (${CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&(c.canais||[]).includes(i)).length})</option>`).join('')}</select>
+  <select onchange="bfil('indp',this.value)">${(()=>{const m={};CURR.filter(c=>bv.ver==='todos'||!bloq(c)).forEach(c=>(c.indl||[]).forEach(n=>m[n]=(m[n]||0)+1));const tot=CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&c.indl&&c.indl.length).length;return `<option value="">Indicação: qualquer</option><option value="ANY" ${bv.indp==='ANY'?'selected':''}>Só indicados (${tot})</option>`+Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([n,q])=>`<option value="${escH(n)}" ${bv.indp===n?'selected':''}>Indicado por ${escH(n)} (${q})</option>`).join('')})()}</select></div>
   <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small style="color:var(--cinza)">Certificações (exige todas as marcadas):</small>${CERTS.map((c,i)=>`<button type="button" class="btn sm ${bv.certs.includes(i)?'':'sec'}" onclick="certTog(${i})">${bv.certs.includes(i)?'✔ ':''}${c[0]}</button>`).join('')}<button type="button" class="btn sm sec" style="margin-left:auto" onclick="bLimpa()">Limpar filtros</button></div></div>
  ${v?`<div class="say"><img src="${A.combinado}" alt=""><div class="bubble">${rec.length?`<b>Chico recomenda para ${v.cargo}</b><br>Meu objetivo é ter <b>3 candidatos por vaga</b> no processo. ${rec.length<need?`Só encontrei <b>${rec.length}</b> disponível(is) que atende(m) à vaga.`:`Indico agora <b>${rec.length}</b>.`} Exigência da vaga: ${v.req.join(' + ')} (${v.exp}+ ano(s)).`:fal?`Faltam <b>${fal}</b> posição(ões) em ${v.cargo}, mas não há candidato disponível. Sugiro subir novos currículos.`:`A vaga <b>${v.cargo}</b> está completa. Nada a recomendar.`}${empates>1?`<br><small>${empates} candidatos empataram na nota máxima. Desempatei por experiência e por currículo mais recente.</small>`:''}</div></div>
 <div class="kpis" style="margin-bottom:14px">${kp(fal,'Vagas abertas')}${kp(alvo,'Meta: 3 por vaga','w')}${kp(emProc,'Já em processo')}${kp(rec.length,'Indicados agora','a')}</div>
@@ -699,7 +704,7 @@ banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim());
  <div class="note" style="margin:0 0 10px"><b>${L.length}</b> resultado(s)${L.length>150?', mostrando os 150 primeiros. Refine a busca.':''}</div><div class="card" style="overflow-x:auto"><table><tr><th>#</th><th>Candidato</th><th>Experiência</th><th>Habilidades${v?' (verde = exigida)':''}</th><th>Origem</th><th>Atualizado</th>${v?'<th>Nota</th>':''}<th></th></tr>
  ${L.slice(0,150).map(({c,sc},i)=>`<tr style="${bloq(c)?'opacity:.55':''}"><td>${i+1}</td><td><span class="av">${initials(c.n)}</span><b class="lk" style="cursor:pointer" onclick="fichaCand(${c.id})">${c.n}</b><br><small style="color:var(--cinza)">${c.f}${c.cid?' · '+c.cid:''}${c.fone?' · '+c.fone:''}</small><br><span class="chip">${c.st}</span>${mkChips(c)}${c.e===3&&!c.d?`<br><span class="chip ok">Já selecionado: ${faseTxt(c)}</span>`:''}${c.ja?`<br><span class="chip rs">Bloqueado: ${c.ja}</span>`:''}${c.d&&!c.lib?`<br><span class="chip rs">${ehComp(c)?'Bloqueio definitivo':'Desqualificado'}: ${c.motivo}</span>`:''}${c.lib?`<br><span class="chip at">Reconsiderado pelo RH</span><br><small style="color:var(--cinza)">Antes: ${c.motivo}</small>`:''}</td>
  <td>${c.exp} ano(s)${sc&&sc.abaixo?'<br><span class="chip at">abaixo do mínimo</span>':''}</td><td style="max-width:260px">${chips(c.hab,v?v.req:[])}</td>
- <td>${c.org}${c.ind?`<br><small style="color:var(--cinza)">por ${c.ind}</small>`:''}</td>
+ <td>${(c.canais||[]).map(i=>`<span class="chip">${CANAIS[i]}</span>`).join(' ')||c.org}${c.ind?`<br><small style="color:var(--cinza)">indicado por ${c.ind}</small>`:''}<br><small style="color:var(--cinza)">${c.org}</small></td>
  <td>${idade(c.dias)}${c.dias>180?(c.ind?'<br><span class="chip">Indicado: manter</span>':'<br><span class="chip at">Pode estar desatualizado</span>'):''}</td>
  ${v?`<td title="Requisitos ${sc.c.a}/60 · Experiência ${sc.c.b}/25 · Atualização ${sc.c.r}/15 · Indicação ${sc.c.i}/5"><b>${sc.s}</b><div class="bar" style="width:70px;margin:4px 0"><i style="width:${sc.s}%"></i></div>${sc.miss.length?`<small style="color:var(--cinza)">falta: ${sc.miss.join(', ')}</small>`:''}</td>`:''}
  <td style="white-space:nowrap"><button class="btn sm sec" disabled>Convidar</button> ${bloq(c)&&bloq(c).t==='soft'?`<button class="btn sm sec" onclick="reconsiderar(${c.id})">Reconsiderar</button>`:bloq(c)?`<button class="btn sm sec" disabled title="Bloqueio definitivo">Bloqueado</button>`:`<button class="btn sm sec" onclick="encerrar(${c.id})">Desqualificar</button>`}</td></tr>`).join('')||'<tr><td colspan=8>Nenhum currículo encontrado.</td></tr>'}</table></div>
@@ -804,6 +809,18 @@ function ap(){var l=g()==='light';document.body.classList.toggle('light-mode',l)
 window.setTheme=function(v){try{localStorage.setItem(K,v)}catch(e){}ap()};window.addEventListener('storage',function(e){if(e.key===K)ap()});ap()})();
 
 const escH=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const CANAIS=['E-mail','WhatsApp','Indicação','Enviado por colaborador','Seleção externa','Ex-funcionário','Agência (A. Service)','Indeed','LinkedIn'];
+function canaisDe(origem,indl){const o=String(origem||'').toUpperCase(),r=new Set();
+ if(/EMAIL|E-MAIL|VAGAS/.test(o))r.add(0);if(/WHATSAPP|WPP/.test(o))r.add(1);if((indl&&indl.length)||/INDICA|INIDICA/.test(o))r.add(2);
+ if(/(^|[\/ ])ENVIAD/.test(o))r.add(3);if(/SEL\.? ?EXTERNA/.test(o))r.add(4);if(/EX[ -]?FUNC/.test(o))r.add(5);if(/SERVICE/.test(o))r.add(6);if(/INDEED/.test(o))r.add(7);if(/LINKEDIN|LINKED IN/.test(o))r.add(8);return [...r]}
+const NAOPESSOA=/EMAIL|WHATSAPP|SEL\.? ?EXTERNA|EX[ -]?FUNC|LEAN|CANDIDATO|VIA LINK|MIDIA|SERVICE|FUNCION/;
+function indPor(ind,origem){const out=new Set(),add=t=>{t=String(t||'').toUpperCase().replace(/\s+N[123]\b/g,'').replace(/\s*-\s*(AERIS|NORDEX|SIEMENS)\b.*$/,'').replace(/[^A-ZÀ-Ú0-9 .]/g,' ').replace(/\s+/g,' ').trim();if(t&&t!=='-'&&t.length>1)out.add(t)};
+ String(ind||'').split(/[\/,;]| E /i).forEach(add);
+ let k=null;String(origem||'').toUpperCase().split('/').forEach(seg=>{seg=seg.trim();const m=/^(INDICADO|INIDICADO|INDICA[CÇ][AÃ]O)( POR| DO| DA)?\s+(.+)$/.exec(seg);
+  if(m){k='I';m[3].split(/ E |,/).forEach(add)}
+  else if(/^ENVIADO|^ENV\./.test(seg))k='E';
+  else if(k==='I'&&seg&&!NAOPESSOA.test(seg))seg.split(/ E |,/).forEach(add)});
+ return [...out]}
 function mapOnb(cols,rows){return rows.map((r,i)=>{const o={};cols.forEach((c,k)=>o[c]=r[k]);
  const hab=String(o.certificacoes||'').split(/[\/,;]/).map(x=>x.trim()).filter(x=>x&&x!=='-');if(o.nivel_cordas&&o.nivel_cordas!=='-'&&!hab.includes(o.nivel_cordas))hab.push(o.nivel_cordas);
  const m=parseFloat(o.tempo_parque_meses),exp=m?Math.round(m/12*10)/10:0;
@@ -812,6 +829,7 @@ function mapOnb(cols,rows){return rows.map((r,i)=>{const o={};cols.forEach((c,k)
   ind:escH(o.indicacao)||null,fone:escH(o.fone),st:escH(o.status)||'Sem status',obs:escH(o.obs),obs2:escH(o.obs2),ult:escH(o.ultima_empresa),ent:escH(o.entrevistador_tec),rt:escH(o.resultado_tec),rm:escH(o.motivo_reprovacao),cobs:escH(o.obs_curriculo),parque:escH(o.exp_parque),nivel:escH(o.nivel_cordas),cert:escH(o.certificacoes),rh:escH(o.entrevista_rh),tec:escH(o.entrevista_tec),dtri:escH(o.triagem)};
  if(o.bloqueio==='JA')p.ja=escH(o.bloqueio_motivo||'Já contratado');else if(o.bloqueio){p.d=true;p.motivo=escH(o.bloqueio_motivo||'Bloqueado')}
  p.blob=nrm([o.nome,o.fone,o.cidade,o.experiencias,o.certificacoes,o.nivel_cordas,o.status,o.obs,o.obs2,o.ultima_empresa,o.entrevistador_tec,o.motivo_reprovacao,o.obs_curriculo,o.origem,o.bloqueio_motivo].join(' '));
+ p.indl=indPor(o.indicacao,o.origem);p.canais=canaisDe(o.origem,p.indl);p.ind=p.indl.length?p.indl.join(', '):null;
  return {ind:null,d:false,...p}})}
 function gMsg(t,er){const e=document.getElementById('gMsg');e.textContent=t||'';e.style.color=er?'#ff6b6b':''}
 function mostrarGate(){document.body.classList.add('gated')}
