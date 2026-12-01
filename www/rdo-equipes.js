@@ -1171,3 +1171,61 @@
       .catch(function () { });
   });
 })();
+
+/* ===== 01/12/2026 (Robson): Blocos 2 e 3 sem o status (Em atividade / Stand-by...): status só vale no Bloco 1.
+ * Bloco 3: caixa FLUTUANTE à direita "Cintos — Blocos 2 e 3" com os 4 modelos da Lista de Cintos (agrupados pelo CA)
+ * e quantos projetos dos Blocos 2 e 3 usam cada um (+ técnicos escalados). Sem cinto identificado = Indefinido. ===== */
+(function () {
+  if (window.__ewPainelCintos) return; window.__ewPainelCintos = 1;
+  var MODELOS = [
+    { ca: '35.927', nome: 'EXOFIT (DBI Sala)', re: /exofit|dbi\s*sala/i },
+    { ca: '40.851', nome: 'Miller Revolution R6', re: /revolution|miller|\br6\b/i },
+    { ca: '43.701', nome: 'Hailo', re: /hailo/i },
+    { ca: '38.177', nome: 'Avanti', re: /avanti/i }
+  ];
+  var st = document.createElement('style');
+  st.textContent = '#b2 .status-col,#b3 .status-col{visibility:hidden}' +
+    '#ewCintosBox{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:9000;width:250px;background:#0f2235;border:1px solid #2e7d5b;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.45);color:#fff;font:13px/1.35 inherit;font-family:inherit}' +
+    '#ewCintosBox .h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #1f3a52;font-weight:700;font-size:12px;letter-spacing:.03em;text-transform:uppercase;cursor:pointer}' +
+    '#ewCintosBox .h small{font-weight:400;text-transform:none;color:#9fb3c8}' +
+    '#ewCintosBox .l{padding:6px 12px 10px}#ewCintosBox.min .l{display:none}' +
+    '#ewCintosBox .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px dashed #1f3a52}#ewCintosBox .r:last-child{border-bottom:0}' +
+    '#ewCintosBox .r b{font-size:18px;color:#3ccf8e}#ewCintosBox .r.ind b{color:#e0b341}#ewCintosBox .r span small{display:block;color:#9fb3c8;font-size:11px}' +
+    '@media (max-width:900px){#ewCintosBox{top:auto;bottom:12px;transform:none;width:220px}}';
+  document.head.appendChild(st);
+  var box = document.createElement('div'); box.id = 'ewCintosBox'; box.hidden = true;
+  box.innerHTML = '<div class="h" title="Clique para recolher/abrir"><span>Cintos — Blocos 2 e 3</span><small>▾</small></div><div class="l"></div>';
+  document.body.appendChild(box);
+  try { if (localStorage.getItem('ewCintosMin') === '1') box.classList.add('min'); } catch (e) { }
+  box.querySelector('.h').addEventListener('click', function () { box.classList.toggle('min'); try { localStorage.setItem('ewCintosMin', box.classList.contains('min') ? '1' : '0'); } catch (e) { } });
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function modelosDo(txt) {
+    var t = String(txt || ''), achou = [];
+    var seg = t.match(/cinto:\s*[^·\n]+/gi);   /* só o trecho "Cinto: ..." (trilha/talabarte Hailo não contam como cinto) */
+    if (seg) t = seg.join(' ');
+    MODELOS.forEach(function (m, i) { if (t.indexOf(m.ca) >= 0 || m.re.test(t)) achou.push(i); });
+    return achou;
+  }
+  var ultimo = '';
+  function atualizar() {
+    var b3 = document.getElementById('b3');
+    box.hidden = !(b3 && b3.offsetParent);
+    if (box.hidden || typeof DATA === 'undefined' || !DATA || !DATA.parques) return;
+    var cont = MODELOS.map(function () { return { p: 0, t: 0 }; }), ind = { p: 0, t: 0, nomes: [] };
+    DATA.parques.forEach(function (p) {
+      if (!p || p.Placeholder || (p.Bloco !== 'b2' && p.Bloco !== 'b3')) return;
+      var txt = ''; try { txt = typeof cintosDe === 'function' ? cintosDe(p) : (p.Cintos || ''); } catch (e) { }
+      var tec = (DATA.equipe || []).filter(function (e) { return e.ParkID === p.ParkID && String(e.Val1 || '').trim(); }).length;
+      var ms = modelosDo(txt);
+      if (!ms.length) { ind.p++; ind.t += tec; ind.nomes.push(p.NomeParque); return; }
+      ms.forEach(function (i) { cont[i].p++; cont[i].t += tec; });
+    });
+    var h = MODELOS.map(function (m, i) {
+      return '<div class="r"><span>' + esc(m.nome) + '<small>CA ' + m.ca + ' · ' + cont[i].t + ' técnico(s)</small></span><b>' + cont[i].p + '</b></div>';
+    }).join('') + '<div class="r ind" title="' + esc(ind.nomes.join(', ')) + '"><span>Indefinido<small>' + ind.t + ' técnico(s)</small></span><b>' + ind.p + '</b></div>' +
+      '<div style="color:#9fb3c8;font-size:11px;padding-top:4px">Números = projetos. Projeto com mais de um modelo conta em cada um.</div>';
+    if (h !== ultimo) { ultimo = h; box.querySelector('.l').innerHTML = h; }
+  }
+  setInterval(atualizar, 1500);
+  document.addEventListener('click', function () { setTimeout(atualizar, 300); }, true);
+})();
