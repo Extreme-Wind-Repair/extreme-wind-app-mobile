@@ -996,7 +996,22 @@
         if (!pend[b]) { pend[b] = 1; ae.addEventListener('blur', function () { setTimeout(function () { pend[b] = 0; window.renderBlock(b); }, 350); }, { once: true }); }
         return;
       }
-      return origRender.apply(this, arguments);
+      /* 30/11/2026: a tela não pula ao redesenhar - guarda o projeto que está no meio da tela e o devolve ao mesmo lugar */
+      var anc = null, topo = 0, cy = window.innerHeight / 2;
+      try {
+        var ps = document.querySelectorAll('.panel[data-parkid]');
+        for (var i = 0; i < ps.length; i++) { var rc = ps[i].getBoundingClientRect(); if (rc.top <= cy && rc.bottom >= cy) { anc = ps[i].dataset.parkid; topo = rc.top; break; } }
+      } catch (e0) { }
+      var res = origRender.apply(this, arguments);
+      function volta() {
+        try {
+          if (!anc) return;
+          var el = document.querySelector('.panel[data-parkid="' + (window.CSS && CSS.escape ? CSS.escape(anc) : anc) + '"]'); if (!el) return;
+          var d = el.getBoundingClientRect().top - topo; if (Math.abs(d) > 1) window.scrollBy(0, d);
+        } catch (e1) { }
+      }
+      volta(); requestAnimationFrame(function () { volta(); requestAnimationFrame(volta); }); setTimeout(volta, 300);
+      return res;
     };
     try { renderBlock = window.renderBlock; } catch (e) { }
     var origPost = window.apiPost;
