@@ -207,7 +207,10 @@
     /* 01/12: nome do parque contido no nome da lista (ex.: "vila para" em "vila amazonas e vila para"); só se for UM parque da lista */
     var bases = {}; CINTOS.forEach(function (e) { if (e.base && (' ' + e.base + ' ').indexOf(' ' + k + ' ') >= 0) bases[e.base] = 1; });
     var bs = Object.keys(bases);
-    return bs.length === 1 ? CINTOS.filter(function (e) { return e.base === bs[0]; }) : [];
+    if (bs.length === 1) return CINTOS.filter(function (e) { return e.base === bs[0]; });
+    /* 01/12 (Robson): nome "família" (ex.: VSM = VSM I, II e III): junta todos; o card mostra cada configuração diferente */
+    var fam = CINTOS.filter(function (e) { return e.base && e.base.indexOf(k + ' ') === 0; });
+    return fam;
   }
   function cintosParaCards() {
     try {
