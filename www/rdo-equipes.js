@@ -399,7 +399,7 @@
     function consulta(td) {
       var txt = td.textContent, seg = txt.split('=')[0], nome = seg.split(/\s[—–-]\s/)[0];
       if (txt.indexOf('=') >= 0 && td.ownerDocument.getSelection && td.ownerDocument.getSelection().anchorOffset > seg.length) return '';   // digitando o substituto: sem sugestão
-      return nome.replace(/^\s*\d+\s*·\s*/, '');
+      return nome.replace(/^\s*\d+\s*[·-]\s*/, '');
     }
     function desenha(td) {
       alvo = td; var q = consulta(td);
@@ -416,10 +416,13 @@
     function escolhe(i) {
       var x = lista[i], td = alvo; if (!x || !td) return;
       var partes2 = td.textContent.split('='), resto = partes2.slice(1).join('=').trim();
-      var v = x.nome + (x.uf ? ' — ' + x.uf + (x.nivel ? '/' + x.nivel : '') : '');
+      var v = x.nome;   // 01/12/2026: grava só o nome oficial; matrícula, UF e certificação a tela monta sozinha ("MAT - NOME - UF")
       td.textContent = v + (resto ? ' = ' + resto : '');
       td.dataset.raw = td.textContent;
       fecha(); td.blur();          // o blur da própria página grava (updateCell RD_Equipe/Val1) e reabrevia o nome
+      setTimeout(function () {     // 01/12/2026: célula que não era "nome curto" não reabreviava sozinha
+        try { if (document.activeElement !== td && typeof nomeCurtoCelula === 'function') { td.classList.add('nome-curto'); td.textContent = nomeCurtoCelula(td.dataset.raw || v); } } catch (e) { }
+      }, 80);
     }
     document.addEventListener('focusin', function (e) { if (ehVal1(e.target)) carregarTecnicos(); });
     document.addEventListener('input', function (e) { if (ehVal1(e.target)) { carregarTecnicos(); desenha(e.target); } });
@@ -932,6 +935,10 @@
       if (!troca) return pr;
       return Promise.resolve(pr).then(function (resp) {
         if (!resp || resp.ok === false) return resp;
+        try {   // 01/12/2026: reabrevia na hora a célula do nome ("MAT - NOME - UF"), mesmo digitado à mão
+          var tdN = document.querySelector('tr[data-row="' + payload.row + '"] td[data-field="Val1"]');
+          if (tdN && document.activeElement !== tdN && typeof nomeCurtoCelula === 'function') { tdN.dataset.raw = String(payload.value || ''); tdN.classList.add('nome-curto'); tdN.textContent = nomeCurtoCelula(tdN.dataset.raw); }
+        } catch (e0) { }
         var novo = String(payload.value || '').split('=')[0].split(/\s[—–-]\s|\s\(/)[0];
         if (antes != null && antes !== String(payload.value || '') && norm(String(antes).split('=')[0].split(/\s[—–-]\s|\s\(/)[0]) === norm(novo)) return resp;   // mesmo técnico
         /* 30/11/2026: a LINHA INTEIRA passa a ser do técnico que entrou. Certificação = nível + ART/BST da VAGAS;
