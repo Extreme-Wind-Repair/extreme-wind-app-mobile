@@ -1192,7 +1192,7 @@
   ];
   var st = document.createElement('style');
   st.textContent = '#b2 .status-col,#b3 .status-col{visibility:hidden}' +
-    '#ewCintosBox{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:9000;width:250px;background:#0f2235;border:1px solid #2e7d5b;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.45);color:#fff;font:13px/1.35 inherit;font-family:inherit}' +
+    '#ewCintosBox{position:fixed;right:14px;top:150px;z-index:9000;width:250px;background:#0f2235;border:1px solid #2e7d5b;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.45);color:#fff;font:13px/1.35 inherit;font-family:inherit}' +
     '#ewCintosBox .h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #1f3a52;font-weight:700;font-size:12px;letter-spacing:.03em;text-transform:uppercase;cursor:pointer}' +
     '#ewCintosBox .h small{font-weight:400;text-transform:none;color:#9fb3c8}' +
     '#ewCintosBox .l{padding:6px 12px 10px}#ewCintosBox.min .l{display:none}' +
@@ -1216,7 +1216,9 @@
   var ultimo = '';
   function atualizar() {
     var b3 = document.getElementById('b3');
-    box.hidden = !(b3 && b3.offsetParent);
+    var vis = false;   /* aparece enquanto o Bloco 3 está na tela (inclusive em Tela Cheia) */
+    if (b3 && b3.getClientRects().length) { var rb = b3.getBoundingClientRect(); vis = rb.bottom > 80 && rb.top < window.innerHeight - 80; if (vis) box.style.right = Math.max(8, window.innerWidth - rb.right + 10) + 'px'; }
+    box.hidden = !vis;
     if (box.hidden || typeof DATA === 'undefined' || !DATA || !DATA.parques) return;
     var cont = MODELOS.map(function () { return { p: 0, t: 0 }; }), ind = { p: 0, t: 0, nomes: [] };
     DATA.parques.forEach(function (p) {
@@ -1233,6 +1235,6 @@
       '<div style="color:#9fb3c8;font-size:11px;padding-top:4px">Números = projetos. Projeto com mais de um modelo conta em cada um.</div>';
     if (h !== ultimo) { ultimo = h; box.querySelector('.l').innerHTML = h; }
   }
-  setInterval(atualizar, 1500);
+  setInterval(atualizar, 1500); window.addEventListener('scroll', function () { atualizar(); }, { passive: true }); window.addEventListener('resize', atualizar);
   document.addEventListener('click', function () { setTimeout(atualizar, 300); }, true);
 })();
