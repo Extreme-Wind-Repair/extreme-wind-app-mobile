@@ -750,9 +750,9 @@ cv:()=>{
  <div class="form" style="grid-template-columns:1fr 1fr;margin-top:12px"><div><label>Origem do currículo</label><select id="ecvC" onchange="document.getElementById('ecvIW').style.display=this.value==='INDICACAO'?'':'none'"><option value="">Escolha…</option><option value="EMAIL">E-mail</option><option value="WHATSAPP">WhatsApp</option><option value="INDICACAO">Indicação</option><option value="INDEED">Indeed</option><option value="LINKEDIN">LinkedIn</option><option value="SEL_EXTERNA">Seleção externa</option><option value="OUTRO">Outro</option></select></div>
  <div id="ecvIW" style="display:none"><label>Indicado por (nome)</label><input id="ecvI"></div>
  <div style="grid-column:1/-1"><label>Observação (opcional)</label><input id="ecvO"></div></div>
- <div class="row" style="margin-top:12px"><button class="btn" type="button" id="ecvB" onclick="enviarCV()">Enviar ao Chico</button></div>
- <div id="ecvM" class="note" style="margin-top:8px;display:none"></div>
- <div style="font-size:12px;color:var(--cinza);margin-top:8px">O Chico lê o currículo, grava os dados no banco e <b>descarta o arquivo</b>. O currículo não fica guardado. Os marcadores de vaga acima seguem junto.</div></div>
+ <div class="row" style="margin-top:12px"><button class="btn" type="button" id="ecvB" onclick="chicoLer()">Chico, ler os currículos</button></div>
+ <div id="ecvM" class="note" style="margin-top:8px;display:none"></div><div id="chicoLista" style="margin-top:14px"></div>
+ <div style="font-size:12px;color:var(--cinza);margin-top:8px">O Chico lê o arquivo <b>aqui no seu navegador</b>: o arquivo não é enviado nem guardado. Você confere os campos e clica em Salvar. A leitura é automática por regras (não é inteligência artificial) e pode errar em currículo fora do padrão ou foto ruim: por isso a conferência.</div></div>
 </div>
  <div style="position:sticky;top:76px"><div class="card" style="margin-bottom:14px"><div class="lab">Banco de currículos hoje</div>
  <div style="font-size:22px;font-weight:700;margin:6px 0">${CURR.length} <span style="font-size:13px;font-weight:400;color:var(--cinza)">cadastrados · ${CURR.filter(c=>!bloq(c)).length} disponíveis</span></div>
@@ -849,7 +849,7 @@ function carregarOnb(){document.body.classList.add('checando');gMsg('Você já e
 function carregarVagas(){return EWAuth.post({action:'onboardVagasLer'}).then(r=>{if(r&&r.ok){VAGAS.length=0;r.vagas.forEach(x=>VAGAS.push(x));try{MODS.find(m=>m.id==='vagas').badge=VAGAS.length}catch(e){}}}).catch(()=>{})}
 function aplicarPerm(ed){
  document.body.classList.toggle('leitor',!ed);
- var N=['enviarCV','fb','confFb','confRetirar','encerrar','confEncerrar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar'];
+ var N=['chicoLer','chicoSalvar','fb','confFb','confRetirar','encerrar','confEncerrar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar'];
  if(!window.__orig)window.__orig={};
  N.forEach(function(n){if(typeof window[n]!=='function')return;if(!window.__orig[n])window.__orig[n]=window[n];
   window[n]=ed?window.__orig[n]:function(){alert('Você tem acesso somente leitura ao Extreme Onboard.')}});
@@ -860,17 +860,99 @@ function lerArq(f){return new Promise((ok,no)=>{const dataUrl=b=>{const r=new Fi
  const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,2200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?dataUrl(b):dataUrl(f),'image/jpeg',0.85)};im.onerror=()=>{URL.revokeObjectURL(u);dataUrl(f)};im.src=u})}
 function ecvLista(){const f=[...document.getElementById('ecvF').files],e=document.getElementById('ecvL');if(e)e.innerHTML=f.length?f.map(x=>'📄 '+escH(x.name)).join('<br>'):''}
 function ecvDrop(ev){const d=new DataTransfer();[...ev.dataTransfer.files].forEach(f=>d.items.add(f));document.getElementById('ecvF').files=d.files;ecvLista()}
-function enviarCV(){const m=document.getElementById('ecvM'),B=document.getElementById('ecvB'),say=(t,er)=>{m.style.display='';m.style.color=er?'#ff6b6b':'';m.textContent=t};
+/* ---------- Chico Ventânia: leitura de currículo no próprio navegador (sem IA externa, sem enviar o arquivo) ---------- */
+const CHICO={
+ UFS:'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '),
+ CERTS:[['GWO BST',/\b(gwo\s*)?(bst|basic safety training)\b/i],['GWO BTT',/\b(gwo\s*)?(btt|basic technical training)\b/i],['GWO BRT',/\b(gwo\s*)?(brt|basic rescue training)\b/i],['GWO ART',/\b(gwo\s*)?(art\b|advanced rescue training)/i],
+  ['NR-10',/\bNR[\s-]?10\b/i],['NR-35',/\bNR[\s-]?35\b/i],['NR-33',/\bNR[\s-]?33\b/i],['NR-12',/\bNR[\s-]?12\b/i],['NR-20',/\bNR[\s-]?20\b/i],['NR-18',/\bNR[\s-]?18\b/i],['NR-06',/\bNR[\s-]?0?6\b/i],
+  ['Brigadista',/brigad/i],['Primeiros socorros',/primeiros\s+socorros/i],['Operador de empilhadeira',/empilhadeira/i]],
+ ESPEC:[['Laminação',/lamina[cç][aã]o|fibra de vidro|comp[oó]sit/i],['Pintura',/pintura/i],['Lixamento',/lixa/i],['Inspeção',/inspe[cç][aã]o/i],['Acesso por cordas',/rapel|acesso (por|com) corda|cordas/i],['Reparo de pás',/(reparo|manuten[cç][aã]o)[^\n]{0,20}p[aá]s?\b|pá eólica|pas e[oó]lica/i],['Eletricista',/eletricist/i],['Mecânica',/mec[aâ]nic/i],['Soldagem',/solda/i],['Andaimes',/andaime/i],['Caldeiraria',/caldeiraria/i],['Torque/hidráulica',/torque|hidr[aá]ulic/i],['Ultrassom/END',/ultrassom|ensaio n[aã]o destrutivo|\bEND\b/i]],
+ IDIOMAS:/(ingl[eê]s|english|espanhol|spanish|franc[eê]s|alem[aã]o|italiano)\b[^\n,;]{0,30}/gi,
+ mesesEntre(a,b){const p=s=>{s=String(s||'').trim().toLowerCase();if(/atual|presente|hoje|momento/.test(s))return new Date();
+   const M={jan:0,fev:1,mar:2,abr:3,mai:4,jun:5,jul:6,ago:7,set:8,out:9,nov:10,dez:11};let m=/(\d{1,2})\s*[\/\-.]\s*(\d{4})/.exec(s);if(m)return new Date(+m[2],+m[1]-1,1);
+   m=/([a-zç]{3})[a-z]*\.?\s*(?:de\s*)?[\/\-.]?\s*(\d{4})/.exec(s);if(m&&M[m[1]]!==undefined)return new Date(+m[2],M[m[1]],1);m=/\b(\d{4})\b/.exec(s);return m?new Date(+m[1],0,1):null};
+  const A=p(a),B=p(b);if(!A||!B)return 0;return Math.max(0,Math.round((B-A)/2629800000))},
+ secao(linhas,ini,fim){let i=linhas.findIndex(l=>ini.test(l)&&l.length<45);if(i<0)return[];const o=[];for(let k=i+1;k<linhas.length;k++){if(fim.test(linhas[k])&&linhas[k].length<45)break;o.push(linhas[k])}return o},
+ ler(texto){
+  const T=String(texto||'').replace(/\r/g,'').replace(/[ \t]+/g,' ');const L=T.split('\n').map(x=>x.trim());const Lv=L.filter(Boolean);const r={};
+  const em=/[\w.+-]+@[\w-]+(\.[\w-]+)+/.exec(T);r.email=em?em[0].toLowerCase():'';
+  const fm=/(?:\+?55\s?)?\(?\b(\d{2})\)?[\s.-]?(9?\d{4})[\s.-]?(\d{4})\b/.exec(T);r.fone=fm?fm[1]+fm[2]+fm[3]:'';
+  const nm=/(?:nasc(?:imento|\.)?|data de nascimento)[^\d\n]{0,12}(\d{1,2}\/\d{1,2}\/\d{4})/i.exec(T)||/\b(\d{2}\/\d{2}\/(?:19[4-9]\d|200[0-8]))\b/.exec(T);r.data_nascimento=nm?nm[1]:'';
+  let nome='';const lab=/(?:^|\n)\s*nome(?: completo)?\s*[:\-]\s*([^\n]{4,60})/i.exec(T);if(lab)nome=lab[1].trim();
+  if(!nome)nome=(Lv.slice(0,8).find(l=>/^[A-Za-zÀ-ÿ'. ]{5,60}$/.test(l)&&l.trim().split(/\s+/).length>=2&&l.trim().split(/\s+/).length<=7&&!/curr[ií]culo|curriculum|vitae|objetivo|resumo|perfil|forma[cç]|experi|contato|dados pessoais|endere/i.test(l))||'');
+  r.nome=nome.replace(/\s+/g,' ').trim().replace(/\b([a-zà-ÿ])([a-zà-ÿ]*)/gi,(m,a,b)=>(/^(da|de|do|das|dos|e)$/i.test(m)?m.toLowerCase():a.toUpperCase()+b.toLowerCase()));
+  let cid='';const lc=/(?:cidade|resid[eê]nte(?: em)?|mora(?:r)? em|endere[cç]o)[^\n]{0,80}/i.exec(T);const fonte=(lc?lc[0]+'\n':'')+T;
+  const cm=new RegExp('([A-ZÀ-Ú][A-Za-zÀ-ÿ\' ]{2,30})\\s*[-/,]\\s*('+CHICO.UFS.join('|')+')\\b','g');let mm;while((mm=cm.exec(fonte))){if(!/curso|empresa|ltda|s\.?a\.?$/i.test(mm[1])){cid=mm[1].trim().replace(/^.*\b(?:em|cidade|de)\s+(?=[A-ZÀ-Ú])/,'')+'/'+mm[2];break}}r.cidade=cid;
+  const cert=[];CHICO.CERTS.forEach(([n,re])=>{if(re.test(T))cert.push(n)});
+  const ir=/IRATA[^\n]{0,40}?(?:n[ií]vel|level|l|n)?\s*\.?\s*([123])\b/i.exec(T)||/\b(?:n[ií]vel|level)\s*([123])\b[^\n]{0,30}IRATA/i.exec(T);r.nivel_cordas=ir?'N'+ir[1]:'';
+  if(/IRATA/i.test(T))cert.push(ir?'IRATA N'+ir[1]:'IRATA');r.certificacoes=cert.join('; ');
+  const esp=[];CHICO.ESPEC.forEach(([n,re])=>{if(re.test(T))esp.push(n)});r.especialidades=esp.join('; ');
+  const idi=new Set();let im;CHICO.IDIOMAS.lastIndex=0;while((im=CHICO.IDIOMAS.exec(T))){const s=im[0].trim().replace(/\s+/g,' ');if(s.length>3)idi.add(s)}r.idiomas=[...idi].slice(0,4).join('; ');
+  const FIM=/^(forma[cç][aã]o|escolaridade|cursos?|treinamentos?|certifica|idiomas?|qualifica|habilidades|compet[eê]ncias|objetivo|refer[eê]ncias|dados pessoais|informa[cç][oõ]es)/i;
+  const ex=CHICO.secao(L,/^(experi[eê]ncias?|hist[oó]rico profissional|atua[cç][aã]o profissional)/i,FIM).filter(Boolean);
+  const DR=/((?:\d{1,2}\s*[\/\-.]\s*\d{4})|(?:[A-Za-zçÇ]{3,9}\.?\s*(?:de\s*)?[\/\-.]?\s*\d{4}))\s*(?:a|à|até|ate|-|–|—|\/)\s*((?:\d{1,2}\s*[\/\-.]\s*\d{4})|(?:[A-Za-zçÇ]{3,9}\.?\s*(?:de\s*)?[\/\-.]?\s*\d{4})|atual(?:mente)?|presente|hoje|momento atual)/i;
+  const idx=[];ex.forEach((l,i)=>{if(DR.test(l))idx.push(i)});const curto=l=>l&&l.length<70&&!/[.;]$/.test(l)&&!DR.test(l);
+  const blocos=idx.map((i,k)=>{const d=DR.exec(ex[i]),prev=k?idx[k-1]:-1,nxt=k+1<idx.length?idx[k+1]:ex.length;
+   const resto=ex[i].replace(DR,'').replace(/^[\s()\-–|:,]+|[\s()\-–|:,]+$/g,'').trim();let head=[];
+   for(let j=i-1;j>prev&&head.length<2;j--){if(curto(ex[j]))head.unshift(ex[j]);else if(head.length===0&&k===0)continue;else break}
+   if(!head.length&&!resto){for(let j=i+1;j<nxt&&head.length<2;j++){if(curto(ex[j]))head.push(ex[j]);else break}}
+   const full=ex.slice(Math.max(prev+1,i-2),nxt).join(' ');
+   return {txt:head.concat(resto?[resto]:[]),per:d[1].trim()+' a '+d[2].trim(),m:CHICO.mesesEntre(d[1],d[2]),full}});
+  r.experiencia_detalhe=blocos.map(b=>b.txt.join(' / ')+' | '+b.per+' | '+b.m+' meses').join('\n');
+  r.ultima_empresa=blocos[0]?blocos[0].txt[0]||'':'';
+  r.tempo_parque_meses=blocos.filter(b=>/e[oó]lic|parque|aerogerador|wind|\bp[aá]s?\b/i.test(b.full)).reduce((s,b)=>s+b.m,0)||'';r.exp_parque=r.tempo_parque_meses?'Sim':(/e[oó]lic|aerogerador|wind/i.test(T)?'Sim':'Não');
+  const meses=blocos.reduce((s,b)=>s+b.m,0);r.experiencias=blocos.length?blocos.length+' experiência(s), cerca de '+(meses>=12?Math.round(meses/12*10)/10+' ano(s)':meses+' mês(es)'):'';
+  const cu=CHICO.secao(L,/^(cursos?|treinamentos?|capacita[cç][oõ]es|qualifica[cç][oõ]es|certifica[cç][oõ]es)/i,/^(experi|forma[cç][aã]o|idiomas?|objetivo|refer|dados pessoais|habilidades)/i).filter(l=>l&&l.length>3&&l.length<120).slice(0,12);
+  r.cursos_extras=cu.map(x=>x.replace(/^[-•·*]\s*/,'')).join('; ');
+  return r}
+};
+
+let chicoIt=[];
+const ldJs=u=>new Promise((ok,no)=>{if(document.querySelector('script[src="'+u+'"]'))return ok();const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error('Não consegui carregar a biblioteca de leitura (sem internet?)'));document.head.appendChild(e)});
+async function chicoOcr(img){await ldJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js');const r=await Tesseract.recognize(img,'por');return r.data.text||''}
+async function chicoTexto(f){
+ if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){
+  await ldJs('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let out='';
+  for(let n=1;n<=Math.min(doc.numPages,6);n++){const pg=await doc.getPage(n),tc=await pg.getTextContent(),ln={};
+   tc.items.forEach(it=>{const y=Math.round(it.transform[5]/3);(ln[y]=ln[y]||[]).push({x:it.transform[4],t:it.str})});
+   out+=Object.keys(ln).map(Number).sort((a,b)=>b-a).map(y=>ln[y].sort((a,b)=>a.x-b.x).map(i=>i.t).join(' ')).join('\n')+'\n'}
+  if(out.replace(/\s/g,'').length<80){out='';for(let n=1;n<=Math.min(doc.numPages,3);n++){const pg=await doc.getPage(n),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out+=await chicoOcr(c)+'\n'}}
+  return out}
+ return chicoOcr(f)}
+const CH_CAMPOS=[['nome','Nome completo'],['fone','Telefone (WhatsApp)'],['email','E-mail'],['data_nascimento','Nascimento (dd/mm/aaaa)'],['cidade','Cidade/UF'],['certificacoes','Certificações'],['nivel_cordas','IRATA (nível)'],['ultima_empresa','Última empresa'],['exp_parque','Experiência em parque'],['tempo_parque_meses','Meses em parque'],['idiomas','Idiomas'],['especialidades','Especialidades'],['cursos_extras','Cursos extras'],['experiencias','Resumo da experiência']];
+function chicoCard(i){const it=chicoIt[i],r=it.d,nz=nzn(r.nome),fd=String(r.fone||'').replace(/\D/g,'');
+ const ex=PEOPLE.find(p=>(nz&&nzn(String(p.n).replace(/&amp;/g,'&'))===nz)||(fd.length>=10&&String(p.fone||'').replace(/\D/g,'')===fd)),bq=ex?bloq(ex):null;it.ex=ex||null;it.bq=bq;
+ const chip=it.salvo?'<span class="chip ok">Salvo no banco</span>':bq?`<span class="chip rs">${bq.t==='hard'?'Bloqueado':'Reprovado/bloqueado'}</span> ${escH(bq.x||bq.r)}`:ex?'<span class="chip at">Já está no banco: salvar atualiza o cadastro</span>':'<span class="chip ok">Candidato novo</span>';
+ const inp=([k,l])=>`<div><label>${l}</label><input id="ch${i}_${k}" value="${escH(r[k]==null?'':r[k]).replace(/"/g,'&quot;')}"></div>`;
+ return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>📄 ${escH(it.nome)}</b><span>${chip}</span></div>
+ <div class="form" style="grid-template-columns:1fr 1fr;margin-top:10px">${CH_CAMPOS.map(inp).join('')}
+ <div style="grid-column:1/-1"><label>Experiências (empresa / função | período | meses), uma por linha</label><textarea id="ch${i}_experiencia_detalhe" rows="4" style="width:100%">${escH(r.experiencia_detalhe||'')}</textarea></div></div>
+ ${it.salvo?'':`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="chicoSalvar(${i})">Salvar no banco</button><button class="btn sec" onclick="chicoDescarta(${i})">Descartar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`}</div>`}
+function chicoDesenha(){const e=document.getElementById('chicoLista');if(e)e.innerHTML=chicoIt.map((x,i)=>x.off?'':chicoCard(i)).join('')}
+function chicoDescarta(i){chicoIt[i].off=true;chicoDesenha()}
+async function chicoLer(){const m=document.getElementById('ecvM'),B=document.getElementById('ecvB'),say=(t,er)=>{m.style.display='';m.style.color=er?'#ff6b6b':'';m.textContent=t};
  const fs=[...document.getElementById('ecvF').files],c=document.getElementById('ecvC').value,ind=document.getElementById('ecvI').value.trim();
- if(!fs.length)return say('Escolha pelo menos um arquivo.',1);if(fs.length>10)return say('Envie no máximo 10 arquivos por vez.',1);
+ if(!fs.length)return say('Escolha pelo menos um arquivo.',1);if(fs.length>10)return say('Máximo de 10 arquivos por vez.',1);
  if(!c)return say('Escolha a origem do currículo.',1);if(c==='INDICACAO'&&!ind)return say('Informe quem indicou.',1);
  if(fs.some(f=>!/^application\/pdf$|^image\/(jpeg|png|webp)$/.test(f.type)&&!/\.(pdf|jpe?g|png|webp)$/i.test(f.name)))return say('Só PDF, JPG, PNG ou WebP.',1);
- if(fs.some(f=>f.size>5e6&&!/^image\//.test(f.type)))return say('Cada PDF pode ter até 5 MB.',1);
- B.disabled=true;say('Enviando…');
- Promise.all(fs.map(f=>lerArq(f))).then(arqs=>
-  EWAuth.post({action:'onboardEnviarCV',canal:c,indicado_por:ind,obs:[document.getElementById('ecvO').value.trim(),(mk.sel.length||mk.out)?'Vagas: '+mk.sel.map(vagaNome).concat(mk.out&&mk.txt?['Outros: '+mk.txt]:[]).join('; '):''].filter(Boolean).join(' | '),arquivos:arqs})).then(r=>{B.disabled=false;
-  if(r&&r.ok){say(r.enviados+' currículo(s) enviado(s) ao Chico.'+(r.rejeitados.length?' Rejeitado(s) (não é PDF nem imagem válida): '+r.rejeitados.join(', '):''));document.getElementById('ecvF').value='';ecvLista()}
-  else say(r&&r.motivo==='NEGADO'?'Você não tem permissão para enviar currículos.':r&&r.motivo==='SEM_PASTA'?'Envio ainda não configurado no servidor.':r&&r.motivo==='INDICADO_POR'?'Informe quem indicou.':'Não foi possível enviar. Tente novamente.',1)}).catch(()=>{B.disabled=false;say('Não foi possível ler o arquivo.',1)})}
+ B.disabled=true;chicoIt=[];let k=0;
+ for(const f of fs){k++;say('Chico lendo '+k+' de '+fs.length+': '+f.name+'… (foto ou PDF escaneado demora mais)');
+  try{const t=await chicoTexto(f),d=CHICO.ler(t);if(!d.nome&&!d.email&&!d.fone)throw new Error('não achei dados');chicoIt.push({nome:f.name,d})}
+  catch(e){chicoIt.push({nome:f.name+' (não consegui ler: '+(e.message||'erro')+')',d:{nome:'',fone:'',email:''}})}}
+ B.disabled=false;say(fs.length+' arquivo(s) lido(s). Confira os campos abaixo e salve.');document.getElementById('ecvF').value='';ecvLista();chicoDesenha()}
+const MC={EMAIL:'E-mail',WHATSAPP:'WhatsApp',INDICACAO:'Indicação',INDEED:'Indeed',LINKEDIN:'LinkedIn',SEL_EXTERNA:'Seleção externa',OUTRO:'Outro'};
+function chicoSalvar(i){const it=chicoIt[i],g=k=>(document.getElementById('ch'+i+'_'+k)||{}).value||'',M=document.getElementById('ch'+i+'_m'),say=(t,er)=>{M.style.display='';M.style.color=er?'#ff6b6b':'';M.textContent=t};
+ const d={};CH_CAMPOS.concat([['experiencia_detalhe','']]).forEach(([k])=>d[k]=g(k).trim());
+ if(!d.nome||d.nome.split(/\s+/).length<2)return say('Informe o nome completo.',1);if(String(d.fone).replace(/\D/g,'').length<10)return say('Informe o telefone com DDD (usado para evitar duplicidade).',1);
+ const c=document.getElementById('ecvC').value||'OUTRO',h=new Date(),pd=n=>String(n).padStart(2,'0'),dt=pd(h.getDate())+'/'+pd(h.getMonth()+1)+'/'+h.getFullYear();
+ d.origem=MC[c]||c;d.indicacao=(document.getElementById('ecvI').value||'').trim();d.canal_envio=c;d.recebido_em=dt+' '+pd(h.getHours())+':'+pd(h.getMinutes());if(!it.ex)d.data_inscricao=dt;
+ const ob=document.getElementById('ecvO').value.trim(),vg=(mk.sel.length||mk.out)?'Vagas: '+mk.sel.map(vagaNome).concat(mk.out&&mk.txt?['Outros: '+mk.txt]:[]).join('; '):'';d.obs_curriculo=[ob,vg].filter(Boolean).join(' | ');
+ d.fone=String(d.fone).replace(/\D/g,'');say('Salvando…');
+ EWAuth.post({action:'onboardCadastrar',candidato:d}).then(r=>{
+  if(r&&r.ok){it.salvo=true;LOG.unshift({q:nowTxt(),w:'Chico',o:`Cadastro ${r.novos?'novo':'atualizado'}: ${d.nome}. Origem: ${d.origem}${d.indicacao?' (indicado por '+d.indicacao+')':''}.`});chicoDesenha();EWAuth.post({action:'onboardLer'}).then(x=>{if(x&&x.ok){PEOPLE.length=0;mapOnb(x.colunas,x.linhas).forEach(y=>PEOPLE.push(y));rebuild()}}).catch(()=>{})}
+  else say(r&&r.motivo==='NEGADO'?'Você não tem permissão para cadastrar.':r&&r.motivo==='SESSAO'?'Sessão expirada. Recarregue a página e entre de novo.':'Não consegui salvar. Tente de novo.',1)}).catch(()=>say('Sem conexão. Tente de novo.',1))}
+function ecvDropX(){}
 function sairOnb(){EWAuth.sair().then(()=>{PEOPLE.length=0;rebuild();document.getElementById('gSen').value='';mostrarGate()})}
 document.getElementById('gGo').onclick=function(){const b=this,m=document.getElementById('gMat').value.trim(),s=document.getElementById('gSen').value;if(!m||!s){gMsg('Informe matrícula e senha.',true);return}
  b.disabled=true;gMsg('Verificando…');EWAuth.login(m,s,false).then(r=>{b.disabled=false;
