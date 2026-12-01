@@ -1230,9 +1230,10 @@
       ms.forEach(function (i) { cont[i].p++; cont[i].t += tec; });
     });
     var h = MODELOS.map(function (m, i) {
-      return '<div class="r"><span>' + esc(m.nome) + '<small>CA ' + m.ca + ' · ' + cont[i].t + ' técnico(s)</small></span><b>' + cont[i].p + '</b></div>';
-    }).join('') + '<div class="r ind" title="' + esc(ind.nomes.join(', ')) + '"><span>Indefinido<small>' + ind.t + ' técnico(s)</small></span><b>' + ind.p + '</b></div>' +
-      '<div style="color:#9fb3c8;font-size:11px;padding-top:4px">Números = projetos. Projeto com mais de um modelo conta em cada um.</div>';
+      return '<div class="r"><span>' + esc(m.nome) + '<small>CA ' + m.ca + ' · ' + cont[i].p + ' projeto(s)</small></span><b>' + cont[i].t + '</b></div>';
+    }).join('') + '<div class="r ind" title="' + esc(ind.nomes.join(', ')) + '"><span>Indefinido<small>' + ind.p + ' projeto(s)</small></span><b>' + ind.t + '</b></div>' +
+      '<div class="r" style="border-top:1px solid #1f3a52;margin-top:2px"><span><b style="font-size:13px;color:#fff">Total de cintos</b></span><b>' + (cont.reduce(function (a, c) { return a + c.t; }, 0) + ind.t) + '</b></div>' +
+      '<div style="color:#9fb3c8;font-size:11px;padding-top:4px">Número grande = cintos = técnicos escalados × modelos do projeto (projeto com 2 modelos: cada técnico leva 1 de cada). Atualiza sozinho.</div>';
     if (h !== ultimo) { ultimo = h; box.querySelector('.l').innerHTML = h; }
   }
   setInterval(atualizar, 1500); window.addEventListener('scroll', function () { atualizar(); }, { passive: true }); window.addEventListener('resize', atualizar);
