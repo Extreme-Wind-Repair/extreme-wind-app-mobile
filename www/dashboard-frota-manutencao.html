@@ -1311,8 +1311,8 @@ const rows = [
 ["UWD1H88","UNIDAS","","SÃO VITOR 2/BA","SIEMENS","07/11/2026","0,80","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UWD1H82","UNIDAS","","UDV 2","SIEMENS","13/11/2026","0,60","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UWD1H76","UNIDAS","","UDV 1","SIEMENS","13/11/2026","0,60","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
-["UWD1H74","UNIDAS","","ADM 1","EXTREME","17/11/2026","0,47","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
-["NC7493D","LOCALIZA","","DOLORES 3/MEX","NORDEX","22/11/2026","0,30","OK","ATENÇÃO","-","OK","-","-","-","None","N/A","N/A"],
+["UWD1H74","UNIDAS","","ADM 1","EXTREME","17/11/2026","0,47","OK","OK","-","OK","OK","OK","-","None","N/A","N/A"],
+["NC7493D","LOCALIZA","","DOLORES 3/MEX","NORDEX","22/11/2026","0,30","OK","ATENÇÃO","OK","OK","-","OK","-","None","N/A","N/A"],
 ];
 
 const STATUS_COLS = [7,8,9,10,11,12,13,15,16];
@@ -1583,18 +1583,18 @@ toggleHist.addEventListener("click", () => {
 
 // Plano de Ação — WK29 (aba BASE DESHBOARD, colunas V–AD, linhas 1231–1262)
 const acaoData = [
-  { acao:"UWD1H82 - 1.1 PARA-BRISA TRINCADO", tipo:"CORRETIVA", parque:"UDV 2", quem:"Sandoval", status:"30/11/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Emergencial" },
-  { acao:"UHS5E92 - 1.1 PARA-BRISA TRINCADO", tipo:"CORRETIVA", parque:"OITIS 1/PI", quem:"Sandoval", status:"30/11/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Emergencial" },
-  { acao:"TYD9F24 - 1.1 PARA-BRISA TRINCADO", tipo:"CORRETIVA", parque:"SÃO VITOR/BA", quem:"Sandoval", status:"30/11/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Emergencial" },
-  { acao:"TZL6G42 - 1.1 PARA-BRISA TRINCADO", tipo:"CORRETIVA", parque:"TUCANO 1/BA", quem:"Sandoval", status:"30/11/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Emergencial" },
-  { acao:"UVN9J75 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"LDV 1/PI", quem:"Sandoval", status:"30/11/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
-  { acao:"UVN2B79 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"OITIS 2/PI", quem:"Sandoval", status:"30/11/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
-  { acao:"TXY8H30 - FURO NO BANCO/RETROVISOR/PARA-CHOQUE  ARRANHADO/CALOTA", tipo:"ADMINISTRATIVA", parque:"BAIXA DO FEIJÃO/RN", quem:"Sandoval", status:"30/11/2026", obs:"COBERTO PELO SEGURO E CALOTA DESCONTADA DO CONDUTOR( ALINHADO EM REUNIÃO)", categoria:"Administrativa" },
-  { acao:"NC7492D - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"DOLORES 2/MEX", quem:"Sandoval", status:"30/11/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
-  { acao:"TXY8H30 - KM ACIMA DO PONTO DE TROCA (40.000 KM)", tipo:"ADMINISTRATIVA", parque:"BAIXA DO FEIJÃO/RN", quem:"Sandoval", status:"30/11/2026", obs:"ALINHAR A TROCA DO VEÍCULO COM A LOCADORA", categoria:"Programada" },
-  { acao:"UHS5E92 - SALDO DE CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"OITIS 1/PI", quem:"Sandoval", status:"01/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
-  { acao:"UVN9J44 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"LDV 2/PI", quem:"Sandoval", status:"01/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
-  { acao:"UHS5E92 - REPARAR RASTREADOR", tipo:"CORRETIVA", parque:"OITIS 1/PI", quem:"Sandoval", status:"01/12/2026", obs:"ENCONTRO COM SR FERNANDO HOJE", categoria:"Emergencial" }
+  { acao:"UWD1H82 - 1.1 PARA-BRISA TRINCADO", tipo:"CORRETIVA", parque:"UDV 2", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Emergencial" },
+  { acao:"UHS5E92 - 1.1 PARA-BRISA TRINCADO", tipo:"CORRETIVA", parque:"OITIS 1/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Emergencial" },
+  { acao:"TYD9F24 - 1.1 PARA-BRISA TRINCADO", tipo:"CORRETIVA", parque:"SÃO VITOR/BA", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Emergencial" },
+  { acao:"TZL6G42 - 1.1 PARA-BRISA TRINCADO", tipo:"CORRETIVA", parque:"TUCANO 1/BA", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Emergencial" },
+  { acao:"UHS5E92 - REPARAR RASTREADOR", tipo:"CORRETIVA", parque:"OITIS 1/PI", quem:"Sandoval", status:"01/12/2026", obs:"ENCONTRO COM SR FERNANDO HOJE", categoria:"Emergencial" },
+  { acao:"UVN9J75 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"LDV 1/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
+  { acao:"UVN2B79 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"OITIS 2/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
+  { acao:"TXY8H30 - FURO NO BANCO/RETROVISOR/PARA-CHOQUE  ARRANHADO/CALOTA", tipo:"ADMINISTRATIVA", parque:"BAIXA DO FEIJÃO/RN", quem:"Sandoval", status:"30/12/2026", obs:"COBERTO PELO SEGURO E CALOTA DESCONTADA DO CONDUTOR( ALINHADO EM REUNIÃO)", categoria:"Administrativa" },
+  { acao:"NC7492D - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"DOLORES 2/MEX", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
+  { acao:"TXY8H30 - KM ACIMA DO PONTO DE TROCA (40.000 KM)", tipo:"ADMINISTRATIVA", parque:"BAIXA DO FEIJÃO/RN", quem:"Sandoval", status:"30/12/2026", obs:"ALINHAR A TROCA DO VEÍCULO COM A LOCADORA", categoria:"Programada" },
+  { acao:"UHS5E92 - SALDO DE CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"OITIS 1/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
+  { acao:"UVN9J44 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"LDV 2/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" }
 ];
 
 function categoriaTag(categoria){
