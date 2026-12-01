@@ -163,6 +163,7 @@
       <div class="menu-label">Visão</div>
       <div class="menu-item active" data-view="home"><span class="ic">&#8962;</span> Início</div>
       <div class="menu-item" data-view="reuniao-diaria"><span class="ic">&#128197;</span> Reunião Diária</div>
+      <div class="menu-item" data-view="onboard"><span class="ic">&#127919;</span> Extreme Onboard</div>
       <div class="menu-item" data-view="portal-administrativo"><span class="ic">&#127970;</span> Portal Administrativo</div>
       <div class="menu-item" data-view="demandas"><span class="ic">&#9888;</span> <span id="menuDemandasLabel">NOSSAS DEMANDAS (HOJE)</span></div>
       <div class="menu-item" data-view="busca-tecnico"><span class="ic">&#128269;</span> Buscar Técnico</div>
@@ -230,6 +231,11 @@
         <div class="card" data-view="reuniao-diaria" style="border-left-color:var(--teal); margin-bottom:28px;">
           <div class="card-title">&#128197; Reunião Diária</div>
           <div class="go">Abrir o dashboard da reunião diária (RDO) →</div>
+        </div>
+
+        <div class="card" data-view="onboard" style="border-left-color:var(--teal); margin-bottom:28px;">
+          <div class="card-title">&#127919; Extreme Onboard</div>
+          <div class="go">Seleção, contratação, EHS e documental de candidatos (acesso com login) →</div>
         </div>
 
         <div class="card" data-view="portal-administrativo" style="border-left-color:var(--brand); margin-bottom:28px;">
@@ -307,6 +313,7 @@
       </div>
 
       <iframe id="view-reuniao-diaria" src="dashboard-reuniao-diaria.html" title="Reunião Diária"></iframe>
+      <iframe id="view-onboard" src="onboard.html" title="Extreme Onboard"></iframe>
       <iframe id="view-portal-administrativo" src="https://extremewind-ferramentas-de-campo.github.io/administrativo/modulos/solicitacao-materiais.html" title="Portal Administrativo"></iframe>
       <iframe id="view-demandas" src="dashboard-nossas-demandas.html" title="Nossas Demandas"></iframe>
       <iframe id="view-busca-tecnico" src="dashboard-resumo-equipes.html#busca" title="Buscar Técnico"></iframe>
@@ -333,6 +340,7 @@
   const TITLES = {
     home: { title: "Início", path: "Extreme Wind / Painel Geral" },
     "reuniao-diaria": { title: "Reunião Diária", path: "Extreme Wind / Painel Geral / Reunião Diária" },
+    onboard: { title: "Extreme Onboard", path: "Extreme Wind / Painel Geral / Extreme Onboard" },
     "portal-administrativo": { title: "Portal Administrativo", path: "Extreme Wind / Painel Geral / Portal Administrativo" },
     demandas: { title: "Nossas Demandas", path: "Extreme Wind / Painel Geral / Nossas Demandas" },
     "busca-tecnico": { title: "Buscar Técnico", path: "Extreme Wind / Painel Geral / Buscar Técnico" },
@@ -355,6 +363,7 @@
     document.querySelectorAll(".menu-item").forEach(function(el){ el.classList.toggle("active", el.dataset.view === view); });
     document.getElementById("view-home").classList.toggle("active", view === "home");
     document.getElementById("view-reuniao-diaria").classList.toggle("active", view === "reuniao-diaria");
+    document.getElementById("view-onboard").classList.toggle("active", view === "onboard");
     document.getElementById("view-portal-administrativo").classList.toggle("active", view === "portal-administrativo");
     document.getElementById("view-demandas").classList.toggle("active", view === "demandas");
     document.getElementById("view-busca-tecnico").classList.toggle("active", view === "busca-tecnico");
