@@ -1197,7 +1197,7 @@
     '#ewCintosBox .h small{font-weight:400;text-transform:none;color:#9fb3c8}' +
     '#ewCintosBox .l{padding:6px 12px 10px}#ewCintosBox.min .l{display:none}' +
     '#ewCintosBox .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px dashed #1f3a52}#ewCintosBox .r:last-child{border-bottom:0}' +
-    '#ewCintosBox .r b{font-size:18px;color:#3ccf8e}#ewCintosBox .r.ind b{color:#e0b341}#ewCintosBox .r span small{display:block;color:#9fb3c8;font-size:11px}' +
+    '#ewCintosBox .r.g{display:grid;grid-template-columns:1fr 54px 64px;align-items:baseline}#ewCintosBox .r.g>b,#ewCintosBox .r.g>small{text-align:right}#ewCintosBox .r.cab{padding:2px 0;border-bottom:1px solid #1f3a52}#ewCintosBox .r.cab small{color:#9fb3c8;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em}#ewCintosBox .r b.es{color:#9fb3c8;font-size:15px}#ewCintosBox .r.tot{border-top:1px solid #1f3a52}' + '#ewCintosBox{width:290px}#ewCintosBox .r b{font-size:18px;color:#3ccf8e}#ewCintosBox .r.ind b{color:#e0b341}#ewCintosBox .r span small{display:block;color:#9fb3c8;font-size:11px}' +
     '@media (max-width:900px){#ewCintosBox{top:auto;bottom:12px;transform:none;width:220px}}';
   document.head.appendChild(st);
   var box = document.createElement('div'); box.id = 'ewCintosBox'; box.hidden = true;
@@ -1224,16 +1224,23 @@
     DATA.parques.forEach(function (p) {
       if (!p || p.Placeholder || (p.Bloco !== 'b2' && p.Bloco !== 'b3')) return;
       var txt = ''; try { txt = typeof cintosDe === 'function' ? cintosDe(p) : (p.Cintos || ''); } catch (e) { }
+      /* 01/12 (Robson): duas contas - PLANO = 3 técnicos por projeto; ESCALADOS = titulares preenchidos hoje */
       var tec = (DATA.equipe || []).filter(function (e) { return e.ParkID === p.ParkID && String(e.Val1 || '').trim(); }).length;
       var ms = modelosDo(txt);
       if (!ms.length) { ind.p++; ind.t += tec; ind.nomes.push(p.NomeParque); return; }
       ms.forEach(function (i) { cont[i].p++; cont[i].t += tec; });
     });
-    var h = MODELOS.map(function (m, i) {
-      return '<div class="r"><span>' + esc(m.nome) + '<small>CA ' + m.ca + ' · ' + cont[i].p + ' projeto(s)</small></span><b>' + cont[i].t + '</b></div>';
-    }).join('') + '<div class="r ind" title="' + esc(ind.nomes.join(', ')) + '"><span>Indefinido<small>' + ind.p + ' projeto(s)</small></span><b>' + ind.t + '</b></div>' +
-      '<div class="r" style="border-top:1px solid #1f3a52;margin-top:2px"><span><b style="font-size:13px;color:#fff">Total de cintos</b></span><b>' + (cont.reduce(function (a, c) { return a + c.t; }, 0) + ind.t) + '</b></div>' +
-      '<div style="color:#9fb3c8;font-size:11px;padding-top:4px">Número grande = cintos = técnicos escalados × modelos do projeto (projeto com 2 modelos: cada técnico leva 1 de cada). Atualiza sozinho.</div>';
+    var PL = 3, totP = 0, totE = 0;
+    function linha(nome, sub, proj, esc, cls) {
+      totP += proj * PL; totE += esc;
+      return '<div class="r g' + (cls ? ' ' + cls : '') + '"><span>' + esc_(nome) + '<small>' + sub + '</small></span><b class="pl">' + (proj * PL) + '</b><b class="es">' + esc + '</b></div>';
+    }
+    var esc_ = esc;
+    var h = '<div class="r g cab"><span></span><small>Plano</small><small>Escalados</small></div>' +
+      MODELOS.map(function (m, i) { return linha(m.nome, 'CA ' + m.ca + ' · ' + cont[i].p + ' projeto(s)', cont[i].p, cont[i].t, ''); }).join('') +
+      linha('Indefinido', ind.p + ' projeto(s)', ind.p, ind.t, 'ind').replace('<div class="r g ind"', '<div class="r g ind" title="' + esc(ind.nomes.join(', ')) + '"') +
+      '<div class="r g tot"><span><b style="font-size:13px;color:#fff">Total de cintos</b></span><b class="pl">' + totP + '</b><b class="es">' + totE + '</b></div>' +
+      '<div style="color:#9fb3c8;font-size:11px;padding-top:4px">Plano = 3 técnicos por projeto × modelos do projeto. Escalados = titulares preenchidos hoje × modelos. Projeto com 2 modelos: cada técnico leva 1 de cada. Atualiza sozinho.</div>';
     if (h !== ultimo) { ultimo = h; box.querySelector('.l').innerHTML = h; }
   }
   setInterval(atualizar, 1500); window.addEventListener('scroll', function () { atualizar(); }, { passive: true }); window.addEventListener('resize', atualizar);
