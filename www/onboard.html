@@ -326,7 +326,7 @@ const steps=e=>`<div class="steps">${ETAPAS.map((_,i)=>`<i class="${i<e?'d':i===
 const locked=t=>`<span class="lock">🔒 ${t}</span>`;
 /* ---------- Seleção: dados fictícios ---------- */
 const ET_SEL=['Em seleção de currículos','Aguardando entrevista RH','Aguardando entrevista técnica','Selecionado'];
-const IND={2026:{ab:[3,2,4,3,5,2,4,3,6,4,3,null],en:[14,9,18,12,22,10,16,13,26,19,15,null],se:[4,3,6,4,8,3,6,4,10,7,5,null]},2027:{ab:Array(12).fill(null),en:Array(12).fill(null),se:Array(12).fill(null)}};
+const IND={2026:{ab:Array(12).fill(null),en:Array(12).fill(null),se:Array(12).fill(null)},2027:{ab:Array(12).fill(null),en:Array(12).fill(null),se:Array(12).fill(null)}};
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 let bv={vaga:'',hab:'',org:'',ver:'ativos',fn:'',certs:[],nivel:'',parque:'',expMin:'',cid:'',indp:'',canal:''},iy=2026;
 const idade=d=>d==null?'sem data':d<30?d+' dias':Math.round(d/30)+' meses';
@@ -530,7 +530,7 @@ function resumoExig(){var o=[],d=[],r=[];document.querySelectorAll('.xc').forEac
 
 /* ---------- Cadastro por PDF (demo) ---------- */
 const fmtD=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-const PDFS=[{f:'Curriculo_Ana_Lima.pdf',rec:new Date(2026,10,3),proc:false},{f:'Curriculo_Paulo_Nunes.pdf',rec:new Date(2026,9,28),proc:false},{f:'Curriculo_Marco_Reis.pdf',rec:new Date(2026,9,20),proc:true}];
+const PDFS=[];
 const pVenc=p=>new Date(p.rec.getTime()+30*864e5),pRest=p=>Math.ceil((pVenc(p)-D0)/864e5);
 const CVX={
  novo:{lab:'Candidato novo',f:'Curriculo_Joao_Henrique.pdf',n:'João Henrique Barros',email:'joao.barros@exemplo.com',tel:'(85) 99999-1020',cid:'Maracanaú',uf:'CE',cargo:'Técnico em compósitos',expc:'Reparador de pás',art:'Sim',bst:'Sim',btt:'Não',brt:'Não',irata:'N1',niv:'N1',parq:'Sim',parqm:30,rep:'Sim',repm:48,cor:'Sim',corm:18,ult:'Empresa de manutenção eólica',conf:{n:'a',email:'a',tel:'a',cid:'a',uf:'a',cargo:'m',expc:'a',art:'a',bst:'a',btt:'m',brt:'m',irata:'b',niv:'m',parqm:'m',repm:'m',corm:'b',ult:'b'}},
@@ -734,20 +734,10 @@ funil:()=>head('1 · Seleção','Funil e entrevistas','Cada candidato avança po
  <div class="col" style="background:rgba(224,72,60,.18)"><h4>Desqualificados<span>${CURR.filter(c=>c.d).length}</span></h4>${CURR.filter(c=>c.d).map(c=>`<div class="kc"><b>${c.n}</b><span>${c.motivo}${ehComp(c)?' · definitivo':c.lib?' · reconsiderado':''}</span></div>`).join('')}</div></div>
  <div class="note"><b>Passagem para a Contratação:</b> ao marcar "Selecionado", a pessoa entra na etapa 1 do módulo Admissão (documentos, ASO, contrato).</div>
  <div style="margin-top:14px">${fnCard('funil')}</div>`,
-cv:()=>{const x=cvS?CVX[cvS]:null,lc={a:['ok','Lido'],m:['at','Conferir'],b:['rs','Incerto']};
- const cf=k=>x&&x.conf&&x.conf[k]?` <span class="chip ${lc[x.conf[k]][0]}" style="margin-left:4px">${lc[x.conf[k]][1]}</span>`:(x?' <span class="chip lk" style="margin-left:4px">Não encontrado</span>':'');
- const tx=(k,l,v,ck)=>`<div><label>${l}${cf(ck||k)}</label><input disabled id="cv_${k}" value="${x&&v!=null?String(v).replace(/"/g,'&quot;'):''}"${k==='n'?' oninput="cvChkAtu()"':''}></div>`;
- const sl=(k,l,o,v,ck)=>`<div><label>${l}${cf(ck||k)}</label><select disabled id="cv_${k}">${o.map(y=>`<option ${x&&v===y?'selected':''}>${y}</option>`).join('')}</select></div>`;
- const sn=['Sim','Não'];
- const pastaLista=PDFS.map(p=>{const r=pRest(p);return `<tr><td style="font-size:12px">${p.f}</td><td>${fmtD(p.rec)}</td><td>${fmtD(pVenc(p))}</td><td>${p.proc?'<span class="chip ok">Em processo: mantido</span>':r<=0?'<span class="chip rs">Vencido</span>':'<span class="chip '+(r<=7?'at':'')+'">'+r+' dia(s)</span>'}</td></tr>`}).join('');
- const nv=PDFS.filter(p=>pRest(p)<=0&&!p.proc).length;
- const CM=cadMes(),mx=Math.max(1,...CM.map(m=>m.t)),mesAt=CM[CM.length-1],totC=CM.reduce((a,m)=>a+m.c,0);
- const chicoMes=`<div class="card" style="margin-bottom:14px"><div class="say" style="margin-top:0"><img src="${A.combinado}" alt=""><div class="bubble">Este mês (${mesAt.l}) entraram <b>${mesAt.t}</b> cadastro(s) no banco, <b>${mesAt.c}</b> feito(s) por mim a partir de PDF, <b>${mesAt.r}</b> currículo(s) repetido(s) (dados atualizados) e <b>${mesAt.b}</b> bloqueado(s). Nos últimos 6 meses fiz <b>${totC}</b> cadastros.</div></div>
- <table style="margin-top:8px"><tr><th>Mês</th><th style="width:46%">Cadastros</th><th>Total</th><th>Pelo Chico</th><th>Repetidos</th><th>Bloqueados</th></tr>${CM.map(m=>`<tr><td>${m.l}</td><td><div class="bar"><i style="width:${Math.round(100*m.t/mx)}%"></i></div></td><td><b>${m.t}</b></td><td>${m.c}</td><td>${m.r}</td><td>${m.b}</td></tr>`).join('')}</table>
- <div class="note" style="margin-top:8px">Demo: os meses anteriores usam a data de atualização dos 30 currículos fictícios. No portal real, a data de recebimento é gravada em todo cadastro, e esta tabela vira o indicador mensal.</div></div>`;
- return head('1 · Seleção','Cadastrar currículos','Suba os PDFs e marque para quais vagas eles podem servir. O Chico lê e cadastra sozinho.')
- +`${chicoMes}
- <div class="grid2" style="align-items:start"><div class="card"><div class="lab">1 · Para quais vagas este currículo pode servir?</div>
+cv:()=>{
+ const org={};CURR.forEach(c=>{const o=(c.org||'Sem origem');org[o]=(org[o]||0)+1});const top=Object.entries(org).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ return head('1 · Seleção','Cadastrar currículos','Suba os arquivos e marque para quais vagas eles podem servir. O Chico lê e cadastra no banco.')
+ +`<div class="grid2" style="align-items:start"><div class="card"><div class="lab">1 · Para quais vagas este currículo pode servir?</div>
  <div style="font-size:12px;color:var(--cinza);margin:4px 0 8px">Marque quantas quiser: uma pessoa pode servir para várias funções. Toda vaga nova aparece aqui sozinha. Se não marcar nada, o Chico sugere pela leitura do currículo.</div>
  <div>${VAGAS.map(v=>`<span class="chip ${mk.sel.includes(v.id)?'ok':''}" style="cursor:pointer;padding:6px 12px;margin:0 6px 6px 0;border:1px solid ${mk.sel.includes(v.id)?'#2FCB8C':'#cfdde8'}" onclick="togMk('${v.id}')">${mk.sel.includes(v.id)?'✓ ':''}${v.cargo}</span>`).join('')}<span class="chip ${mk.out?'at':''}" style="cursor:pointer;padding:6px 12px;margin:0 6px 6px 0;border:1px solid ${mk.out?'#F2B84B':'#cfdde8'}" onclick="togMkOut()">${mk.out?'✓ ':''}Outros</span></div>
  ${mk.out?`<div style="margin-top:6px"><label>Descreva a função ou vaga</label><input value="${mk.txt.replace(/"/g,'&quot;')}" placeholder="Ex.: inspetor de qualidade em campo" oninput="mk.txt=this.value"></div>`:''}
@@ -763,18 +753,11 @@ cv:()=>{const x=cvS?CVX[cvS]:null,lc={a:['ok','Lido'],m:['at','Conferir'],b:['rs
  <div class="row" style="margin-top:12px"><button class="btn" type="button" id="ecvB" onclick="enviarCV()">Enviar ao Chico</button></div>
  <div id="ecvM" class="note" style="margin-top:8px;display:none"></div>
  <div style="font-size:12px;color:var(--cinza);margin-top:8px">O Chico lê o currículo, grava os dados no banco e <b>descarta o arquivo</b>. O currículo não fica guardado. Os marcadores de vaga acima seguem junto.</div></div>
- ${x?`<input type="hidden" id="cvk" value="${cvS}"><div class="say"><img src="${A.combinado}" alt=""><div class="bubble">Recebi <b>${x.f}</b> e já tratei. ${cvR?cvR.m:''}</div></div>
- <div class="lab" style="margin:12px 0 6px">3 · O que o Chico leu (somente leitura)</div>
- <div class="form" style="grid-template-columns:1fr 1fr">${tx('n','Nome completo',x.n)}${tx('email','E-mail',x.email)}${tx('tel','Telefone (WhatsApp)',x.tel)}${tx('cid','Cidade onde mora',x.cid)}${tx('uf','Estado',x.uf)}${tx('cargo','Cargo da candidatura',x.cargo)}${tx('expc','Cargo em que tem experiência',x.expc)} ${sl('art','GWO · ART',sn,x.art)}${sl('bst','GWO · BST',sn,x.bst)}${sl('btt','GWO · BTT',sn,x.btt)}${sl('brt','GWO · BRT',sn,x.brt)}${sl('irata','Acesso por cordas · IRATA (nível)',['Nenhum','N1','N2','N3'],x.irata)}${tx('ult','Última empresa',x.ult)}
- ${sl('parq','Experiência em parques eólicos',sn,x.parq,'parqm')}${tx('parqm','Meses em parque',x.parqm)}${sl('rep','Experiência em reparos',sn,x.rep,'repm')}${tx('repm','Meses em reparo',x.repm)}${sl('cor','Experiência em acesso por cordas',sn,x.cor,'corm')}${tx('corm','Meses em cordas',x.corm)}</div>
- <div class="note" style="margin-top:10px">Certificado só vale mediante apresentação (regra do formulário atual). Aqui a marcação é do que o currículo declara.</div>
- <div class="lab" style="margin:12px 0 6px">4 · Confiança da leitura</div><div style="font-size:13px">${Object.keys(x.conf).filter(k=>x.conf[k]!=='a').length?'Campos de menor confiança, para olhar na entrevista: '+Object.keys(x.conf).filter(k=>x.conf[k]!=='a').join(', ')+'.':'Todos os campos com alta confiança.'}</div>`:`<div id="cvMsg" style="margin-top:10px;font-size:13px"></div>`}</div>
- <div style="position:sticky;top:76px"><div class="card" style="margin-bottom:14px"><div class="lab">Pasta de PDFs · guardados por 30 dias</div>
- <table style="margin-top:8px"><tr><th>Arquivo</th><th>Recebido</th><th>Apaga em</th><th>Situação</th></tr>${pastaLista||'<tr><td colspan=4>Nenhum PDF guardado.</td></tr>'}</table>
- <div class="row" style="margin-top:10px"><button class="btn sm" ${nv?'':'disabled'} onclick="apagaPDFs()">Apagar vencidos (${nv})</button></div>
- <div class="note" style="margin-top:10px"><b>Regra:</b> o PDF sai após 30 dias do recebimento. Candidato em processo (entrevista ou contratação) não é apagado, até sair do processo. O cadastro com os dados validados fica.</div></div>
- <div class="card"><div class="lab">O que o cadastro guarda</div><div style="font-size:12px;line-height:1.6;margin-top:6px">Nome, e-mail, telefone, cidade/UF, cargo, certificados GWO (ART, BST, BTT, BRT), <b>IRATA com o nível (N1, N2 ou N3)</b>, experiência em parque, reparo e cordas (em meses), última empresa, origem, data de recebimento e <b>marcadores de vaga</b>. <b>Sem CPF, RG ou dados bancários.</b></div></div></div></div>
- <div style="margin-top:14px">${fnCard('cv')}</div>`},
+</div>
+ <div style="position:sticky;top:76px"><div class="card" style="margin-bottom:14px"><div class="lab">Banco de currículos hoje</div>
+ <div style="font-size:22px;font-weight:700;margin:6px 0">${CURR.length} <span style="font-size:13px;font-weight:400;color:var(--cinza)">cadastrados · ${CURR.filter(c=>!bloq(c)).length} disponíveis</span></div>
+ <table style="margin-top:8px"><tr><th>Origem</th><th>Qtd</th></tr>${top.map(o=>`<tr><td>${escH(o[0])}</td><td>${o[1]}</td></tr>`).join('')||'<tr><td colspan=2>Sem dados.</td></tr>'}</table></div>
+ <div class="card"><div class="lab">O que o Chico grava no cadastro</div><div style="font-size:12px;line-height:1.6;margin-top:6px"><b>Dados pessoais:</b> nome, telefone, e-mail, data de nascimento, cidade/UF. <b>Experiência:</b> empresa, função, período e tempo (meses). <b>Certificações</b> (GWO, IRATA com nível, NRs). <b>Cursos extras. Idiomas. Especialidades.</b> Origem, indicado por, data de recebimento e marcadores de vaga. <b>Sem CPF, RG ou dados bancários.</b> O arquivo do currículo é descartado depois da leitura.</div></div></div></div>`},
 indic:()=>{const D=IND[iy],P=IND[iy-1],sum=a=>a.reduce((s,x)=>s+(x||0),0),mc=iy===2026?10:-1;
  const dl=(a,i)=>{if(a[i]==null)return'—';const r=i>0?a[i-1]:(P?P[a===D.ab?'ab':a===D.en?'en':'se'][11]:null);if(r==null)return'—';const d=a[i]-r;return d>0?'<span style="color:var(--ok)">▲ '+d+'</span>':d<0?'<span style="color:var(--risco)">▼ '+(-d)+'</span>':'= 0'};
  const mx=Math.max(...D.en.map(x=>x||0),...IND[2026].en.map(x=>x||0),1);
