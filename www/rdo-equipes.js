@@ -203,7 +203,11 @@
     if (ex.length) return ex;
     var melhor = '';   // nome da lista que é o começo do nome do parque (ex.: "oitis" em "oitis mcu"); fica o mais longo
     CINTOS.forEach(function (e) { if (e.base && (k + ' ').indexOf(e.base + ' ') === 0 && e.base.length > melhor.length) melhor = e.base; });
-    return melhor ? CINTOS.filter(function (e) { return e.base === melhor; }) : [];
+    if (melhor) return CINTOS.filter(function (e) { return e.base === melhor; });
+    /* 01/12: nome do parque contido no nome da lista (ex.: "vila para" em "vila amazonas e vila para"); só se for UM parque da lista */
+    var bases = {}; CINTOS.forEach(function (e) { if (e.base && (' ' + e.base + ' ').indexOf(' ' + k + ' ') >= 0) bases[e.base] = 1; });
+    var bs = Object.keys(bases);
+    return bs.length === 1 ? CINTOS.filter(function (e) { return e.base === bs[0]; }) : [];
   }
   function cintosParaCards() {
     try {
