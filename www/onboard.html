@@ -168,7 +168,7 @@ body.checando #gate .gbox>*:not(h2):not(.gm){display:none!important}
 #gate input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd,#24384c);background:transparent;color:inherit;font-size:15px;box-sizing:border-box}
 #gate button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:#3477C3;color:#fff;font-size:15px;cursor:pointer}
 #gate button:disabled{opacity:.6}#gate .gm{margin-top:10px;font-size:13px;min-height:18px}
-/*ENVCV_OFF*/.envcv{display:none!important}</style>
+</style>
 <style id="cssLeitor">#bannerLeitor{display:none;position:sticky;top:0;z-index:50;background:#7a5b00;color:#fff;font:600 12px/1 sans-serif;padding:7px 12px;text-align:center}
 body.leitor .envcv{display:none!important}
 body.leitor [onclick^="fb("],body.leitor [onclick^="encerrar("],body.leitor [onclick^="reconsiderar("],body.leitor [onclick^="novaVaga("],body.leitor [onclick^="ajusteVaga("],body.leitor [onclick^="lerCV("],body.leitor [onclick^="apagaPDFs("],body.leitor [onclick^="sigClear("],body.leitor [onclick^="addIdioma("]{display:none!important}</style>
@@ -621,11 +621,19 @@ function ajusteVaga(id){const v=VAGAS.find(x=>x.id===id),sel=cnt(id,3),fal=Math.
 function ajModo(m){document.getElementById('ajT').value=m;document.getElementById('ajBa').style.display=m==='a'?'':'none';document.getElementById('ajBr').style.display=m==='r'?'':'none';
  document.getElementById('ajTa').className='btn sm'+(m==='a'?'':' sec');document.getElementById('ajTr').className='btn sm'+(m==='r'?'':' sec');
  document.getElementById('ajNota').textContent=m==='a'?'Aumenta só a quantidade. Exigências, experiência e local continuam os mesmos. Para uma vaga com exigências diferentes, use "Abrir nova vaga".':'Quem já foi selecionado continua no processo. Para tirar uma pessoa, use "Encerrar contratação" no quadro dela. Colocar 0 fecha a vaga.'}
-function confAjuste(id){const v=VAGAS.find(x=>x.id===id),sel=cnt(id,3),fal=Math.max(0,v.qtd-sel),ant=v.qtd;
- if(document.getElementById('ajT').value==='a'){let a=parseInt(document.getElementById('ajA').value,10);if(isNaN(a)||a<1)a=1;a=Math.min(50,a);const m=document.getElementById('ajMa').value;v.qtd=ant+a;
-  LOG.unshift({q:nowTxt(),w:'RH (demo)',o:`Vaga "${v.cargo}": +${a} posição(ões) (de ${ant} para ${v.qtd} autorizadas). Motivo: ${m}.`});fecha();go(atual);return}
- let n=parseInt(document.getElementById('ajN').value,10);if(isNaN(n))n=fal;n=Math.max(0,Math.min(fal,n));
- const m=document.getElementById('ajM').value;v.qtd=sel+n;LOG.unshift({q:nowTxt(),w:'RH (demo)',o:`Vaga "${v.cargo}": posições autorizadas de ${ant} para ${v.qtd} (${n} ainda aberta${n===1?'':'s'}). Motivo: ${m}.`});fecha();go(atual)}
+function srvVaga(d){return EWAuth.post(Object.assign({action:'onboardVagaSalvar'},d)).catch(()=>null)}
+function salvarNovaVaga(){const B=document.getElementById('nvB'),M=document.getElementById('nvM'),say=(t,er)=>{M.style.color=er?'#ff6b6b':'';M.textContent=t};
+ let cg=document.getElementById('nvC').value;if(/^Outro/.test(cg))return say('Escolha um cargo da lista.',1);const nv=document.getElementById('nvN').value;if(nv!=='Não se aplica'&&!/ N[123]$/.test(cg))cg+=' '+nv;
+ const q=parseInt(document.getElementById('nvQ').value,10),ex=parseInt(document.getElementById('nvE').value,10)||0;if(!(q>=1))return say('Informe a quantidade (mínimo 1).',1);
+ const req=[...document.querySelectorAll('.xc')].filter(b=>b.dataset.s==='o').map(b=>b.dataset.v);
+ B.disabled=true;say('Salvando…');
+ srvVaga({cargo:cg,qtd:q,exp:ex,req:req}).then(r=>{B.disabled=false;
+  if(r&&r.ok){VAGAS.push({id:r.id,cargo:cg,qtd:q,exp:ex,req:req,aberta:nowTxt().slice(0,10),obs:''});LOG.unshift({q:nowTxt(),w:'RH',o:`Nova vaga "${cg}": ${q} posição(ões).`});go('vagas')}
+  else say(r&&r.motivo==='NEGADO'?'Sem permissão para criar vagas.':r&&r.motivo==='SESSAO'?'Sessão expirada. Recarregue a página e entre de novo.':'Não consegui salvar. Tente de novo.',1)})}
+function confAjuste(id){const v=VAGAS.find(x=>x.id===id),sel=cnt(id,3),fal=Math.max(0,v.qtd-sel),ant=v.qtd;let nq,mo,lg;
+ if(document.getElementById('ajT').value==='a'){let a=parseInt(document.getElementById('ajA').value,10);if(isNaN(a)||a<1)a=1;a=Math.min(50,a);mo=document.getElementById('ajMa').value;nq=ant+a;lg=`Vaga "${v.cargo}": +${a} posição(ões) (de ${ant} para ${nq} autorizadas). Motivo: ${mo}.`}
+ else{let n=parseInt(document.getElementById('ajN').value,10);if(isNaN(n))n=fal;n=Math.max(0,Math.min(fal,n));mo=document.getElementById('ajM').value;nq=sel+n;lg=`Vaga "${v.cargo}": posições autorizadas de ${ant} para ${nq} (${n} ainda aberta${n===1?'':'s'}). Motivo: ${mo}.`}
+ srvVaga({id:id,qtd:nq,motivo:mo}).then(r=>{if(r&&r.ok){v.qtd=nq;LOG.unshift({q:nowTxt(),w:'RH',o:lg});fecha();go(atual)}else alert(r&&r.motivo==='NEGADO'?'Sem permissão para editar vagas.':'Não consegui salvar a alteração. Tente de novo.')})}
 function encerrar(pid){const p=PEOPLE.find(x=>x.id===pid);if(!p||p.d)return;
  const M=p.mat?['Candidato desistiu','Empresa desistiu da contratação','ASO inapto','Reprovado pelo cliente','Documentação não regularizada','Outro']:['Sem experiência mínima','Reprovado na entrevista RH','Reprovado na entrevista técnica','Perfil não aderente','Candidato desistiu (continua disponível)','Desqualificado pela gestão / saiu por problema (definitivo)','Outro'];
  modal(`<div class="lab">${p.mat?'Encerrar contratação':'Desqualificar candidato'}</div><h3 class="m" style="color:var(--noite);margin:4px 0 10px">${p.n}</h3>
@@ -670,13 +678,13 @@ novavaga:()=>`<div class="row" style="margin-bottom:10px"><button class="btn sm 
  +head('1 · Seleção','Abrir nova vaga','Preencha o que foi autorizado. A seleção começa assim que a vaga for aberta.')
  +`<div class="grid2 keep" style="align-items:start"><div>
  <div class="card" style="margin-bottom:14px"><div class="lab">1 · Cargo e quantidade</div><div class="form" style="margin-top:10px">
-  <div><label>Cargo</label><select>${[...new Set(VAGAS.map(v=>v.cargo.replace(/ N[123]$/,'')))].map(c=>`<option>${c}</option>`).join('')}<option>Outro (lista de cargos)</option></select></div>
-  <div><label>Nível</label><select><option>Não se aplica</option><option>N1</option><option>N2</option><option>N3</option></select></div>
-  <div><label>Quantidade autorizada</label><input type="number" value="1"></div>
+  <div><label>Cargo</label><select id="nvC">${[...new Set(VAGAS.map(v=>v.cargo.replace(/ N[123]$/,'')))].map(c=>`<option>${c}</option>`).join('')}<option>Outro (lista de cargos)</option></select></div>
+  <div><label>Nível</label><select id="nvN"><option>Não se aplica</option><option>N1</option><option>N2</option><option>N3</option></select></div>
+  <div><label>Quantidade autorizada</label><input id="nvQ" type="number" min="1" value="1"></div>
   <div><label>Modalidade</label><select><option>Intermitente</option><option>Indeterminado</option><option>Estágio</option></select></div>
   <div><label>Local de trabalho / base</label><input placeholder="Ex.: Fortaleza/CE ou parque"></div></div></div>
  <div class="card" style="margin-bottom:14px"><div class="lab">2 · Exigências mínimas</div><div class="form" style="margin-top:10px">
-  <div><label>Experiência mínima (anos)</label><input type="number" value="1"></div>
+  <div><label>Experiência mínima (anos)</label><input id="nvE" type="number" min="0" value="1"></div>
   <div><label>Escolaridade mínima</label><select><option>Ensino médio</option><option>Médio técnico</option><option>Superior</option></select></div>
   <div><label>CNH</label><select><option>Não exige</option><option>B</option><option>D</option></select></div>
   <div><label>Disponibilidade para viagens</label><select><option>Sim</option><option>Não</option></select></div></div>
@@ -686,7 +694,7 @@ novavaga:()=>`<div class="row" style="margin-bottom:10px"><button class="btn sm 
   <div class="row" style="margin-top:4px"><select id="idL" style="border-radius:999px;padding:8px 12px;border:1px solid #cfdde8;background:var(--panel)">${IDIOMAS.map(x=>`<option>${x}</option>`).join('')}</select><select id="idN" style="border-radius:999px;padding:8px 12px;border:1px solid #cfdde8;background:var(--panel)">${NIV_ID.map(x=>`<option>${x}</option>`).join('')}</select><button type="button" class="btn sm sec" onclick="addIdioma()">+ Idioma</button></div></div>
   <div class="card" style="margin-bottom:14px"><div class="lab">3 · Região ou cidade dos candidatos</div><div class="form" style="margin-top:10px"><div><label>Preferência</label><select id="locM" onchange="resumoExig()"><option>Sem preferência</option><option>Preferência</option><option>Obrigatório</option></select></div><div><label>Cidade(s) / UF</label><input id="locC" placeholder="Ex.: Fortaleza/CE, Natal/RN" oninput="resumoExig()"></div></div><div class="lab" style="margin:12px 0 6px;color:var(--cinza)">Regiões</div><div>${Object.keys(REG).map(r=>`<button type="button" class="xc lc" data-v="${r}" data-on="" onclick="togLc(this)">${r}</button>`).join('')}</div><div style="font-size:12px;color:var(--cinza);margin-top:4px">"Preferência" ajuda o Chico a ordenar. "Obrigatório" tira da recomendação quem mora fora.</div></div>
  <div class="card" style="margin-bottom:14px"><div class="lab">4 · Prazo</div><div class="form" style="margin-top:10px"><div><label>Prazo para fechar</label><input type="date"></div><div><label>Prioridade</label><select><option>Normal</option><option>Urgente</option></select></div></div></div>
- <div class="row"><button class="btn" disabled>Abrir vaga</button><button class="btn sec" onclick="go('vagas')">Cancelar</button><span class="lock">o botão Abrir vaga será ligado na próxima etapa</span></div>
+ <div class="row"><button class="btn" id="nvB" onclick="salvarNovaVaga()">Abrir vaga</button><button class="btn sec" onclick="go('vagas')">Cancelar</button><span id="nvM" style="font-size:12px"></span></div>
  </div><div style="position:sticky;top:76px"><div class="card" style="margin-bottom:14px"><div class="lab">Como a vaga vai aparecer</div><div id="resExig" style="font-size:13px;margin-top:6px"><div><b>Obrigatórias:</b> N1 + BST</div><div style="margin-top:6px"><b>Desejáveis:</b> —</div><div style="margin-top:6px"><b>Região / cidade:</b> sem preferência</div></div></div><div class="card" style="margin-bottom:14px"><div class="say" style="margin-top:0"><img src="${A.combinado}" alt=""><div class="bubble">Confira cargo, quantidade e exigências. Elas definem o ranking do banco de currículos.</div></div></div>${fnCard('vagas')}</div></div>`,
 banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim());
  let L=CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&(!bv.org||c.org===bv.org)&&(!h||c.blob.includes(h))&&passaPerfil(c));
@@ -850,13 +858,14 @@ function mapOnb(cols,rows){return rows.map((r,i)=>{const o={};cols.forEach((c,k)
 function gMsg(t,er){const e=document.getElementById('gMsg');e.textContent=t||'';e.style.color=er?'#ff6b6b':''}
 function mostrarGate(){document.body.classList.remove('checando');document.body.classList.add('gated');gMsg('')}
 function carregarOnb(){document.body.classList.add('checando');gMsg('Você já está logado. Carregando os currículos… pode levar alguns segundos.');return EWAuth.post({action:'onboardLer'}).then(r=>{
- if(r&&r.ok){PEOPLE.length=0;mapOnb(r.colunas,r.linhas).forEach(x=>PEOPLE.push(x));rebuild();aplicarPerm(r.podeEditar===true);document.body.classList.remove('checando');document.body.classList.remove('gated');gMsg('');go('inicio');return}
+ if(r&&r.ok){PEOPLE.length=0;mapOnb(r.colunas,r.linhas).forEach(x=>PEOPLE.push(x));rebuild();aplicarPerm(r.podeEditar===true);return carregarVagas().then(()=>{document.body.classList.remove('checando');document.body.classList.remove('gated');gMsg('');go('inicio')})}
  if(r&&r.motivo==='NEGADO'){EWAuth.sair();mostrarGate();gMsg('Seu perfil não tem acesso ao Extreme Onboard.',true);return}
  if(r&&r.motivo==='SESSAO'){mostrarGate();gMsg('');return}
  mostrarGate();gMsg('Serviço indisponível no momento. Tente novamente.',true)})}
+function carregarVagas(){return EWAuth.post({action:'onboardVagasLer'}).then(r=>{if(r&&r.ok){VAGAS.length=0;r.vagas.forEach(x=>VAGAS.push(x));try{MODS.find(m=>m.id==='vagas').badge=VAGAS.length}catch(e){}}}).catch(()=>{})}
 function aplicarPerm(ed){
  document.body.classList.toggle('leitor',!ed);
- var N=['enviarCV','fb','confFb','confRetirar','encerrar','confEncerrar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar'];
+ var N=['enviarCV','fb','confFb','confRetirar','encerrar','confEncerrar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar'];
  if(!window.__orig)window.__orig={};
  N.forEach(function(n){if(typeof window[n]!=='function')return;if(!window.__orig[n])window.__orig[n]=window[n];
   window[n]=ed?window.__orig[n]:function(){alert('Você tem acesso somente leitura ao Extreme Onboard.')}});
