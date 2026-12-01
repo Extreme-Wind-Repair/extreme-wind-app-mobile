@@ -882,6 +882,16 @@
       chips.splice(iE + 1, 0, cid.content.firstElementChild);
       var iCli = chips.findIndex(function (c) { return campo(c) === 'Cliente'; });
       chips.forEach(function (c) { if (campo(c) === 'Especialista' && iCli >= 0) c.style.gridColumn = String((iCli % 2) + 1); });
+      /* 01/12/2026 (Robson): Blocos 2 e 3 - caixa "Previsão de duração" (coluna Duracao), editável. Ao entrar no Bloco 1 vira a previsão de término. */
+      if (p.Bloco === 'b2' || p.Bloco === 'b3') {
+        var DUR = ['1 semana', '15 dias', '1 mês', '2 meses', '3 meses', '4 meses', '5 meses', '6 meses'], atual = String(p.Duracao == null ? '' : p.Duracao).trim();
+        var ops = '<option value="">—</option>' + DUR.map(function (d) { return '<option' + (d === atual ? ' selected' : '') + '>' + d + '</option>'; }).join('') + (atual && DUR.indexOf(atual) < 0 ? '<option selected>' + esc(atual) + '</option>' : '');
+        var du = document.createElement('template');
+        du.innerHTML = '<span class="chip ew-dur-chip" title="Ao entrar no Bloco 1, a previsão de término é calculada: data de entrada + duração"><span class="chip-label">Previsão de duração</span><select class="ew-dur-sel" style="background:transparent;color:inherit;border:0;font:inherit;font-weight:700;padding:0;margin:0;max-width:100%;cursor:pointer">' + ops + '</select></span>';
+        var iEsp = chips.findIndex(function (c) { return campo(c) === 'Especialista'; }), iCin = chips.findIndex(function (c) { return campo(c) === 'Cintos'; });
+        var pos = iEsp >= 0 ? iEsp + 1 : (iCin >= 0 ? iCin : chips.length);
+        chips.splice(pos, 0, du.content.firstElementChild);
+      }
       return chips.map(function (c) { return c.outerHTML; }).join('');
     };
     try { ['b1', 'b2', 'b3'].forEach(function (b) { renderBlock(b); }); } catch (e) { }
@@ -1140,4 +1150,24 @@
   var ag = 0;
   new MutationObserver(function () { if (ag) return; ag = requestAnimationFrame(function () { ag = 0; marcar(); }); }).observe(document.body, { childList: true, subtree: true });
   var n = 0, t = setInterval(function () { marcar(); if (++n > 60) clearInterval(t); }, 1000);
+})();
+
+/* 01/12/2026 (Robson): grava a "Previsão de duração" escolhida no card (Blocos 2 e 3) na coluna Duracao da RD_Parques */
+(function () {
+  if (window.__ewDurCard) return; window.__ewDurCard = 1;
+  var st = document.createElement('style'); st.textContent = '.ew-dur-sel option{color:#111;background:#fff}'; document.head.appendChild(st);
+  document.addEventListener('change', function (e) {
+    var sel = e.target; if (!sel || !sel.classList || !sel.classList.contains('ew-dur-sel')) return;
+    var pn = sel.closest('.panel[data-parkid]'); if (!pn || typeof window.apiPost !== 'function') return;
+    var v = sel.value;
+    Promise.resolve(window.apiPost({ action: 'updateCell', sheet: 'RD_Parques', row: Number(pn.dataset.row), field: 'Duracao', value: v, autoUnblank: false }))
+      .then(function (r) {
+        if (r && r.ok === false) {
+          var d = document.createElement('div'); d.textContent = 'Não foi possível salvar a duração (' + (r.motivo || 'erro') + ').';
+          d.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:100000;background:#7a1f1f;color:#fff;padding:10px 16px;border-radius:8px;font:600 13px sans-serif';
+          document.body.appendChild(d); setTimeout(function () { d.remove(); }, 6000);
+        }
+      })
+      .catch(function () { });
+  });
 })();
