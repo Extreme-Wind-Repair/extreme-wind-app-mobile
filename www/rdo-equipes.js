@@ -166,6 +166,7 @@
       var dl = document.getElementById('rdoeqProjList');
       if (dl) { var vistos = {}; dl.innerHTML = CINTOS.filter(function (e) { if (vistos[e.nome]) return false; vistos[e.nome] = 1; return true; }).map(function (e) { return '<option value="' + esc(e.nome) + '" label="' + esc(e.cli) + '"></option>'; }).join(''); }
       mostrarCinto();
+      cintosParaCards();
     }).catch(function () { cintosPedido = false; });
   }
   function achaCintos(txt) {
@@ -184,6 +185,41 @@
     if (e.tal) l.push('Talabarte: ' + e.tal);
     return l.join(' · ');
   }
+  /* 30/11/2026 (Robson): CINTOS NOS CARDS AUTOMÁTICO. A caixa "Cintos de Alpinismo" de cada card vinha de uma lista fixa
+     (13 projetos, de 20/10). Agora vem da Lista de Cintos por Parque (ao vivo), pelo nome do parque. O que alguém digitar
+     na caixa (coluna Cintos da RD_Parques) continua mandando; os 13 valores antigos ficam como estavam.
+     Apelidos confirmados pelo Robson: VSM1 = VSM I, VAM/VPA = Vila Amazonas e Vila Pará, VDB = Ventos da Bahia, LDV = Lagoa dos Ventos. */
+  var APELIDO_PARQUE = [[/^vsm ?1\b/, 'vsm i'], [/^vam ?\/? ?vpa\b/, 'vila amazonas e vila para'], [/^vdb\b/, 'ventos da bahia'], [/^ldv\b/, 'lagoa dos ventos']];
+  function chaveParque(nome) {
+    var s = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/\s*-\s*eq\.?\s*\d+.*$/, '').replace(/[^a-z0-9\/ ]/g, ' ').replace(/\s+/g, ' ').trim();
+    APELIDO_PARQUE.forEach(function (a) { if (a[0].test(s)) s = a[1]; });
+    return s.replace(/\//g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function cintosDoParque(nome) {
+    if (!CINTOS) return [];
+    var k = chaveParque(nome); if (k.length < 3) return [];
+    var ex = CINTOS.filter(function (e) { return e.base === k || e.full === k; });
+    if (ex.length) return ex;
+    var melhor = '';   // nome da lista que é o começo do nome do parque (ex.: "oitis" em "oitis mcu"); fica o mais longo
+    CINTOS.forEach(function (e) { if (e.base && (k + ' ').indexOf(e.base + ' ') === 0 && e.base.length > melhor.length) melhor = e.base; });
+    return melhor ? CINTOS.filter(function (e) { return e.base === melhor; }) : [];
+  }
+  function cintosParaCards() {
+    try {
+      if (!CINTOS || typeof DATA === 'undefined' || !DATA || !DATA.parques || typeof CINTOS_PADRAO === 'undefined') return;
+      var mudou = false;
+      DATA.parques.forEach(function (p) {
+        if (!p || !p.ParkID || p.Placeholder || CINTOS_PADRAO[p.ParkID]) return;
+        var ach = cintosDoParque(p.NomeParque); if (!ach.length) return;
+        var vistos = {}, linhas = [];
+        ach.forEach(function (e) { var l = linhaCinto(e); if (l && !vistos[l]) { vistos[l] = 1; linhas.push(l); } });
+        if (linhas.length) { CINTOS_PADRAO[p.ParkID] = linhas.join('\n'); mudou = true; }
+      });
+      if (mudou && typeof renderBlock === 'function') ['b1', 'b2', 'b3'].forEach(function (b) { try { renderBlock(b); } catch (e) { } });
+    } catch (e0) { }
+  }
+  (function () { var n = 0, t = setInterval(function () { if (CINTOS) { clearInterval(t); cintosParaCards(); return; } if (typeof DATA !== 'undefined' && DATA && DATA.parques) carregarCintos(); if (++n > 120) clearInterval(t); }, 1000); })();
   function mostrarCinto() {
     var box = document.getElementById('rdoeqMCinto'), inp = document.getElementById('npProjeto'), ta = document.getElementById('npCintos'); if (!box) return;
     var ach = inp ? achaCintos(inp.value) : [];
