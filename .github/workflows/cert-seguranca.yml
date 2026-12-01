@@ -1,0 +1,45 @@
+name: Certificacoes (Seguranca -> portal)
+
+# 30/11/2026 (Robson): a planilha de Seguranca (EHS) e a fonte UNICA de certificacoes do algoritmo e da Reuniao Diaria.
+# Le a validade de BST, ART, Acesso por cordas, ASO e NR-10 LOTO e grava no portal (aba EQ_CertSeguranca).
+# Sem alerta automatico (o Robson confere). Manual: Run workflow (dry_run true so testa).
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = so testa (portal nao grava); false = grava"
+        required: true
+        default: "true"
+  schedule:
+    - cron: "25 9-23/2 * * *"   # a cada 2 horas, das 06:25 as 20:25 (Brasilia)
+
+concurrency:
+  group: cert-seguranca
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dependencias
+        run: pip install openpyxl
+      - name: Ler a Seguranca e enviar ao portal
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          PORTAL_STATUS_URL: ${{ secrets.PORTAL_STATUS_URL }}
+          PORTAL_STATUS_KEY: ${{ secrets.PORTAL_STATUS_KEY }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: python tools/cert_seguranca.py
