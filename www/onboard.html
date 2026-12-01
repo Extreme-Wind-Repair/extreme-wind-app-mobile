@@ -605,7 +605,7 @@ function fichaCand(id){const c=PEOPLE.find(x=>x.id===id);if(!c)return;const L=(k
  const b=bloq(c);
  modal(`<div class="lab">Ficha do candidato</div><h3 class="m" style="color:var(--noite);margin:4px 0 6px">${c.n}</h3>
  ${b?`<div class="note" style="margin:6px 0"><b>${b.t==='hard'?'Bloqueio definitivo':'Bloqueado'}:</b> ${b.x}</div>`:''}
- <table style="font-size:13px;width:100%">${L('Telefone',c.fone)}${L('Status atual',c.st)}${L('Origem',c.org)}${L('Cidade',c.cid)}${L('Experiências',c.f==='Não informado'?'':c.f)}${L('Certificações',c.cert)}${L('Nível de acesso por cordas',c.nivel)}${L('Experiência em parque',c.parque)}${L('Triagem',c.dtri)}${L('Entrevista RH',c.rh)}${L('Entrevista técnica',c.tec)}${L('Entrevistador técnico',c.ent)}${L('Motivo de reprovação',c.rm)}${L('Última empresa',c.ult)}${L('Indicação',c.ind)}${L('Obs. do currículo',c.cobs)}${L('Observações',c.obs)}${L('Observações (2)',c.obs2)}</table>
+ <table style="font-size:13px;width:100%">${L('Telefone',c.fone)}${L('E-mail',c.email)}${L('Nascimento',c.nasc)}${L('Status atual',c.st)}${L('Origem',c.org)}${L('Cidade',c.cid)}${L('Experiências',c.f==='Não informado'?'':c.f)}${L('Certificações',c.cert)}${L('Nível de acesso por cordas',c.nivel)}${L('Experiência em parque',c.parque)}${L('Tempo em parque (meses)',c.tpq)}${L('Tempo em reparo (meses)',c.trep)}${L('Tempo em acesso por cordas (meses)',c.tcor)}${L('Histórico de empresas e funções',c.expd?c.expd.replace(/\n/g,'<br>'):'')}${L('Cursos extras',c.cursos)}${L('Idiomas',c.idi)}${L('Especialidades',c.espec)}${L('Data de inscrição',c.insc)}${L('Triagem',c.dtri)}${L('Entrevista RH',c.rh)}${L('Entrevista técnica',c.tec)}${L('Entrevistador técnico',c.ent)}${L('Motivo de reprovação',c.rm)}${L('Última empresa',c.ult)}${L('Indicação',c.ind)}${L('Obs. do currículo',c.cobs)}${L('Observações',c.obs)}${L('Observações (2)',c.obs2)}</table>
  <div style="margin-top:12px"><button class="btn sm sec" onclick="fecha()">Fechar</button></div>`)}
 function fecha(){var o=document.getElementById('ov');if(o)o.style.display='none'}
 function ajusteVaga(id){const v=VAGAS.find(x=>x.id===id),sel=cnt(id,3),fal=Math.max(0,v.qtd-sel);
@@ -834,7 +834,7 @@ function mapOnb(cols,rows){return rows.map((r,i)=>{const o={};cols.forEach((c,k)
  const m=parseFloat(o.tempo_parque_meses),exp=m?Math.round(m/12*10)/10:0;
  const dm=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(o.data_inscricao||''),dias=dm?Math.max(0,Math.round((new Date(2026,10,30)-new Date(+dm[3],+dm[2]-1,+dm[1]))/864e5)):null;
  const p={id:Number(o.id)||i+1,n:escH(o.nome),cid:escH(o.cidade),f:escH(o.experiencias)||'Não informado',exp,hab:hab.map(escH),dias,org:escH(o.origem)||'Sem origem',v:null,e:-1,marc:[],
-  ind:escH(o.indicacao)||null,fone:escH(o.fone),st:escH(o.status)||'Sem status',obs:escH(o.obs),obs2:escH(o.obs2),ult:escH(o.ultima_empresa),ent:escH(o.entrevistador_tec),rt:escH(o.resultado_tec),rm:escH(o.motivo_reprovacao),cobs:escH(o.obs_curriculo),parque:escH(o.exp_parque),nivel:escH(o.nivel_cordas),cert:escH(o.certificacoes),rh:escH(o.entrevista_rh),tec:escH(o.entrevista_tec),dtri:escH(o.triagem)};
+  ind:escH(o.indicacao)||null,fone:escH(o.fone),st:escH(o.status)||'Sem status',obs:escH(o.obs),obs2:escH(o.obs2),ult:escH(o.ultima_empresa),ent:escH(o.entrevistador_tec),rt:escH(o.resultado_tec),rm:escH(o.motivo_reprovacao),cobs:escH(o.obs_curriculo),parque:escH(o.exp_parque),nivel:escH(o.nivel_cordas),cert:escH(o.certificacoes),rh:escH(o.entrevista_rh),tec:escH(o.entrevista_tec),dtri:escH(o.triagem),email:escH(o.email),nasc:escH(o.data_nascimento),expd:escH(o.experiencia_detalhe),cursos:escH(o.cursos_extras),idi:escH(o.idiomas),espec:escH(o.especialidades),tpq:escH(o.tempo_parque_meses),trep:escH(o.tempo_reparo_meses),tcor:escH(o.tempo_cordas_meses),insc:escH(o.data_inscricao),rec:escH(o.recebido_em)};
  if(o.bloqueio==='JA')p.ja=escH(o.bloqueio_motivo||'Já contratado');else if(o.bloqueio){p.d=true;p.motivo=escH(o.bloqueio_motivo||'Bloqueado')}
  p.blob=nrm([o.nome,o.fone,o.cidade,o.experiencias,o.certificacoes,o.nivel_cordas,o.status,o.obs,o.obs2,o.ultima_empresa,o.entrevistador_tec,o.motivo_reprovacao,o.obs_curriculo,o.origem,o.bloqueio_motivo].join(' '));
  p.indl=indPor(o.indicacao,o.origem);p.canais=canaisDe(o.origem,p.indl);p.ind=p.indl.length?p.indl.join(', '):null;
@@ -904,7 +904,23 @@ const CHICO={
   const meses=blocos.reduce((s,b)=>s+b.m,0);r.experiencias=blocos.length?blocos.length+' experiência(s), cerca de '+(meses>=12?Math.round(meses/12*10)/10+' ano(s)':meses+' mês(es)'):'';
   const cu=CHICO.secao(L,/^(cursos?|treinamentos?|capacita[cç][oõ]es|qualifica[cç][oõ]es|certifica[cç][oõ]es)/i,/^(experi|forma[cç][aã]o|idiomas?|objetivo|refer|dados pessoais|habilidades)/i).filter(l=>l&&l.length>3&&l.length<120).slice(0,12);
   r.cursos_extras=cu.map(x=>x.replace(/^[-•·*]\s*/,'')).join('; ');
-  return r}
+  return CHICO.paraBase(r,blocos,T)},
+ /* converte para o vocabulário da planilha base (BD VAGAS): BR-BST-ART-BTT/ACESSO CORDAS, SIM/NÃO, CIDADE - UF, fone 0DD 9XXXX-XXXX */
+ paraBase(r,blocos,T){const o={...r},has=n=>(r.certificacoes||'').includes(n),cordas=/IRATA|acesso (por|com) corda|rapel|alpinista|\bcordas?\b/i.test(T);
+  const cb=[['BR',has('GWO BRT')],['BST',has('GWO BST')],['ART',has('GWO ART')],['BTT',has('GWO BTT')]].filter(x=>x[1]).map(x=>x[0]).join('-');
+  o.certificacoes=(cb+(cordas?(cb?'/':'')+'ACESSO CORDAS':''))||'NÃO POSSUI';
+  const outras=(r.certificacoes||'').split('; ').filter(x=>/^NR|Brigad|Primeiros|empilh/i.test(x));
+  o.cursos_extras=[...new Set(outras.concat((r.cursos_extras||'').split('; ').filter(x=>x&&!/GWO|IRATA|^NR[\s-]?\d+\b/i.test(x))))].join('; ');
+  o.nome=String(r.nome||'').toUpperCase();
+  const f=String(r.fone||'').replace(/\D/g,'').slice(-11);o.fone=f.length===11?'0'+f.slice(0,2)+' '+f.slice(2,7)+'-'+f.slice(7):f.length===10?'0'+f.slice(0,2)+' '+f.slice(2,6)+'-'+f.slice(6):f;
+  o.cidade=String(r.cidade||'').replace('/',' - ').toUpperCase();
+  const topo=blocos[0]?blocos[0].txt.join(' ').toLowerCase():'';const ROL=[[/reparad|reparo|blade/,'REPARADOR'],[/auxiliar|aux\./,'AUXILIAR'],[/supervisor|encarregado|l[ií]der/,'SUPERVISOR'],[/pintor|pintura/,'PINTOR'],[/composit|compósit|laminad/,'TEC EM COMPÓSITOS'],[/qualidade|inspet/,'QUALIDADE'],[/soldador/,'SOLDADOR'],[/eletricist/,'ELETRICISTA'],[/mec[aâ]nic/,'MECÂNICO'],[/montador/,'MONTADOR'],[/operador/,'OPERADOR'],[/t[eé]cnico em seguran/,'TEC EM SEG DO TRABALHO']];
+  const rl=ROL.find(x=>x[0].test(topo));o.experiencias=rl?rl[1]:(blocos[0]&&blocos[0].txt[1]?blocos[0].txt[1].toUpperCase().slice(0,40):'');
+  const soma=re=>blocos.filter(b=>re.test(b.full)).reduce((s,b)=>s+b.m,0)||'';
+  o.tempo_parque_meses=soma(/e[oó]lic|parque|aerogerador|wind|\bp[aá]s?\b/i);o.tempo_reparo_meses=soma(/reparo|repara|lamina|comp[oó]sit|\bp[aá]s?\b/i);o.tempo_cordas_meses=soma(/corda|rapel|irata|alpinista/i);
+  o.exp_parque=(o.tempo_parque_meses||/e[oó]lic|aerogerador|wind/i.test(T))?'SIM':'NÃO';o.nivel_cordas=r.nivel_cordas||'';
+  o.ultima_empresa=String(r.ultima_empresa||'').toUpperCase();
+  delete o.experiencias_resumo;return o}
 };
 
 let chicoIt=[];
@@ -920,15 +936,25 @@ async function chicoTexto(f){
   if(out.replace(/\s/g,'').length<80){out='';for(let n=1;n<=Math.min(doc.numPages,3);n++){const pg=await doc.getPage(n),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out+=await chicoOcr(c)+'\n'}}
   return out}
  return chicoOcr(f)}
-const CH_CAMPOS=[['nome','Nome completo'],['fone','Telefone (WhatsApp)'],['email','E-mail'],['data_nascimento','Nascimento (dd/mm/aaaa)'],['cidade','Cidade/UF'],['certificacoes','Certificações'],['nivel_cordas','IRATA (nível)'],['ultima_empresa','Última empresa'],['exp_parque','Experiência em parque'],['tempo_parque_meses','Meses em parque'],['idiomas','Idiomas'],['especialidades','Especialidades'],['cursos_extras','Cursos extras'],['experiencias','Resumo da experiência']];
-function chicoCard(i){const it=chicoIt[i],r=it.d,nz=nzn(r.nome),fd=String(r.fone||'').replace(/\D/g,'');
- const ex=PEOPLE.find(p=>(nz&&nzn(String(p.n).replace(/&amp;/g,'&'))===nz)||(fd.length>=10&&String(p.fone||'').replace(/\D/g,'')===fd)),bq=ex?bloq(ex):null;it.ex=ex||null;it.bq=bq;
+const CH_BASE=[['nome','NOME'],['cidade','CIDADE'],['certificacoes','CERTIFICAÇÕES'],['experiencias','EXPERIÊNCIAS (função)'],['exp_parque','EXPERIÊNCIA EM PARQUE'],['tempo_parque_meses','TEMPO EXP. EM PARQUE (MESES)'],['tempo_reparo_meses','TEMPO EXP. EM REPARO (MESES)'],['tempo_cordas_meses','TEMPO EXP. EM ACESSO CORDAS (MESES)'],['nivel_cordas','NÍVEL ACESSO CORDAS'],['fone','FONE'],['ultima_empresa','ÚLTIMA EMPRESA']];
+const CH_COMP=[['email','E-mail'],['data_nascimento','Nascimento (dd/mm/aaaa)'],['cursos_extras','Cursos extras'],['idiomas','Idiomas'],['especialidades','Especialidades']];
+const CH_CAMPOS=CH_BASE.concat(CH_COMP);
+const ORG_BASE={EMAIL:'EMAIL VAGAS',WHATSAPP:'WHATSAPP',INDICACAO:'INDICADO',INDEED:'INDEED',LINKEDIN:'LINKEDIN',SEL_EXTERNA:'SEL. EXTERNA',OUTRO:'OUTRO'};
+const ult9=f=>String(f||'').replace(/\D/g,'').slice(-9);
+function chicoCard(i){const it=chicoIt[i],r=it.d,nz=nzn(r.nome),fd=ult9(r.fone);
+ const ex=PEOPLE.find(p=>(nz&&nz.length>8&&nzn(String(p.n).replace(/&amp;/g,'&'))===nz&&(!fd||!ult9(p.fone)||ult9(p.fone)===fd))||(fd.length===9&&ult9(p.fone)===fd)),bq=ex?bloq(ex):null;it.ex=ex||null;it.bq=bq;
  const chip=it.salvo?'<span class="chip ok">Salvo no banco</span>':bq?`<span class="chip rs">${bq.t==='hard'?'Bloqueado':'Reprovado/bloqueado'}</span> ${escH(bq.x||bq.r)}`:ex?'<span class="chip at">Já está no banco: salvar atualiza o cadastro</span>':'<span class="chip ok">Candidato novo</span>';
  const inp=([k,l])=>`<div><label>${l}</label><input id="ch${i}_${k}" value="${escH(r[k]==null?'':r[k]).replace(/"/g,'&quot;')}"></div>`;
  return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>📄 ${escH(it.nome)}</b><span>${chip}</span></div>
- <div class="form" style="grid-template-columns:1fr 1fr;margin-top:10px">${CH_CAMPOS.map(inp).join('')}
+ <div class="lab" style="margin:10px 0 4px">Planilha base (BD VAGAS)</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_BASE.map(inp).join('')}</div>
+ <div class="lab" style="margin:12px 0 4px">Complemento (campos novos, ainda não existem na planilha base)</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_COMP.map(inp).join('')}
  <div style="grid-column:1/-1"><label>Experiências (empresa / função | período | meses), uma por linha</label><textarea id="ch${i}_experiencia_detalhe" rows="4" style="width:100%">${escH(r.experiencia_detalhe||'')}</textarea></div></div>
- ${it.salvo?'':`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="chicoSalvar(${i})">Salvar no banco</button><button class="btn sec" onclick="chicoDescarta(${i})">Descartar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`}</div>`}
+ ${it.salvo?`<div class="row" style="margin-top:10px"><button class="btn sec" onclick="chicoCopia(${i})">Copiar linha para a planilha base</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`:`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="chicoSalvar(${i})">Salvar no banco</button><button class="btn sec" onclick="chicoDescarta(${i})">Descartar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`}</div>`}
+function chicoCopia(i){const it=chicoIt[i],d=it.row||{},M=document.getElementById('ch'+i+'_m');
+ const L=Array(41).fill('');const set=(c,v)=>{L[c]=String(v==null?'':v).replace(/[\t\r\n]+/g,' ')};
+ set(0,d.nome);set(1,d.data_inscricao);set(2,d.origem);set(3,d.obs_curriculo);set(19,d.cidade);set(20,d.certificacoes);set(21,d.experiencias);set(22,d.exp_parque);set(23,d.tempo_parque_meses);set(24,d.tempo_reparo_meses);set(25,d.tempo_cordas_meses);set(26,d.nivel_cordas);set(29,d.fone);set(36,d.ultima_empresa);set(40,d.indicacao);
+ const tx=L.join('\t'),ok=()=>{if(M){M.style.display='';M.style.color='';M.textContent='Linha copiada. Na planilha BD VAGAS, clique na coluna A da primeira linha vazia e cole (Ctrl+V). As colunas seguem a ordem da planilha base.'}};
+ (navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(ok).catch(()=>{if(M){M.style.display='';M.textContent='Não consegui copiar automaticamente.'}})}
 function chicoDesenha(){const e=document.getElementById('chicoLista');if(e)e.innerHTML=chicoIt.map((x,i)=>x.off?'':chicoCard(i)).join('')}
 function chicoDescarta(i){chicoIt[i].off=true;chicoDesenha()}
 async function chicoLer(){const m=document.getElementById('ecvM'),B=document.getElementById('ecvB'),say=(t,er)=>{m.style.display='';m.style.color=er?'#ff6b6b':'';m.textContent=t};
@@ -944,11 +970,11 @@ async function chicoLer(){const m=document.getElementById('ecvM'),B=document.get
 const MC={EMAIL:'E-mail',WHATSAPP:'WhatsApp',INDICACAO:'Indicação',INDEED:'Indeed',LINKEDIN:'LinkedIn',SEL_EXTERNA:'Seleção externa',OUTRO:'Outro'};
 function chicoSalvar(i){const it=chicoIt[i],g=k=>(document.getElementById('ch'+i+'_'+k)||{}).value||'',M=document.getElementById('ch'+i+'_m'),say=(t,er)=>{M.style.display='';M.style.color=er?'#ff6b6b':'';M.textContent=t};
  const d={};CH_CAMPOS.concat([['experiencia_detalhe','']]).forEach(([k])=>d[k]=g(k).trim());
- if(!d.nome||d.nome.split(/\s+/).length<2)return say('Informe o nome completo.',1);if(String(d.fone).replace(/\D/g,'').length<10)return say('Informe o telefone com DDD (usado para evitar duplicidade).',1);
+ if(!d.nome||d.nome.split(/\s+/).length<2)return say('Informe o nome completo.',1);if(ult9(d.fone).length<9)return say('Informe o telefone com DDD (usado para evitar duplicidade).',1);
  const c=document.getElementById('ecvC').value||'OUTRO',h=new Date(),pd=n=>String(n).padStart(2,'0'),dt=pd(h.getDate())+'/'+pd(h.getMonth()+1)+'/'+h.getFullYear();
- d.origem=MC[c]||c;d.indicacao=(document.getElementById('ecvI').value||'').trim();d.canal_envio=c;d.recebido_em=dt+' '+pd(h.getHours())+':'+pd(h.getMinutes());if(!it.ex)d.data_inscricao=dt;
+ d.indicacao=(document.getElementById('ecvI').value||'').trim().toUpperCase();d.origem=(ORG_BASE[c]||c)+(c==='INDICACAO'&&d.indicacao?' '+d.indicacao:'');d.canal_envio=c;d.recebido_em=dt+' '+pd(h.getHours())+':'+pd(h.getMinutes());d.data_inscricao=it.ex?undefined:dt;it.row=Object.assign({},d,{data_inscricao:d.data_inscricao||dt});
  const ob=document.getElementById('ecvO').value.trim(),vg=(mk.sel.length||mk.out)?'Vagas: '+mk.sel.map(vagaNome).concat(mk.out&&mk.txt?['Outros: '+mk.txt]:[]).join('; '):'';d.obs_curriculo=[ob,vg].filter(Boolean).join(' | ');
- d.fone=String(d.fone).replace(/\D/g,'');say('Salvando…');
+ say('Salvando…');
  EWAuth.post({action:'onboardCadastrar',candidato:d}).then(r=>{
   if(r&&r.ok){it.salvo=true;LOG.unshift({q:nowTxt(),w:'Chico',o:`Cadastro ${r.novos?'novo':'atualizado'}: ${d.nome}. Origem: ${d.origem}${d.indicacao?' (indicado por '+d.indicacao+')':''}.`});chicoDesenha();EWAuth.post({action:'onboardLer'}).then(x=>{if(x&&x.ok){PEOPLE.length=0;mapOnb(x.colunas,x.linhas).forEach(y=>PEOPLE.push(y));rebuild()}}).catch(()=>{})}
   else say(r&&r.motivo==='NEGADO'?'Você não tem permissão para cadastrar.':r&&r.motivo==='SESSAO'?'Sessão expirada. Recarregue a página e entre de novo.':'Não consegui salvar. Tente de novo.',1)}).catch(()=>say('Sem conexão. Tente de novo.',1))}
