@@ -116,7 +116,7 @@
     function v(id) { var e = root.querySelector('#' + pref + id); return e ? e.value : ''; }
     var atv = v('Atv'), c = ATIVIDADES.filter(function (a) { return a[0] === atv; })[0], cordas = c && c[2] === 'c';
     var dtTopo = root.querySelector('#npDataInicio');   // Novo Projeto: a busca usa a Data Prevista Início de cima
-    return { cli: v('Cli'), atv: atv, abr: v('Abr'), uf: v('Uf'), dt: v('Dt') || (dtTopo ? dtTopo.value : ''), dur: v('Dur'), cid: String(v('Cid') || '').trim(), qtd: cordas ? '3' : v('For'), cordas: cordas };
+    return { cli: v('Cli'), atv: atv, abr: v('Abr'), uf: v('Uf'), dt: v('Dt') || (dtTopo ? dtTopo.value : ''), dur: v('Dur'), cid: String(v('Cid') || '').trim(), card: String(v('Card') || '').trim(), qtd: cordas ? '3' : v('For'), cordas: cordas };
   }
   function aplicarRegras(pref, root) {
     var abr = root.querySelector('#' + pref + 'Abr').value, selC = root.querySelector('#' + pref + 'Cli'), selA = root.querySelector('#' + pref + 'Atv'), sf = root.querySelector('#' + pref + 'For');
@@ -125,6 +125,7 @@
     restringe(selA, function (v) { var a = ATIVIDADES.filter(function (x) { return x[0] === v; })[0]; return abr !== 'exterior' || a[2] === 'c'; });
     var f = ler(pref, root), ehSolo = f.atv && !f.cordas;
     sf.closest('.rdoeq-field').hidden = !ehSolo; if (!ehSolo) sf.value = '';
+    var sk = root.querySelector('#' + pref + 'Card'); if (sk) { var ehGE = root.querySelector('#' + pref + 'Cli').value === 'ge'; sk.closest('.rdoeq-field').hidden = !ehGE; if (!ehGE) sk.value = ''; }
     var su = root.querySelector('#' + pref + 'Uf'); if (su) { su.closest('.rdoeq-field').hidden = abr === 'exterior'; if (abr === 'exterior') su.value = ''; }   // UF só vale para projeto no Brasil
   }
   var DURACOES = [['1 semana', '1 semana'], ['15 dias', '15 dias'], ['1 mês', '1 mês'], ['2 meses', '2 meses'], ['3 meses', '3 meses'], ['4 meses', '4 meses'], ['5 meses', '5 meses'], ['6 meses', '6 meses']];
@@ -134,6 +135,7 @@
       '<label class="rdoeq-field">Atividade<select class="rdoeq-sel" id="' + pref + 'Atv">' + opts(ATIVIDADES, 'Selecione…') + '</select></label>' +
       '<label class="rdoeq-field">Abrangência<select class="rdoeq-sel" id="' + pref + 'Abr"><option value="">Selecione…</option><option value="brasil">Brasil</option><option value="exterior">Exterior</option></select></label>' +
       '<label class="rdoeq-field">Local do projeto (UF)<select class="rdoeq-sel" id="' + pref + 'Uf"><option value="">Não informar</option>' + UFS.map(function (u) { return '<option value="' + u + '">' + u + '</option>'; }).join('') + '</select></label>' +
+      (pref === 'rdoeqM' ? '<label class="rdoeq-field" hidden>Nº do Card (GE)<input type="text" inputmode="numeric" class="rdoeq-sel" id="' + pref + 'Card" maxlength="20" placeholder="Ex.: 564"></label>' : '') +   /* 30/11/2026 (Robson): padrão GE - card nasce com a caixa Card */
       (pref === 'rdoeqM' ? '<label class="rdoeq-field">Cidade do projeto<input type="text" class="rdoeq-sel" id="' + pref + 'Cid" maxlength="60" placeholder="Ex.: Parazinho"></label>' : '') +
       (pref === 'rdoeqM'   /* 28/11/2026 (Robson): no Novo Projeto a data de início fica só no campo de cima; aqui vira a DURAÇÃO prevista */
         ? '<label class="rdoeq-field">Previsão de duração do projeto<select class="rdoeq-sel" id="' + pref + 'Dur" title="Ao entrar no Bloco 1, a previsão de término é calculada: data de entrada + duração">' + opts(DURACOES, 'Selecione…') + '</select></label>'
@@ -254,6 +256,11 @@
           if (f0.abr === 'brasil' && f0.uf) campos.Estado = f0.uf;
           if (f0.dur) campos.Duracao = f0.dur;
           if (f0.cid) campos.Cidade = f0.cid;
+          if (f0.cli === 'ge') {   /* 30/11/2026 (Robson): projeto GE nasce com o número do card */
+            var nc = f0.card;
+            if (!nc) { try { nc = String(window.prompt('Projeto GE: informe o número do Card (pode deixar em branco e preencher depois no card).') || '').trim(); } catch (eP) { nc = ''; } }
+            if (nc) campos.Card = nc;
+          }
           if (at0) campos.Tipo = at0[1];
           if (cl0) { campos.Fabricante = cl0[1]; payload.template.Fabricante = cl0[1]; window.__npFab = cl0[1]; }   /* 28/11: logo do cliente já na criação (antes nascia GE) */
         }
@@ -284,6 +291,7 @@
     wrap.querySelector('#rdoeqMEq').textContent = 'Escolha cliente, atividade e abrangência.';
     wrap.querySelector('#rdoeqMProx').hidden = true; wrap.querySelector('#rdoeqMPos').textContent = '';
     cintoSujo = false; var taR = wrap.querySelector('#npCintos'); if (taR) taR.value = '';
+    var cR = wrap.querySelector('#rdoeqMCard'); if (cR) cR.value = '';
     var dI = wrap.querySelector('#npDataInicio'); if (dI) dI.value = '';
     preencherOriginais(ov, null); mostrarCinto();
   }
@@ -818,7 +826,10 @@
     CHIP_LABELS.Cidade = 'Cidade';
     var orig = buildChipsHtml;
     window.buildChipsHtml = function (p) {
-      var h = orig.apply(this, arguments);
+      /* 30/11/2026 (Robson): PADRÃO GE - todo card GE mostra a caixa Card, mesmo vazia (editável) */
+      var geSemCard = !!(p && !p.Placeholder && /^\s*GE\b/i.test(String(p.Fabricante || '')) && !String(p.Card == null ? '' : p.Card).trim());
+      var h = orig.apply(this, geSemCard ? [Object.assign({}, p, { Card: '\u200b' })] : arguments);
+      if (geSemCard) h = h.split('\u200b').join('');
       if (!p || p.Placeholder || h.indexOf('data-field="Estado"') < 0) return h;
       var tpl = document.createElement('template'); tpl.innerHTML = h;
       var chips = Array.prototype.slice.call(tpl.content.children);
