@@ -293,16 +293,16 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
   <div class="kpi">
     <div class="label">Conformidade Geral &amp; Ações Pendentes</div>
     <div class="value" style="color:var(--ok)">100%</div>
-    <div class="foot">WK 49 · 11 ações pendentes no total</div>
+    <div class="foot">WK 49 · 12 ações pendentes no total</div>
     <div class="locadoras" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">4</span><span class="l">Emergenciais</span></div>
+      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">5</span><span class="l">Emergenciais</span></div>
       <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">6</span><span class="l">Programadas</span></div>
       <div class="loc-badge" style="background:rgba(92,122,147,.24); color:var(--na)"><span class="n">1</span><span class="l">Administrativas</span></div>
     </div>
   </div>
   <div class="kpi">
     <div class="label">Média de KM</div>
-    <div class="value" id="kmValue" data-km="13188" style="color: var(--ok);">13.188</div>
+    <div class="value" id="kmValue" data-km="13353" style="color: var(--ok);">13.353</div>
     <div class="foot">Limite p/ renovação: ≥ 30.000 km</div>
   </div>
 </div>
@@ -759,7 +759,7 @@ render();
   </div>
   <div class="collapsible" id="acaoBody">
     <div class="locadoras" style="max-width:420px; margin:6px 0 16px">
-      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">4</span><span class="l">Emergencial</span></div>
+      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">5</span><span class="l">Emergencial</span></div>
       <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">6</span><span class="l">Programado</span></div>
       <div class="loc-badge" style="background:rgba(92,122,147,.24); color:var(--na)"><span class="n">1</span><span class="l">Administrativa</span></div>
     </div>
@@ -1066,59 +1066,59 @@ render();
   <div style="overflow-x:auto;">
   <svg viewBox="0 0 1078 320" class="trend-chart saldo-km-chart" style="height:auto; max-height:340px;">
     <!-- linha zero -->
-    <line x1="50" y1="191.1" x2="1068" y2="191.1" stroke="#3A567A" stroke-width="1.2"></line>
-    <text x="44" y="195.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" font-family="Segoe UI,Arial,sans-serif">0</text>
+    <line x1="50" y1="187.6" x2="1068" y2="187.6" stroke="#3A567A" stroke-width="1.2"></line>
+    <text x="44" y="191.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" font-family="Segoe UI,Arial,sans-serif">0</text>
 
     <!-- linha de referencia +4.000 km (limite da faixa verde) -->
-    <line x1="50" y1="117.0" x2="1068" y2="117.0" stroke="#D89A2B" stroke-width="1.4" stroke-dasharray="6,5"></line>
-    <text x="1068" y="111.0" fill="#D89A2B" font-size="10.5" font-weight="700" text-anchor="end" font-family="Segoe UI,Arial,sans-serif">+4.000 km</text>
+    <line x1="50" y1="108.4" x2="1068" y2="108.4" stroke="#D89A2B" stroke-width="1.4" stroke-dasharray="6,5"></line>
+    <text x="1068" y="102.4" fill="#D89A2B" font-size="10.5" font-weight="700" text-anchor="end" font-family="Segoe UI,Arial,sans-serif">+4.000 km</text>
 
     <g font-family="Segoe UI,Arial,sans-serif">
-      <rect x="60.0" y="191.1" width="46" height="50.9" rx="4" fill="#E0483C"></rect>
-      <rect x="128.0" y="191.1" width="46" height="2.0" rx="4" fill="#E0483C"></rect>
-      <rect x="196.0" y="141.1" width="46" height="49.9" rx="4" fill="#12A874"></rect>
-      <rect x="264.0" y="169.4" width="46" height="21.7" rx="4" fill="#12A874"></rect>
-      <rect x="332.0" y="26.0" width="46" height="165.1" rx="4" fill="#E0483C"></rect>
-      <rect x="400.0" y="191.1" width="46" height="6.1" rx="4" fill="#E0483C"></rect>
-      <rect x="468.0" y="191.1" width="46" height="32.2" rx="4" fill="#E0483C"></rect>
-      <rect x="536.0" y="124.2" width="46" height="66.9" rx="4" fill="#12A874"></rect>
-      <rect x="604.0" y="147.7" width="46" height="43.4" rx="4" fill="#12A874"></rect>
-      <rect x="672.0" y="191.1" width="46" height="26.5" rx="4" fill="#E0483C"></rect>
-      <rect x="740.0" y="177.8" width="46" height="13.3" rx="4" fill="#12A874"></rect>
-      <rect x="808.0" y="176.5" width="46" height="14.6" rx="4" fill="#12A874"></rect>
-      <rect x="876.0" y="176.5" width="46" height="14.5" rx="4" fill="#12A874"></rect>
-      <rect x="944.0" y="156.5" width="46" height="34.6" rx="4" fill="#12A874"></rect>
-      <rect x="1012.0" y="174.4" width="46" height="16.7" rx="4" fill="#12A874"></rect>
-      <text x="83.0" y="205.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-2.751</text>
-      <text x="151.0" y="205.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-60</text>
-      <text x="219.0" y="133.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">2.698</text>
-      <text x="287.0" y="161.4" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">1.171</text>
-      <text x="355.0" y="18.0" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">8.918</text>
-      <text x="423.0" y="205.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-328</text>
-      <text x="491.0" y="205.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-1.738</text>
-      <text x="559.0" y="116.2" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">3.616</text>
-      <text x="627.0" y="139.7" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">2.345</text>
-      <text x="695.0" y="205.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-1.432</text>
-      <text x="763.0" y="169.8" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">719</text>
-      <text x="831.0" y="168.5" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">788</text>
-      <text x="899.0" y="168.5" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">786</text>
-      <text x="967.0" y="148.5" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">1.867</text>
-      <text x="1035.0" y="166.4" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">900</text>
-      <text x="83.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 83.0 225.1)">OITIS 2/PI</text>
-      <text x="151.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 151.0 225.1)">OITIS 1/PI</text>
-      <text x="219.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 219.0 225.1)">TUCANO 2/BA</text>
-      <text x="287.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 287.0 225.1)">BAIXA DO FEIJÃO/RN</text>
-      <text x="355.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 355.0 225.1)">SÃO VITOR/BA</text>
-      <text x="423.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 423.0 225.1)">LDV 2/PI</text>
-      <text x="491.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 491.0 225.1)">LDV 1/PI</text>
-      <text x="559.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 559.0 225.1)">TUCANO 1/BA</text>
-      <text x="627.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 627.0 225.1)">DOLORES 1/MEX</text>
-      <text x="695.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 695.0 225.1)">DOLORES 2/MEX</text>
-      <text x="763.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 763.0 225.1)">SÃO VITOR 2/BA</text>
-      <text x="831.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 831.0 225.1)">UDV 2</text>
-      <text x="899.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 899.0 225.1)">UDV 1</text>
-      <text x="967.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 967.0 225.1)">ADM 1</text>
-      <text x="1035.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 1035.0 225.1)">DOLORES 3/MEX</text>
+      <rect x="60.0" y="187.6" width="46" height="54.4" rx="4" fill="#E0483C"></rect>
+      <rect x="128.0" y="187.6" width="46" height="2.0" rx="4" fill="#E0483C"></rect>
+      <rect x="196.0" y="134.2" width="46" height="53.4" rx="4" fill="#12A874"></rect>
+      <rect x="264.0" y="179.7" width="46" height="7.9" rx="4" fill="#12A874"></rect>
+      <rect x="332.0" y="26.0" width="46" height="161.6" rx="4" fill="#E0483C"></rect>
+      <rect x="400.0" y="187.6" width="46" height="6.5" rx="4" fill="#E0483C"></rect>
+      <rect x="468.0" y="187.6" width="46" height="34.4" rx="4" fill="#E0483C"></rect>
+      <rect x="536.0" y="116.0" width="46" height="71.6" rx="4" fill="#12A874"></rect>
+      <rect x="604.0" y="141.2" width="46" height="46.4" rx="4" fill="#12A874"></rect>
+      <rect x="672.0" y="187.6" width="46" height="40.4" rx="4" fill="#E0483C"></rect>
+      <rect x="740.0" y="183.2" width="46" height="4.3" rx="4" fill="#12A874"></rect>
+      <rect x="808.0" y="172.0" width="46" height="15.6" rx="4" fill="#12A874"></rect>
+      <rect x="876.0" y="172.0" width="46" height="15.6" rx="4" fill="#12A874"></rect>
+      <rect x="944.0" y="150.6" width="46" height="36.9" rx="4" fill="#12A874"></rect>
+      <rect x="1012.0" y="169.8" width="46" height="17.8" rx="4" fill="#12A874"></rect>
+      <text x="83.0" y="201.6" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-2.751</text>
+      <text x="151.0" y="201.6" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-60</text>
+      <text x="219.0" y="126.2" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">2.698</text>
+      <text x="287.0" y="171.7" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">398</text>
+      <text x="355.0" y="18.0" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">8.164</text>
+      <text x="423.0" y="201.6" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-328</text>
+      <text x="491.0" y="201.6" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-1.738</text>
+      <text x="559.0" y="108.0" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">3.616</text>
+      <text x="627.0" y="133.2" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">2.345</text>
+      <text x="695.0" y="201.6" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-2.041</text>
+      <text x="763.0" y="175.2" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">219</text>
+      <text x="831.0" y="164.0" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">788</text>
+      <text x="899.0" y="164.0" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">786</text>
+      <text x="967.0" y="142.6" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">1.867</text>
+      <text x="1035.0" y="161.8" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">900</text>
+      <text x="83.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 83.0 221.6)">OITIS 2/PI</text>
+      <text x="151.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 151.0 221.6)">OITIS 1/PI</text>
+      <text x="219.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 219.0 221.6)">TUCANO 2/BA</text>
+      <text x="287.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 287.0 221.6)">BAIXA DO FEIJÃO/RN</text>
+      <text x="355.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 355.0 221.6)">SÃO VITOR/BA</text>
+      <text x="423.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 423.0 221.6)">LDV 2/PI</text>
+      <text x="491.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 491.0 221.6)">LDV 1/PI</text>
+      <text x="559.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 559.0 221.6)">TUCANO 1/BA</text>
+      <text x="627.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 627.0 221.6)">DOLORES 1/MEX</text>
+      <text x="695.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 695.0 221.6)">DOLORES 2/MEX</text>
+      <text x="763.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 763.0 221.6)">SÃO VITOR 2/BA</text>
+      <text x="831.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 831.0 221.6)">UDV 2</text>
+      <text x="899.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 899.0 221.6)">UDV 1</text>
+      <text x="967.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 967.0 221.6)">ADM 1</text>
+      <text x="1035.0" y="221.6" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 1035.0 221.6)">DOLORES 3/MEX</text>
     </g>
   </svg>
   </div>
@@ -1144,7 +1144,7 @@ render();
     </thead>
     <tbody>
       <tr><td>KM Ponto de Troca</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-warn">93%</td><td class="cell-warn cur">93%</td></tr>
-      <tr><td>Saldo Extra</td><td class="cell-nok">46%</td><td class="cell-nok">46%</td><td class="cell-nok">31%</td><td class="cell-nok">40%</td><td class="cell-nok cur">40%</td></tr>
+      <tr><td>Saldo Extra</td><td class="cell-nok">46%</td><td class="cell-nok">46%</td><td class="cell-nok">31%</td><td class="cell-nok">40%</td><td class="cell-nok cur">33%</td></tr>
       <tr><td>Checklist</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-warn">93%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
       <tr><td>Revisão</td><td class="cell-warn">91%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
       <tr><td>Estepe Extra</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
@@ -1222,7 +1222,7 @@ render();
   <svg id="kmhSvg" viewBox="0 0 1000 340" class="trend-chart" style="width:100%; height:auto"></svg>
   <div id="kmhVazio" style="display:none; color:var(--muted); font-size:13px; padding:8px 0">Nenhuma placa selecionada.</div>
   <div class="note">Fonte: planilha "Controle de Frota", aba GRÁFICOS — tabela do gráfico "Saldo de km por placa" (estouro = −saldo). Use o filtro de projeto ou marque/desmarque as placas.</div>
-  <script type="application/json" id="kmhData">{"semanas":["WK30 · 26/07","WK31 · 02/08","WK32 · 09/08","WK33 · 16/08","WK34 · 23/08","WK35 · 30/08","WK36 · 06/09","WK37 · 13/09","WK38 · 20/09","WK39 · 27/09","WK40 · 04/10","WK41 · 11/10","WK42 · 18/10","WK43* · 22/10","WK44* · 28/10","WK45* · 03/11","WK46* · 10/11","WK47* · 17/11","WK48* · 23/11","WK49* · 01/12"],"series":[{"placa":"TXY8H30","parque":"Baixa do Feijão/RN","v":[5212,4800,4317,3786,3140,2462,2524,3044,2852,2964,2867,2744,2273,1873,1806,1499,609,-324,-104,-1171]},{"placa":"UVN9J75","parque":"LDV 1/PI","v":[null,null,null,null,null,null,null,null,515,402,440,327,1730,1330,2889,2886,2839,2984,2805,1738]},{"placa":"UVN2B79","parque":"Oitis 2/PI","v":[4927,4368,4928,4351,3584,3000,2301,1632,938,183,-467,32,1357,1090,1892,2470,3328,3206,3408,2751]},{"placa":"UHS5E92","parque":"Oitis 1/PI","v":[1964,2518,2940,3489,3615,3167,2807,2424,2182,2051,1942,1621,1250,987,1045,651,831,727,511,60]},{"placa":"NC7492D","parque":"Dolores 2/MEX","v":[null,null,null,null,null,null,null,null,null,null,null,160,251,97,262,-338,164,386,2232,1432]},{"placa":"UVN9J44","parque":"LDV 2/PI","v":[null,null,null,null,null,null,null,null,363,340,280,4,470,70,210,422,332,632,400,328]}]}</script>
+  <script type="application/json" id="kmhData">{"semanas":["WK30 · 26/07","WK31 · 02/08","WK32 · 09/08","WK33 · 16/08","WK34 · 23/08","WK35 · 30/08","WK36 · 06/09","WK37 · 13/09","WK38 · 20/09","WK39 · 27/09","WK40 · 04/10","WK41 · 11/10","WK42 · 18/10","WK43* · 22/10","WK44* · 28/10","WK45* · 03/11","WK46* · 10/11","WK47* · 17/11","WK48* · 23/11","WK49* · 01/12"],"series":[{"placa":"TXY8H30","parque":"Baixa do Feijão/RN","v":[5212,4800,4317,3786,3140,2462,2524,3044,2852,2964,2867,2744,2273,1873,1806,1499,609,-324,-104,-398]},{"placa":"UVN9J75","parque":"LDV 1/PI","v":[null,null,null,null,null,null,null,null,515,402,440,327,1730,1330,2889,2886,2839,2984,2805,1738]},{"placa":"UVN2B79","parque":"Oitis 2/PI","v":[4927,4368,4928,4351,3584,3000,2301,1632,938,183,-467,32,1357,1090,1892,2470,3328,3206,3408,2751]},{"placa":"UHS5E92","parque":"Oitis 1/PI","v":[1964,2518,2940,3489,3615,3167,2807,2424,2182,2051,1942,1621,1250,987,1045,651,831,727,511,60]},{"placa":"NC7492D","parque":"Dolores 2/MEX","v":[null,null,null,null,null,null,null,null,null,null,null,160,251,97,262,-338,164,386,2232,2041]},{"placa":"UVN9J44","parque":"LDV 2/PI","v":[null,null,null,null,null,null,null,null,363,340,280,4,470,70,210,422,332,632,400,328]}]}</script>
   <script type="text/javascript">
   (function(){
     var D; try{ D = JSON.parse(document.getElementById('kmhData').textContent); }catch(e){ return; }
@@ -1301,14 +1301,14 @@ const rows = [
 ["TYQ5C48","LOCALIZA","","TUCANO 2/BA","SIEMENS","19/02/2026","9,50","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
 ["UHS5E92","LOCALIZA","","OITIS 1/PI","GE","13/05/2026","6,73","OK","N/OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UVN2B79","LOCALIZA","","OITIS 2/PI","GE","21/02/2026","9,43","OK","N/OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
-["TXY8H30","LOCALIZA","","BAIXA DO FEIJÃO/RN","SIEMENS","20/02/2026","9,47","N/OK","OK","-","OK","-","-","-","None","N/A","N/A"],
-["TYD9F24","LOCALIZA","","SÃO VITOR/BA","SIEMENS","13/02/2026","9,70","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
+["TXY8H30","LOCALIZA","","BAIXA DO FEIJÃO/RN","SIEMENS","20/02/2026","9,47","N/OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
+["TYD9F24","LOCALIZA","","SÃO VITOR/BA","SIEMENS","13/02/2026","9,70","OK","OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UVN9J44","UNIDAS","","LDV 2/PI","GE","18/09/2026","2,47","OK","N/OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UVN9J75","UNIDAS","","LDV 1/PI","GE","18/09/2026","2,47","OK","N/OK","-","OK","-","-","-","None","N/A","N/A"],
 ["TZL6G42","LOCALIZA","","TUCANO 1/BA","SIEMENS","21/09/2026","2,37","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
 ["NC7495D","LOCALIZA","","DOLORES 1/MEX","NORDEX","05/10/2026","1,90","OK","OK","OK","OK","OK","OK","N/A","None","N/A","N/A"],
-["NC7492D","LOCALIZA","","DOLORES 2/MEX","NORDEX","05/10/2026","1,90","OK","N/OK","-","OK","-","-","-","None","N/A","N/A"],
-["UWD1H88","UNIDAS","","SÃO VITOR 2/BA","SIEMENS","07/11/2026","0,80","OK","ATENÇÃO","-","OK","-","-","-","None","N/A","N/A"],
+["NC7492D","LOCALIZA","","DOLORES 2/MEX","NORDEX","05/10/2026","1,90","OK","N/OK","OK","OK","OK","OK","N/A","None","N/A","N/A"],
+["UWD1H88","UNIDAS","","SÃO VITOR 2/BA","SIEMENS","07/11/2026","0,80","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UWD1H82","UNIDAS","","UDV 2","SIEMENS","13/11/2026","0,60","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UWD1H76","UNIDAS","","UDV 1","SIEMENS","13/11/2026","0,60","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UWD1H74","UNIDAS","","ADM 1","EXTREME","17/11/2026","0,47","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
@@ -1464,12 +1464,12 @@ const histData = [
   { wk:"WK22", geral:82.9, cats:[80.0,60.0,61.9,71.4,90.5,76.2,100,null,100.0,100.0] },
   { wk:"WK23", geral:91.0, cats:[80.0,73.3,90.0,75.0,95.2,95.0,100,null,100.0,100.0] },
   { wk:"WK24", geral:85.0, cats:[80.0,73.3,80.0,65.0,90.0,90.0,100,null,100.0,100.0] },
-  { wk:"WK25", geral:89.0, cats:[50.0,80.0,90.0,70.0,100,85.0,100,null,100.0,100.0] },
-  { wk:"WK26", geral:91.6, cats:[33.3,100.0,89.5,78.9,94.7,100,94.7,null,100.0,null] },
-  { wk:"WK27", geral:96.2, cats:[33.3,100.0,93.8,93.8,100,100,93.8,null,100.0,null] },
-  { wk:"WK28", geral:98.8, cats:[33.3,100.0,93.8,100,100,100,100,null,100.0,null] },
-  { wk:"WK29", geral:94.7, cats:[33.3,100.0,100,93.3,86.7,93.3,100,null,100.0,null] },
-  { wk:"WK30", geral:96.2, cats:[40.0,80.0,100,93.8,100,87.5,100,null,100.0,null] },
+  { wk:"WK25", geral:89.0, cats:[50.0,60.0,90.0,70.0,100,85.0,100,null,100.0,100.0] },
+  { wk:"WK26", geral:91.6, cats:[33.3,66.7,89.5,78.9,94.7,100,94.7,null,100.0,null] },
+  { wk:"WK27", geral:96.2, cats:[33.3,66.7,93.8,93.8,100,100,93.8,null,100.0,null] },
+  { wk:"WK28", geral:98.8, cats:[33.3,66.7,93.8,100,100,100,100,null,100.0,null] },
+  { wk:"WK29", geral:94.7, cats:[33.3,66.7,100,93.3,86.7,93.3,100,null,100.0,null] },
+  { wk:"WK30", geral:96.2, cats:[40.0,60.0,100,93.8,100,87.5,100,null,100.0,null] },
   { wk:"WK31", geral:96.0, cats:[50.0,50.0,100,86.7,100,93.3,100,null,100.0,null] },
   { wk:"WK32", geral:92.7, cats:[50.0,50.0,100,90.9,100,72.7,100,null,100.0,null] },
   { wk:"WK33", geral:90.0, cats:[50.0,50.0,100,90.0,100,60.0,100,null,100.0,null] },
@@ -1488,7 +1488,7 @@ const histData = [
   { wk:"WK46", geral:100, cats:[100.0,45.5,100,100,100,100,100,null,null,null] },
   { wk:"WK47", geral:98.6, cats:[100.0,30.8,92.9,100,100,100,100,null,null,null] },
   { wk:"WK48", geral:100, cats:[93.3,40.0,100,100,100,100,100,null,null,null] },
-  { wk:"WK49", geral:100, cats:[93.3,40.0,100,100,100,100,100,null,null,null] },
+  { wk:"WK49", geral:100, cats:[93.3,33.3,100,100,100,100,100,null,null,null] },
 ];
 // Consumo, Doc Postado e Doc Entregue removidos desta tabela por pedido do
 // usuario (continuam existindo em "Conformidade por Categoria", que e uma
@@ -1593,7 +1593,8 @@ const acaoData = [
   { acao:"NC7492D - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"DOLORES 2/MEX", quem:"Sandoval", status:"30/11/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"TXY8H30 - KM ACIMA DO PONTO DE TROCA (40.000 KM)", tipo:"ADMINISTRATIVA", parque:"BAIXA DO FEIJÃO/RN", quem:"Sandoval", status:"30/11/2026", obs:"ALINHAR A TROCA DO VEÍCULO COM A LOCADORA", categoria:"Programada" },
   { acao:"UHS5E92 - SALDO DE CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"OITIS 1/PI", quem:"Sandoval", status:"01/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
-  { acao:"UVN9J44 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"LDV 2/PI", quem:"Sandoval", status:"01/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" }
+  { acao:"UVN9J44 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"LDV 2/PI", quem:"Sandoval", status:"01/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
+  { acao:"UHS5E92 - REPARAR RASTREADOR", tipo:"CORRETIVA", parque:"OITIS 1/PI", quem:"Sandoval", status:"01/12/2026", obs:"ENCONTRO COM SR FERNANDO HOJE", categoria:"Emergencial" }
 ];
 
 function categoriaTag(categoria){
