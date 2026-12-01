@@ -1088,3 +1088,56 @@
   }
   if (!instalar()) { var t = 0, iv = setInterval(function () { if (instalar() || ++t > 120) clearInterval(iv); }, 500); }
 })();
+
+/* ===== 01/12/2026 (Robson): NOME DO PROJETO EDITÁVEL NO BLOCO 3 — SÓ ADMINISTRADOR =====
+ * Nos cards do Bloco 3, o perfil ADMIN clica no nome do projeto, edita e sai (Enter ou clique fora).
+ * Grava na RD_Parques (planilha dos projetos criados). O servidor também confere: só ADMIN, só Bloco 3, linha certa.
+ * Nos Blocos 1 e 2 o nome continua travado. Outros perfis não veem a edição. */
+(function () {
+  if (window.__ewRenomear) return; window.__ewRenomear = 1;
+  function ehAdmin() { try { var i = window.EWAuth && EWAuth.info ? EWAuth.info() : null; return !!(i && i.perfil === 'ADMIN'); } catch (e) { return false; } }
+  var st = document.createElement('style');
+  st.textContent = '#b3 h2.ew-nome-edit{cursor:text;border-bottom:1px dashed rgba(255,255,255,.35)}#b3 h2.ew-nome-edit:hover{border-bottom-color:#2e9e6b}#b3 h2.ew-nome-edit:focus{outline:2px solid #2e9e6b;outline-offset:2px;border-bottom-color:transparent}';
+  document.head.appendChild(st);
+  function aviso(msg, ok) {
+    var d = document.createElement('div'); d.textContent = msg;
+    d.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:100000;color:#fff;padding:10px 16px;border-radius:8px;font:600 13px sans-serif;max-width:640px;box-shadow:0 6px 18px rgba(0,0,0,.45);background:' + (ok ? '#1f6b47' : '#7a1f1f');
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 5000);
+  }
+  function marcar() {
+    if (!ehAdmin()) return;
+    var hs = document.querySelectorAll('#b3 .panel[data-parkid] h2[data-field="NomeParque"]');
+    Array.prototype.forEach.call(hs, function (h) {
+      var pn = h.closest('.panel'); if (!pn || pn.classList.contains('blank-panel')) return;
+      if (h.getAttribute('contenteditable') !== 'true') { h.setAttribute('contenteditable', 'true'); h.classList.add('ew-nome-edit'); h.title = 'Editar nome do projeto (só administrador). Enter para salvar, Esc para cancelar.'; }
+    });
+  }
+  var antes = new WeakMap();
+  document.addEventListener('focus', function (e) { var h = e.target; if (h && h.matches && h.matches('#b3 h2.ew-nome-edit')) antes.set(h, h.textContent.trim()); }, true);
+  document.addEventListener('keydown', function (e) {
+    var h = e.target; if (!h || !h.matches || !h.matches('#b3 h2.ew-nome-edit')) return;
+    if (e.key === 'Enter') { e.preventDefault(); h.blur(); }
+    else if (e.key === 'Escape') { e.preventDefault(); h.textContent = antes.get(h) || h.textContent; h.blur(); }
+  }, true);
+  /* captura: a gravação da própria página (sem conferência) não roda; grava aqui com ParkID */
+  document.addEventListener('blur', function (e) {
+    var h = e.target; if (!h || !h.matches || !h.matches('#b3 h2[data-field="NomeParque"]')) return;
+    e.stopPropagation();
+    if (!h.classList.contains('ew-nome-edit')) return;
+    var pn = h.closest('.panel'), velho = antes.get(h) || '', novo = h.textContent.replace(/\s+/g, ' ').trim().toUpperCase();
+    if (!pn) return;
+    if (!novo) { h.textContent = velho; aviso('Nome do projeto não pode ficar vazio.'); return; }
+    if (novo === velho.toUpperCase()) { h.textContent = velho; return; }
+    h.textContent = novo;
+    window.apiPost({ action: 'updateCell', sheet: 'RD_Parques', row: Number(pn.dataset.row), parkId: pn.dataset.parkid, field: 'NomeParque', value: novo, autoUnblank: false })
+      .then(function (r) {
+        if (r && r.ok !== false) { antes.set(h, novo); aviso('Nome do projeto salvo: ' + novo, true); return; }
+        h.textContent = velho;
+        var m = r && r.motivo; aviso(m === 'NEGADO' ? 'Só o administrador pode renomear projetos.' : m === 'SO_BLOCO_3' ? 'Só dá para renomear projetos do Bloco 3.' : m === 'LINHA_MUDOU' ? 'A tela está desatualizada. Recarregue (Ctrl+F5) e tente de novo.' : 'Não foi possível salvar o nome (' + (m || 'erro') + ').');
+      })
+      .catch(function () { h.textContent = velho; aviso('Sem conexão: o nome não foi salvo.'); });
+  }, true);
+  var ag = 0;
+  new MutationObserver(function () { if (ag) return; ag = requestAnimationFrame(function () { ag = 0; marcar(); }); }).observe(document.body, { childList: true, subtree: true });
+  var n = 0, t = setInterval(function () { marcar(); if (++n > 60) clearInterval(t); }, 1000);
+})();
