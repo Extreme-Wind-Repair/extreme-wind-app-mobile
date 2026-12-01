@@ -168,6 +168,8 @@ body.gated #gate{display:flex}
 #gate button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:#3477C3;color:#fff;font-size:15px;cursor:pointer}
 #gate button:disabled{opacity:.6}#gate .gm{margin-top:10px;font-size:13px;min-height:18px}
 </style>
+<style id="cssLeitor">#bannerLeitor{display:none;position:sticky;top:0;z-index:50;background:#7a5b00;color:#fff;font:600 12px/1 sans-serif;padding:7px 12px;text-align:center}
+body.leitor [onclick^="fb("],body.leitor [onclick^="encerrar("],body.leitor [onclick^="reconsiderar("],body.leitor [onclick^="novaVaga("],body.leitor [onclick^="ajusteVaga("],body.leitor [onclick^="lerCV("],body.leitor [onclick^="apagaPDFs("],body.leitor [onclick^="sigClear("],body.leitor [onclick^="addIdioma("]{display:none!important}</style>
 </head>
 <body>
 <div id="gate"><div class="gbox"><h2>Extreme Onboard</h2><p>Acesso restrito. Entre com a matrícula e a senha do portal EXTREME.</p>
@@ -790,10 +792,18 @@ function mapOnb(cols,rows){return rows.map((r,i)=>{const o={};cols.forEach((c,k)
 function gMsg(t,er){const e=document.getElementById('gMsg');e.textContent=t||'';e.style.color=er?'#ff6b6b':''}
 function mostrarGate(){document.body.classList.add('gated')}
 function carregarOnb(){gMsg('Carregando…');return EWAuth.post({action:'onboardLer'}).then(r=>{
- if(r&&r.ok){PEOPLE.length=0;mapOnb(r.colunas,r.linhas).forEach(x=>PEOPLE.push(x));rebuild();document.body.classList.remove('gated');gMsg('');go('inicio');return}
+ if(r&&r.ok){PEOPLE.length=0;mapOnb(r.colunas,r.linhas).forEach(x=>PEOPLE.push(x));rebuild();aplicarPerm(r.podeEditar===true);document.body.classList.remove('gated');gMsg('');go('inicio');return}
  if(r&&r.motivo==='NEGADO'){EWAuth.sair();mostrarGate();gMsg('Seu perfil não tem acesso ao Extreme Onboard.',true);return}
  if(r&&r.motivo==='SESSAO'){mostrarGate();gMsg('');return}
  mostrarGate();gMsg('Serviço indisponível no momento. Tente novamente.',true)})}
+function aplicarPerm(ed){
+ document.body.classList.toggle('leitor',!ed);
+ var N=['fb','confFb','confRetirar','encerrar','confEncerrar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar'];
+ if(!window.__orig)window.__orig={};
+ N.forEach(function(n){if(typeof window[n]!=='function')return;if(!window.__orig[n])window.__orig[n]=window[n];
+  window[n]=ed?window.__orig[n]:function(){alert('Você tem acesso somente leitura ao Extreme Onboard.')}});
+ var b=document.getElementById('bannerLeitor');if(!b){b=document.createElement('div');b.id='bannerLeitor';b.textContent='Acesso somente leitura: você consulta, mas não edita.';document.body.insertBefore(b,document.body.firstChild)}
+ b.style.display=ed?'none':'block'}
 function sairOnb(){EWAuth.sair().then(()=>{PEOPLE.length=0;rebuild();document.getElementById('gSen').value='';mostrarGate()})}
 document.getElementById('gGo').onclick=function(){const b=this,m=document.getElementById('gMat').value.trim(),s=document.getElementById('gSen').value;if(!m||!s){gMsg('Informe matrícula e senha.',true);return}
  b.disabled=true;gMsg('Verificando…');EWAuth.login(m,s,false).then(r=>{b.disabled=false;
