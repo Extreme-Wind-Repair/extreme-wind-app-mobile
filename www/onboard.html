@@ -702,11 +702,6 @@ banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim());
  L.sort((a,b)=>(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||((b.c.marc||[]).includes(v?v.id:'')?1:0)-((a.c.marc||[]).includes(v?v.id:'')?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
  const fal=v?Math.max(0,v.qtd-cnt(v.id,3)):0,emProc=v?CURR.filter(c=>c.v===v.id&&c.e>=0&&c.e<3&&!c.d).length:0,alvo=3*fal,pool=v?L.filter(x=>!bloq(x.c)&&x.c.e===-1&&x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)):[],need=Math.max(0,alvo-emProc),rec=pool.slice(0,need),empates=rec.length?pool.filter(x=>x.sc.s===rec[0].sc.s).length:0;
  return head('1 · Seleção','Banco de currículos','Pesquise qualquer pessoa do banco por nome, telefone, cidade, status, habilidade ou observação. Clique no nome para abrir a ficha.')
- +`<div class="card envcv" style="margin:0 0 14px"><div class="lab">Enviar currículos para o Chico</div>
- <div class="note" style="margin:6px 0 10px">Envie PDF ou foto/print do currículo (JPG, PNG, WebP) e diga de onde veio. O Chico lê, grava os dados no banco e <b>descarta o arquivo</b>. O currículo não fica guardado.</div>
- <div class="filters"><input type="file" id="ecvF" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
- <select id="ecvC" onchange="document.getElementById('ecvI').style.display=this.value==='INDICACAO'?'':'none'"><option value="">Origem do currículo…</option><option value="EMAIL">E-mail</option><option value="WHATSAPP">WhatsApp</option><option value="INDICACAO">Indicação</option><option value="INDEED">Indeed</option><option value="LINKEDIN">LinkedIn</option><option value="SEL_EXTERNA">Seleção externa</option><option value="OUTRO">Outro</option></select>
- <input id="ecvI" placeholder="Indicado por (nome)" style="display:none"><input id="ecvO" placeholder="Observação (opcional)"><button class="btn" type="button" id="ecvB" onclick="enviarCV()">Enviar</button></div><div id="ecvM" class="note" style="margin-top:8px;display:none"></div></div>`
  +`<div class="filters"><select onchange="bfil('vaga',this.value)"><option value="">Sem vaga (só busca livre)</option>${VAGAS.map(x=>`<option value="${x.id}" ${x.id===bv.vaga?'selected':''}>Ranquear para: ${x.cargo}</option>`).join('')}</select>
  <input placeholder="Nome, telefone, status ou observação" value="${escH(bv.hab)}" onchange="bfil('hab',this.value)">
  <select onchange="bfil('org',this.value)">${[''].concat([...new Set(CURR.map(c=>c.org))].sort()).map(o=>`<option value="${o}" ${o===bv.org?'selected':''}>${o||'Toda origem'}</option>`).join('')}</select>
@@ -751,17 +746,23 @@ cv:()=>{const x=cvS?CVX[cvS]:null,lc={a:['ok','Lido'],m:['at','Conferir'],b:['rs
  <table style="margin-top:8px"><tr><th>Mês</th><th style="width:46%">Cadastros</th><th>Total</th><th>Pelo Chico</th><th>Repetidos</th><th>Bloqueados</th></tr>${CM.map(m=>`<tr><td>${m.l}</td><td><div class="bar"><i style="width:${Math.round(100*m.t/mx)}%"></i></div></td><td><b>${m.t}</b></td><td>${m.c}</td><td>${m.r}</td><td>${m.b}</td></tr>`).join('')}</table>
  <div class="note" style="margin-top:8px">Demo: os meses anteriores usam a data de atualização dos 30 currículos fictícios. No portal real, a data de recebimento é gravada em todo cadastro, e esta tabela vira o indicador mensal.</div></div>`;
  return head('1 · Seleção','Cadastrar currículos','Suba os PDFs e marque para quais vagas eles podem servir. O Chico lê e cadastra sozinho.')
- +`<div class="note" style="margin-bottom:14px">Demonstração: a chegada e a leitura são simuladas com 3 PDFs de exemplo. Clique em um deles duas vezes para ver o "repetido". A leitura real por IA precisa de servidor e custa por currículo.</div>
- ${chicoMes}
+ +`${chicoMes}
  <div class="grid2" style="align-items:start"><div class="card"><div class="lab">1 · Para quais vagas este currículo pode servir?</div>
  <div style="font-size:12px;color:var(--cinza);margin:4px 0 8px">Marque quantas quiser: uma pessoa pode servir para várias funções. Toda vaga nova aparece aqui sozinha. Se não marcar nada, o Chico sugere pela leitura do currículo.</div>
  <div>${VAGAS.map(v=>`<span class="chip ${mk.sel.includes(v.id)?'ok':''}" style="cursor:pointer;padding:6px 12px;margin:0 6px 6px 0;border:1px solid ${mk.sel.includes(v.id)?'#2FCB8C':'#cfdde8'}" onclick="togMk('${v.id}')">${mk.sel.includes(v.id)?'✓ ':''}${v.cargo}</span>`).join('')}<span class="chip ${mk.out?'at':''}" style="cursor:pointer;padding:6px 12px;margin:0 6px 6px 0;border:1px solid ${mk.out?'#F2B84B':'#cfdde8'}" onclick="togMkOut()">${mk.out?'✓ ':''}Outros</span></div>
  ${mk.out?`<div style="margin-top:6px"><label>Descreva a função ou vaga</label><input value="${mk.txt.replace(/"/g,'&quot;')}" placeholder="Ex.: inspetor de qualidade em campo" oninput="mk.txt=this.value"></div>`:''}
- <div class="lab" style="margin:14px 0 6px">2 · Suba os PDFs</div>
- <div style="border:2px dashed #cfdde8;border-radius:12px;padding:16px;text-align:center;font-size:13px;color:var(--cinza)">Arraste os PDFs aqui (vários de uma vez). Os marcadores valem para todos os arquivos do envio.<br><input type="file" multiple accept=".pdf" disabled style="margin-top:8px"></div>
- <div style="font-size:12px;color:var(--cinza);margin:8px 0 4px">Demonstração: simule a chegada de um PDF de exemplo.</div>
- <div class="row" style="margin:6px 0;flex-wrap:wrap">${Object.keys(CVX).map(k=>`<button class="btn sm ${cvS===k?'':'sec'}" onclick="lerCV('${k}')">${CVX[k].lab}</button>`).join('')}</div>
- <div style="font-size:12px;color:var(--cinza)">Em produção: o arquivo cai no Dropbox (CURRICULOS RECEBIDOS/ENTRADA) junto com os marcadores, e o Chico cadastra sozinho. O DP não confirma nada.</div>
+ <div class="lab" style="margin:14px 0 6px">2 · Envie os currículos (PDF, foto ou print)</div>
+ <div class="envcv">
+ <label id="ecvZ" for="ecvF" ondragover="event.preventDefault();this.style.borderColor='#2FCB8C'" ondragleave="this.style.borderColor=''" ondrop="event.preventDefault();this.style.borderColor='';ecvDrop(event)" style="display:block;border:2px dashed #7fa8c4;border-radius:14px;padding:46px 20px;text-align:center;font-size:15px;cursor:pointer;min-height:150px">
+  <b style="font-size:17px">Arraste os arquivos aqui</b><br><span style="color:var(--cinza)">ou clique para escolher · PDF, JPG, PNG ou WebP · até 10 por vez</span>
+  <div id="ecvL" style="margin-top:12px;font-size:13px"></div></label>
+ <input type="file" id="ecvF" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" style="position:absolute;left:-9999px" onchange="ecvLista()">
+ <div class="form" style="grid-template-columns:1fr 1fr;margin-top:12px"><div><label>Origem do currículo</label><select id="ecvC" onchange="document.getElementById('ecvIW').style.display=this.value==='INDICACAO'?'':'none'"><option value="">Escolha…</option><option value="EMAIL">E-mail</option><option value="WHATSAPP">WhatsApp</option><option value="INDICACAO">Indicação</option><option value="INDEED">Indeed</option><option value="LINKEDIN">LinkedIn</option><option value="SEL_EXTERNA">Seleção externa</option><option value="OUTRO">Outro</option></select></div>
+ <div id="ecvIW" style="display:none"><label>Indicado por (nome)</label><input id="ecvI"></div>
+ <div style="grid-column:1/-1"><label>Observação (opcional)</label><input id="ecvO"></div></div>
+ <div class="row" style="margin-top:12px"><button class="btn" type="button" id="ecvB" onclick="enviarCV()">Enviar ao Chico</button></div>
+ <div id="ecvM" class="note" style="margin-top:8px;display:none"></div>
+ <div style="font-size:12px;color:var(--cinza);margin-top:8px">O Chico lê o currículo, grava os dados no banco e <b>descarta o arquivo</b>. O currículo não fica guardado. Os marcadores de vaga acima seguem junto.</div></div>
  ${x?`<input type="hidden" id="cvk" value="${cvS}"><div class="say"><img src="${A.combinado}" alt=""><div class="bubble">Recebi <b>${x.f}</b> e já tratei. ${cvR?cvR.m:''}</div></div>
  <div class="lab" style="margin:12px 0 6px">3 · O que o Chico leu (somente leitura)</div>
  <div class="form" style="grid-template-columns:1fr 1fr">${tx('n','Nome completo',x.n)}${tx('email','E-mail',x.email)}${tx('tel','Telefone (WhatsApp)',x.tel)}${tx('cid','Cidade onde mora',x.cid)}${tx('uf','Estado',x.uf)}${tx('cargo','Cargo da candidatura',x.cargo)}${tx('expc','Cargo em que tem experiência',x.expc)} ${sl('art','GWO · ART',sn,x.art)}${sl('bst','GWO · BST',sn,x.bst)}${sl('btt','GWO · BTT',sn,x.btt)}${sl('brt','GWO · BRT',sn,x.brt)}${sl('irata','Acesso por cordas · IRATA (nível)',['Nenhum','N1','N2','N3'],x.irata)}${tx('ult','Última empresa',x.ult)}
@@ -874,6 +875,8 @@ function aplicarPerm(ed){
 function lerArq(f){return new Promise((ok,no)=>{const dataUrl=b=>{const r=new FileReader();r.onload=()=>ok({nome:f.name,b64:String(r.result).split(',')[1]||''});r.onerror=no;r.readAsDataURL(b)};
  if(!/^image\//.test(f.type)){dataUrl(f);return}
  const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,2200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?dataUrl(b):dataUrl(f),'image/jpeg',0.85)};im.onerror=()=>{URL.revokeObjectURL(u);dataUrl(f)};im.src=u})}
+function ecvLista(){const f=[...document.getElementById('ecvF').files],e=document.getElementById('ecvL');if(e)e.innerHTML=f.length?f.map(x=>'📄 '+escH(x.name)).join('<br>'):''}
+function ecvDrop(ev){const d=new DataTransfer();[...ev.dataTransfer.files].forEach(f=>d.items.add(f));document.getElementById('ecvF').files=d.files;ecvLista()}
 function enviarCV(){const m=document.getElementById('ecvM'),B=document.getElementById('ecvB'),say=(t,er)=>{m.style.display='';m.style.color=er?'#ff6b6b':'';m.textContent=t};
  const fs=[...document.getElementById('ecvF').files],c=document.getElementById('ecvC').value,ind=document.getElementById('ecvI').value.trim();
  if(!fs.length)return say('Escolha pelo menos um arquivo.',1);if(fs.length>10)return say('Envie no máximo 10 arquivos por vez.',1);
@@ -882,8 +885,8 @@ function enviarCV(){const m=document.getElementById('ecvM'),B=document.getElemen
  if(fs.some(f=>f.size>5e6&&!/^image\//.test(f.type)))return say('Cada PDF pode ter até 5 MB.',1);
  B.disabled=true;say('Enviando…');
  Promise.all(fs.map(f=>lerArq(f))).then(arqs=>
-  EWAuth.post({action:'onboardEnviarCV',canal:c,indicado_por:ind,obs:document.getElementById('ecvO').value.trim(),arquivos:arqs})).then(r=>{B.disabled=false;
-  if(r&&r.ok){say(r.enviados+' currículo(s) enviado(s) ao Chico.'+(r.rejeitados.length?' Rejeitado(s) (não é PDF nem imagem válida): '+r.rejeitados.join(', '):''));document.getElementById('ecvF').value=''}
+  EWAuth.post({action:'onboardEnviarCV',canal:c,indicado_por:ind,obs:[document.getElementById('ecvO').value.trim(),(mk.sel.length||mk.out)?'Vagas: '+mk.sel.map(vagaNome).concat(mk.out&&mk.txt?['Outros: '+mk.txt]:[]).join('; '):''].filter(Boolean).join(' | '),arquivos:arqs})).then(r=>{B.disabled=false;
+  if(r&&r.ok){say(r.enviados+' currículo(s) enviado(s) ao Chico.'+(r.rejeitados.length?' Rejeitado(s) (não é PDF nem imagem válida): '+r.rejeitados.join(', '):''));document.getElementById('ecvF').value='';ecvLista()}
   else say(r&&r.motivo==='NEGADO'?'Você não tem permissão para enviar currículos.':r&&r.motivo==='SEM_PASTA'?'Envio ainda não configurado no servidor.':r&&r.motivo==='INDICADO_POR'?'Informe quem indicou.':'Não foi possível enviar. Tente novamente.',1)}).catch(()=>{B.disabled=false;say('Não foi possível ler o arquivo.',1)})}
 function sairOnb(){EWAuth.sair().then(()=>{PEOPLE.length=0;rebuild();document.getElementById('gSen').value='';mostrarGate()})}
 document.getElementById('gGo').onclick=function(){const b=this,m=document.getElementById('gMat').value.trim(),s=document.getElementById('gSen').value;if(!m||!s){gMsg('Informe matrícula e senha.',true);return}
