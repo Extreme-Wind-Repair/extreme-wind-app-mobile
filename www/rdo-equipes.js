@@ -977,3 +977,50 @@
   }
   if (!instalar()) { var t = 0, iv = setInterval(function () { if (instalar() || ++t > 120) clearInterval(iv); }, 500); }
 })();
+
+/* ===== 30/11/2026 (Robson): CORREÇÃO "o nome volta sozinho" =====
+ * Causa: a página grava a célula mas não atualiza a cópia local (DATA). Quando a tela era redesenhada,
+ * voltava o técnico antigo; e qualquer clique + saída da célula regravava o antigo na planilha
+ * (assim o Jeferson voltou no lugar do Lennon). Redesenhar com alguém digitando também podia apagar a célula (Arthur).
+ * 1) Toda gravação OK em RD_Equipe/RD_Parques atualiza DATA na hora.
+ * 2) A tela não é redesenhada enquanto alguém está editando uma célula daquele bloco: espera sair da célula. */
+(function () {
+  if (window.__ewFixRevert) return;
+  function instalar() {
+    if (typeof window.apiPost !== 'function' || typeof window.renderBlock !== 'function' || typeof DATA === 'undefined') return false;
+    window.__ewFixRevert = 1;
+    var origRender = window.renderBlock, pend = {};
+    window.renderBlock = function (b) {
+      var ae = document.activeElement, host = b && document.getElementById(b);
+      if (ae && ae.isContentEditable && (!host || host.contains(ae))) {
+        if (!pend[b]) { pend[b] = 1; ae.addEventListener('blur', function () { setTimeout(function () { pend[b] = 0; window.renderBlock(b); }, 350); }, { once: true }); }
+        return;
+      }
+      return origRender.apply(this, arguments);
+    };
+    try { renderBlock = window.renderBlock; } catch (e) { }
+    var origPost = window.apiPost;
+    window.apiPost = function (payload) {
+      var pr = origPost.apply(this, arguments);
+      if (!payload || payload.action !== 'updateCell' || (payload.sheet !== 'RD_Equipe' && payload.sheet !== 'RD_Parques')) return pr;
+      return Promise.resolve(pr).then(function (resp) {
+        try {
+          if (resp && resp.ok !== false) {
+            var lista = payload.sheet === 'RD_Equipe' ? DATA.equipe : DATA.parques;
+            var r = (lista || []).filter(function (x) { return Number(x._row) === Number(payload.row); })[0];
+            if (r) {
+              var v = payload.value == null ? '' : String(payload.value);
+              if (payload.sheet === 'RD_Equipe' && payload.field === 'Val1' && v.indexOf('=') < 0) v = v.split(/\s[—–-]\s|\s\(/)[0].replace(/^\s*\d+\s*[·-]\s*/, '').trim();
+              if (payload.sheet === 'RD_Parques') v = v.replace(/^'/, '');
+              r[payload.field] = v;
+            }
+          }
+        } catch (e) { }
+        return resp;
+      });
+    };
+    try { apiPost = window.apiPost; } catch (e) { }
+    return true;
+  }
+  if (!instalar()) { var t = 0, iv = setInterval(function () { if (instalar() || ++t > 120) clearInterval(iv); }, 500); }
+})();
