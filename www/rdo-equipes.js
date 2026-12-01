@@ -207,7 +207,7 @@
   }
   function cintosParaCards() {
     try {
-      if (!CINTOS || typeof DATA === 'undefined' || !DATA || !DATA.parques || typeof CINTOS_PADRAO === 'undefined') return;
+      if (!CINTOS || typeof DATA === 'undefined' || !DATA || !DATA.parques || !DATA.parques.length || typeof CINTOS_PADRAO === 'undefined') return false;
       var mudou = false;
       DATA.parques.forEach(function (p) {
         if (!p || !p.ParkID || p.Placeholder || CINTOS_PADRAO[p.ParkID]) return;
@@ -217,9 +217,11 @@
         if (linhas.length) { CINTOS_PADRAO[p.ParkID] = linhas.join('\n'); mudou = true; }
       });
       if (mudou && typeof renderBlock === 'function') ['b1', 'b2', 'b3'].forEach(function (b) { try { renderBlock(b); } catch (e) { } });
-    } catch (e0) { }
+      return true;
+    } catch (e0) { return false; }
   }
-  (function () { var n = 0, t = setInterval(function () { if (CINTOS) { clearInterval(t); cintosParaCards(); return; } if (typeof DATA !== 'undefined' && DATA && DATA.parques) carregarCintos(); if (++n > 120) clearInterval(t); }, 1000); })();
+  /* roda quando a lista e os dados estão prontos e depois a cada 30 s (pega projeto novo e dados recarregados; só preenche o que falta) */
+  (function () { var ok = false; setInterval(function () { if (!CINTOS) { if (typeof DATA !== 'undefined' && DATA && DATA.parques) carregarCintos(); return; } if (!ok) ok = cintosParaCards(); }, 1000); setInterval(function () { if (ok) cintosParaCards(); }, 30000); })();
   function mostrarCinto() {
     var box = document.getElementById('rdoeqMCinto'), inp = document.getElementById('npProjeto'), ta = document.getElementById('npCintos'); if (!box) return;
     var ach = inp ? achaCintos(inp.value) : [];
