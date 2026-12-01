@@ -886,17 +886,20 @@
     return m[1] + mat + ' - ' + curto + (uf ? ' - ' + uf : '') + (nota ? ' ' + nota : '');
   }
   /* certificação no formato da coluna (chips separados por vírgula): "N1, BST, ART" */
-  function certsTexto(mat) {   /* padrão da reunião: "N1 + BST + ART" (nível IRATA + certificações-chave válidas) */
-    var rz = mat && RES && RES[mat] ? String(RES[mat][0] || '').replace(/\*/g, '').replace(/\s+/g, ' ').replace(/\s*\+\s*$/, '').trim() : '';
-    if (rz) return rz;                                         // fonte oficial: RESUMO IGOR da VAGAS MESTRE (ex.: "N1 + ART")
-    var t = TECS && TECS[mat]; if (!t) return null;
-    var it = [];
-    var nv = String(t.nivel || '').toUpperCase().replace(/^NIVEL\s*/, 'N').trim(); if (/^N[123]$/.test(nv)) it.push(nv);   // N/A e afins não entram
-    ['BST', 'ART'].forEach(function (k) {
-      var ok = (t.certs || []).some(function (c) { c = String(c).trim(); return new RegExp('^' + k + '\\b', 'i').test(c) && !/vencid/i.test(c); });
-      if (ok) it.push(k);
-    });
-    if ((t.certs || []).some(function (c) { return /LOTO/i.test(c) && /\bGE\b/i.test(c) && !/vencid/i.test(c); })) it.push('LOTO GE');
+  /* 30/11/2026 (Robson): CERTIFICAÇÃO na reunião = NÍVEL IRATA da VAGAS MESTRE (RESUMO IGOR) + BST/ART VÁLIDOS da planilha
+     de Segurança (fonte única de certificações, a mesma do algoritmo). Curso vencido não aparece. Ex.: "N1 + BST + ART". */
+  function certsTexto(mat) {
+    var t = TECS && TECS[mat], rz = mat && RES && RES[mat] ? String(RES[mat][0] || '').toUpperCase() : '';
+    if (!t && !rz) return null;
+    var it = [], nv = (rz.match(/\bN\s*([123])\b/) || [])[1];
+    if (nv) it.push('N' + nv);
+    else if (/REPARADOR/.test(rz)) it.push('REPARADOR');
+    else if (t) { var n2 = String(t.nivel || '').toUpperCase().replace(/^NIVEL\s*/, 'N').trim(); if (/^N[123]$/.test(n2)) it.push(n2); }
+    if (t) {
+      ['BST', 'ART'].forEach(function (k) {
+        if ((t.certs || []).some(function (c) { c = String(c).trim(); return new RegExp('^' + k + '\\b', 'i').test(c) && !/vencid/i.test(c); })) it.push(k);
+      });
+    }
     return it.join(' + ');
   }
   var ok = false;
