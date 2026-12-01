@@ -186,7 +186,7 @@ body.leitor [onclick^="fb("],body.leitor [onclick^="encerrar("],body.leitor [onc
 <main>
   <div class="top">
     <button class="burger" id="bg">☰</button><button class="btn sm sec" id="hm" onclick="go('inicio')">← Setores</button><div class="tbrand"><img data-a="logo" alt="" style="height:20px">Extreme Onboard</div>
-    <div class="search">🔍<input id="q" placeholder="Buscar por nome ou matrícula"></div>
+    <div class="search">🔍<input id="q" placeholder="Buscar pessoa no banco (nome ou telefone)"></div>
     <button class="btn sm sec" id="rm" type="button" onclick="document.body.classList.toggle('show-fn')" title="Mostrar ou esconder o roadmap de funções">🛠 Roadmap</button><div class="seg" role="group" aria-label="Tema"><button type="button" id="tgN" onclick="setTheme('dark')">🌙 Noturno</button><button type="button" id="tgD" onclick="setTheme('light')">☀️ Diurno</button></div><button class="btn sm sec" id="sairBtn" type="button" onclick="sairOnb()">Sair</button><div class="who"><label for="perfil">Ver como</label>
       <select id="perfil">
         <option value="rh">RH / DP</option><option value="ehs">EHS e Segurança</option><option value="gestor">Gestor / Operação</option><option value="outros">Outros setores</option><option value="admin">Administrador</option>
@@ -326,7 +326,7 @@ const locked=t=>`<span class="lock">🔒 ${t}</span>`;
 const ET_SEL=['Em seleção de currículos','Aguardando entrevista RH','Aguardando entrevista técnica','Selecionado'];
 const IND={2026:{ab:[3,2,4,3,5,2,4,3,6,4,3,null],en:[14,9,18,12,22,10,16,13,26,19,15,null],se:[4,3,6,4,8,3,6,4,10,7,5,null]},2027:{ab:Array(12).fill(null),en:Array(12).fill(null),se:Array(12).fill(null)}};
 const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-let bv={vaga:'',hab:'',org:'',ver:'todos'},iy=2026;
+let bv={vaga:'',hab:'',org:'',ver:'ativos',fn:'',certs:[],nivel:'',parque:'',expMin:'',cid:''},iy=2026;
 const idade=d=>d==null?'sem data':d<30?d+' dias':Math.round(d/30)+' meses';
 const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const chips=(a,hit=[])=>a.map(h=>`<span class="chip ${hit.includes(h)?'ok':''}" style="margin:0 3px 3px 0">${h}</span>`).join('');
@@ -337,6 +337,23 @@ function score(c,v){if(!v)return null;
  const r=c.dias==null?(c.ind?8:0):c.dias<=90?15:c.dias<=180?8:(c.ind?8:0),i=c.ind?5:0;
  return{s:Math.min(100,a+b+r+i),hit,miss,c:{a,b,r,i},abaixo:c.exp<v.exp}}
 const cnt=(v,e)=>CURR.filter(c=>c.v===v&&c.e===e&&!c.d).length;
+const FUNC=[['Reparador / Técnico de reparo',/reparador|reparo|blade repair/],['Auxiliar',/auxiliar|aux\./],['Supervisor / Líder',/supervisor|lider|encarregado/],['Alpinista / Acesso por cordas',/alpinista|cordas|escalador/],['Técnico em compósitos',/composit/],['Qualidade',/qualidade/],['Pintor',/pintor|pintura/],['Soldador / Montador / Eletricista',/soldador|montador|eletricista|mecanico/],['Operador de produção',/operador/]];
+const CERTS=[['BST',/(^|[^A-Z])BST([^A-Z]|$)/],['ART',/(^|[^A-Z])ART([^A-Z]|$)/],['BTT',/(^|[^A-Z])BTT/],['BR',/(^|[^A-Z])BR([^A-Z]|$)/],['SLU',/(^|[^A-Z])SLU([^A-Z]|$)/],['LIFT',/(^|[^A-Z])LIFT/],['Acesso por cordas',/ACESSO CORDAS/]];
+const certTxt=c=>(c.hab||[]).filter(x=>!/VENCID/i.test(x)).join(' ').toUpperCase();
+const temFn=(c,i)=>FUNC[i][1].test(nrm((c.f||'')+' '+(c.ult||'')));
+const temCert=(c,i)=>CERTS[i][1].test(certTxt(c));
+const passaPerfil=c=>{
+ if(bv.fn!==''&&!temFn(c,+bv.fn))return false;
+ for(const i of bv.certs)if(!temCert(c,i))return false;
+ if(bv.nivel&&c.nivel!==bv.nivel)return false;
+ if(bv.parque==='sim'&&!/^sim/i.test(c.parque||''))return false;
+ if(bv.parque==='nao'&&/^sim/i.test(c.parque||''))return false;
+ if(bv.expMin!==''&&!(c.exp>=+bv.expMin))return false;
+ if(bv.cid&&!nrm(c.cid).includes(nrm(bv.cid.trim())))return false;
+ return true};
+const certTog=i=>{const k=bv.certs.indexOf(i);if(k<0)bv.certs.push(i);else bv.certs.splice(k,1);go('banco')};
+const bLimpa=()=>{bv.hab='';bv.org='';bv.fn='';bv.certs=[];bv.nivel='';bv.parque='';bv.expMin='';bv.cid='';bv.ver='ativos';go('banco')};
+const bNomeTopo=()=>{const q=document.getElementById('q').value;bv.hab=q;bv.ver='todos';if(canMod('banco'))go('banco')};
 const bfil=(k,x)=>{bv[k]=x;go('banco')};
 const setY=y=>{iy=y;go('indic')};
 const vagaNome=id=>(VAGAS.find(v=>v.id===id)||{cargo:'Banco geral'}).cargo;
@@ -658,15 +675,22 @@ novavaga:()=>`<div class="row" style="margin-bottom:10px"><button class="btn sm 
  <div class="row"><button class="btn" disabled>Abrir vaga</button><button class="btn sec" onclick="go('vagas')">Cancelar</button><span class="lock">o botão Abrir vaga será ligado na próxima etapa</span></div>
  </div><div style="position:sticky;top:76px"><div class="card" style="margin-bottom:14px"><div class="lab">Como a vaga vai aparecer</div><div id="resExig" style="font-size:13px;margin-top:6px"><div><b>Obrigatórias:</b> N1 + BST</div><div style="margin-top:6px"><b>Desejáveis:</b> —</div><div style="margin-top:6px"><b>Região / cidade:</b> sem preferência</div></div></div><div class="card" style="margin-bottom:14px"><div class="say" style="margin-top:0"><img src="${A.combinado}" alt=""><div class="bubble">Confira cargo, quantidade e exigências. Elas definem o ranking do banco de currículos.</div></div></div>${fnCard('vagas')}</div></div>`,
 banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim());
- let L=CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&(!bv.org||c.org===bv.org)&&(!h||c.blob.includes(h)));
+ let L=CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&(!bv.org||c.org===bv.org)&&(!h||c.blob.includes(h))&&passaPerfil(c));
  L=L.map(c=>({c,sc:score(c,v)}));
  L.sort((a,b)=>(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||((b.c.marc||[]).includes(v?v.id:'')?1:0)-((a.c.marc||[]).includes(v?v.id:'')?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
  const fal=v?Math.max(0,v.qtd-cnt(v.id,3)):0,emProc=v?CURR.filter(c=>c.v===v.id&&c.e>=0&&c.e<3&&!c.d).length:0,alvo=3*fal,pool=v?L.filter(x=>!bloq(x.c)&&x.c.e===-1&&x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)):[],need=Math.max(0,alvo-emProc),rec=pool.slice(0,need),empates=rec.length?pool.filter(x=>x.sc.s===rec[0].sc.s).length:0;
  return head('1 · Seleção','Banco de currículos','Pesquise qualquer pessoa do banco por nome, telefone, cidade, status, habilidade ou observação. Clique no nome para abrir a ficha.')
  +`<div class="filters"><select onchange="bfil('vaga',this.value)"><option value="">Sem vaga (só busca livre)</option>${VAGAS.map(x=>`<option value="${x.id}" ${x.id===bv.vaga?'selected':''}>Ranquear para: ${x.cargo}</option>`).join('')}</select>
- <input placeholder="Nome, telefone, cidade, status, observação ou habilidade" value="${bv.hab}" onchange="bfil('hab',this.value)">
+ <input placeholder="Nome, telefone, status ou observação" value="${escH(bv.hab)}" onchange="bfil('hab',this.value)">
  <select onchange="bfil('org',this.value)">${[''].concat([...new Set(CURR.map(c=>c.org))].sort()).map(o=>`<option value="${o}" ${o===bv.org?'selected':''}>${o||'Toda origem'}</option>`).join('')}</select>
  <select onchange="bfil('ver',this.value)"><option value="ativos">Só disponíveis</option><option value="todos" ${bv.ver==='todos'?'selected':''}>Incluir bloqueados</option></select></div>
+ <div class="card" style="margin:10px 0 14px"><div class="lab">Buscar por perfil</div>
+  <div class="filters" style="margin-top:6px"><select onchange="bfil('fn',this.value)"><option value="">Qualquer função</option>${FUNC.map((f,i)=>`<option value="${i}" ${String(i)===String(bv.fn)?'selected':''}>${f[0]} (${CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&temFn(c,i)).length})</option>`).join('')}</select>
+  <select onchange="bfil('nivel',this.value)"><option value="">Qualquer nível de cordas</option>${['N1','N2','N3'].map(n=>`<option ${n===bv.nivel?'selected':''}>${n}</option>`).join('')}</select>
+  <select onchange="bfil('parque',this.value)"><option value="">Experiência em parque: qualquer</option><option value="sim" ${bv.parque==='sim'?'selected':''}>Já atuou em parque</option><option value="nao" ${bv.parque==='nao'?'selected':''}>Nunca atuou em parque</option></select>
+  <select onchange="bfil('expMin',this.value)"><option value="">Qualquer experiência</option>${[1,2,3,5].map(n=>`<option value="${n}" ${String(n)===String(bv.expMin)?'selected':''}>${n}+ ano(s) em parque</option>`).join('')}</select>
+  <input placeholder="Cidade" value="${escH(bv.cid)}" onchange="bfil('cid',this.value)"></div>
+  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small style="color:var(--cinza)">Certificações (exige todas as marcadas):</small>${CERTS.map((c,i)=>`<button type="button" class="btn sm ${bv.certs.includes(i)?'':'sec'}" onclick="certTog(${i})">${bv.certs.includes(i)?'✔ ':''}${c[0]}</button>`).join('')}<button type="button" class="btn sm sec" style="margin-left:auto" onclick="bLimpa()">Limpar filtros</button></div></div>
  ${v?`<div class="say"><img src="${A.combinado}" alt=""><div class="bubble">${rec.length?`<b>Chico recomenda para ${v.cargo}</b><br>Meu objetivo é ter <b>3 candidatos por vaga</b> no processo. ${rec.length<need?`Só encontrei <b>${rec.length}</b> disponível(is) que atende(m) à vaga.`:`Indico agora <b>${rec.length}</b>.`} Exigência da vaga: ${v.req.join(' + ')} (${v.exp}+ ano(s)).`:fal?`Faltam <b>${fal}</b> posição(ões) em ${v.cargo}, mas não há candidato disponível. Sugiro subir novos currículos.`:`A vaga <b>${v.cargo}</b> está completa. Nada a recomendar.`}${empates>1?`<br><small>${empates} candidatos empataram na nota máxima. Desempatei por experiência e por currículo mais recente.</small>`:''}</div></div>
 <div class="kpis" style="margin-bottom:14px">${kp(fal,'Vagas abertas')}${kp(alvo,'Meta: 3 por vaga','w')}${kp(emProc,'Já em processo')}${kp(rec.length,'Indicados agora','a')}</div>
  ${rec.length<need?`<div class="note" style="margin:0 0 14px">Faltam <b>${need-rec.length}</b> para chegar à meta. Não há mais candidatos <b>disponíveis</b> que atendam esta vaga (nível, nota mínima e região). Sugiro subir novos currículos ou abrir o filtro de reconsiderados.</div>`:''}
@@ -769,7 +793,7 @@ const filtrar=()=>{const q=document.getElementById('q').value.trim().toLowerCase
 function menu(){const nav=document.getElementById('nav');let g='',h='';MODS.forEach(m=>{if(m.g!==g){g=m.g;h+=`<div class="grp">${g}</div>`}const ok=canMod(m.id);h+=`<a data-m="${m.id}" class="${m.id===atual||(m.id==='vagas'&&atual==='novavaga')||(m.id==='ehs'&&atual==='ehsp')||(m.id==='docs'&&atual==='docp')?'on':''} ${ok?'':'off'}"><span class="i">${m.ic}</span>${m.t}${m.badge&&ok?`<span class="b">${m.badge}</span>`:''}</a>`});nav.innerHTML=h;nav.querySelectorAll('a').forEach(a=>a.onclick=()=>go(a.dataset.m))}
 function go(id){if(!canMod(id==='novavaga'?'vagas':id==='ehsp'?'ehs':id==='docp'?'docs':id)&&id!=='busca')id='inicio';atual=id;document.querySelector('.app').classList.toggle('home',id==='inicio');menu();document.getElementById('view').innerHTML=V[id]();document.getElementById('side').classList.remove('open');scrollTo({top:0})}
 document.getElementById('perfil').onchange=e=>{perfil=e.target.value;go(canMod(atual)?atual:'inicio')};
-document.getElementById('q').oninput=()=>{if(document.getElementById('q').value.trim())go('busca');else go('inicio')};
+document.getElementById('q').onkeydown=e=>{if(e.key==='Enter')bNomeTopo()};document.getElementById('q').onchange=bNomeTopo;
 document.getElementById('bg').onclick=()=>document.getElementById('side').classList.toggle('open');
 /* barra lateral recolhe ao tirar o mouse de cima (e ao clicar fora) */
 document.getElementById('side').addEventListener('mouseleave',()=>document.getElementById('side').classList.remove('open'));
