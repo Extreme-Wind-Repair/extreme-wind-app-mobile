@@ -240,7 +240,7 @@
 
         <div class="card" data-view="portal-administrativo" style="border-left-color:var(--brand); margin-bottom:28px;">
           <div class="card-title">&#127970; Portal Administrativo</div>
-          <div class="go">Abrir o Portal Administrativo (solicitação de materiais) →</div>
+          <div class="go">Mensagens e avisos, solicitação de materiais e supervisão de campo (login único) →</div>
         </div>
 
         <div class="note-box" style="position:relative; padding:0; overflow:hidden; margin-bottom:28px; height:600px; isolation:isolate;">
@@ -314,7 +314,7 @@
 
       <iframe id="view-reuniao-diaria" src="dashboard-reuniao-diaria.html" title="Reunião Diária"></iframe>
       <iframe id="view-onboard" src="onboard.html" title="Extreme Onboard"></iframe>
-      <iframe id="view-portal-administrativo" src="https://extremewind-ferramentas-de-campo.github.io/administrativo/modulos/solicitacao-materiais.html" title="Portal Administrativo"></iframe>
+      <iframe id="view-portal-administrativo" src="https://extremewind-ferramentas-de-campo.github.io/administrativo/index.html" title="Portal Administrativo"></iframe>
       <iframe id="view-demandas" src="dashboard-nossas-demandas.html" title="Nossas Demandas"></iframe>
       <iframe id="view-busca-tecnico" src="dashboard-resumo-equipes.html#busca" title="Buscar Técnico"></iframe>
       <iframe id="view-equipes" src="dashboard-resumo-equipes.html" title="Controle de Equipes"></iframe>
@@ -483,6 +483,13 @@ window.addEventListener('message', function (e) {
   try { tok = sessionStorage.getItem('ew_tok') || localStorage.getItem('ew_tok'); } catch (err) {}
   if (tok) e.source.postMessage({ tipo: 'ew-sessao', tokenSite: tok }, e.origin);
 });
+/* login unico: Sair do Painel tambem encerra o Portal Administrativo (o botao #ewSair e inserido pelo login na publicacao;
+   captura no documento para pegar o clique antes do recarregamento da pagina) */
+document.addEventListener('click', function (e) {
+  if (!e.target || !e.target.closest || !e.target.closest('#ewSair')) return;
+  var fr = document.getElementById('view-portal-administrativo');
+  try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ tipo: 'ew-sair' }, 'https://extremewind-ferramentas-de-campo.github.io'); } catch (err) {}
+}, true);
 </script>
 <script>
 /* EW-TEMA-REUNIAO: a Reunião Diária segue a regra de pacote/aprovação; enquanto o arquivo dela não recebe o tema, o portal
