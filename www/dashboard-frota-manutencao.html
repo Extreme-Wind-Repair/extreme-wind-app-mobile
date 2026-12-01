@@ -275,7 +275,7 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
     </div>
   </div>
   <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
-    <div class="badge-week">Semana 48 (WK 48)</div>
+    <div class="badge-week">Semana 49 (WK 49)</div>
   <button class="theme-toggle-inline" id="themeToggleBtn" type="button" onclick="toggleTheme()">☀️ Modo Diurno</button>
     <button class="toggle-btn" id="navAcao" style="background:var(--nok)">Plano de Ação</button>
   </div>
@@ -284,31 +284,31 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
 <div class="kpis">
   <div class="kpi">
     <div class="label">Total de Veículos</div>
-    <div class="value">15</div>
+    <div class="value">16</div>
     <div class="locadoras">
-      <div class="loc-badge loc-localiza"><span class="n">9</span><span class="l">Localiza</span></div>
+      <div class="loc-badge loc-localiza"><span class="n">10</span><span class="l">Localiza</span></div>
       <div class="loc-badge loc-unidas"><span class="n">6</span><span class="l">Unidas</span></div>
     </div>
   </div>
   <div class="kpi">
     <div class="label">Conformidade Geral &amp; Ações Pendentes</div>
-    <div class="value" style="color:var(--ok)">100%</div>
-    <div class="foot">WK 48 · 9 ações pendentes no total</div>
+    <div class="value" style="color:var(--ok)">95%</div>
+    <div class="foot">WK 49 · 11 ações pendentes no total</div>
     <div class="locadoras" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
       <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">4</span><span class="l">Emergenciais</span></div>
-      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">4</span><span class="l">Programadas</span></div>
+      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">6</span><span class="l">Programadas</span></div>
       <div class="loc-badge" style="background:rgba(92,122,147,.24); color:var(--na)"><span class="n">1</span><span class="l">Administrativas</span></div>
     </div>
   </div>
   <div class="kpi">
     <div class="label">Média de KM</div>
-    <div class="value" id="kmValue" data-km="13419" style="color: var(--ok);">13.419</div>
+    <div class="value" id="kmValue" data-km="13753" style="color: var(--ok);">13.753</div>
     <div class="foot">Limite p/ renovação: ≥ 30.000 km</div>
   </div>
 </div>
 
 <div class="panel" id="panelDetalhamento">
-  <h2 style="margin-bottom:14px">Veículos — Detalhamento (Semana 48)</h2>
+  <h2 style="margin-bottom:14px">Veículos — Detalhamento (Semana 49)</h2>
 
   <div class="toolbar">
     <div class="search">
@@ -754,13 +754,13 @@ render();
 
 <div class="panel" id="panelPlanoAcao">
   <div class="panel-header">
-    <h2 style="margin-bottom:0">Plano de Ação — Semana 48</h2>
+    <h2 style="margin-bottom:0">Plano de Ação — Semana 49</h2>
     <button class="toggle-btn" id="toggleAcao" aria-expanded="false">Expandir <span class="chev">▾</span></button>
   </div>
   <div class="collapsible" id="acaoBody">
     <div class="locadoras" style="max-width:420px; margin:6px 0 16px">
       <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">4</span><span class="l">Emergencial</span></div>
-      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">4</span><span class="l">Programado</span></div>
+      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">6</span><span class="l">Programado</span></div>
       <div class="loc-badge" style="background:rgba(92,122,147,.24); color:var(--na)"><span class="n">1</span><span class="l">Administrativa</span></div>
     </div>
     <div class="tablewrap">
@@ -968,7 +968,7 @@ render();
       <span><span class="dot" style="background:var(--na)"></span> Indefinido</span>
     </div>
     <div class="note">
-      Fonte: aba BASE DASHBOARD, 42 blocos semanais identificados (WK07–WK48). "Média Geral" calculada como a média de Checklist, Revisão, Estepe Extra, Rastreador+Bloqueador e Medição Pneus por bloco semanal, direto dos dados brutos (nao depende de tabela dinamica/pivot). Semanas com rótulo original inconsistente na planilha, número inferido pela posição sequencial (confirme antes de usar externamente): WK07, WK08, WK09, WK10, WK11, WK12, WK13, WK14, WK15, WK16, WK17, WK18, WK19, WK20, WK21, WK22, WK23, WK24, WK25, WK26, WK27, WK28, WK29, WK30, WK31, WK32, WK35, WK36, WK37, WK38.
+      Fonte: aba BASE DASHBOARD, 43 blocos semanais identificados (WK07–WK49). "Média Geral" calculada como a média de Checklist, Revisão, Estepe Extra, Rastreador+Bloqueador e Medição Pneus por bloco semanal, direto dos dados brutos (nao depende de tabela dinamica/pivot). Semanas com rótulo original inconsistente na planilha, número inferido pela posição sequencial (confirme antes de usar externamente): WK07, WK08, WK09, WK10, WK11, WK12, WK13, WK14, WK15, WK16, WK17, WK18, WK19, WK20, WK21, WK22, WK23, WK24, WK25, WK26, WK27, WK28, WK29, WK30, WK31, WK32, WK35, WK36, WK37, WK38.
     </div>
   </div>
 </div>
@@ -1019,36 +1019,36 @@ render();
     <text x="600.0" y="49.0" fill="#D89A2B" font-size="11.5" font-weight="700" text-anchor="end" font-family="Segoe UI,Arial,sans-serif">Meta 95%</text>
 
     <!-- area fill under the smoothed trend curve -->
-    <path d="M70.0,45.2 C92.1,43.1 158.3,36.8 202.5,32.6 C246.7,28.4 290.8,20.5 335.0,20.0 C379.2,19.5 423.3,29.8 467.5,29.8 C511.7,29.8 577.9,21.6 600.0,20.0 L600.0,160 L70.0,160 Z" fill="url(#areaGrad)"></path>
+    <path d="M70.0,32.6 C92.1,30.5 158.3,20.5 202.5,20.0 C246.7,19.5 290.8,29.8 335.0,29.8 C379.2,29.8 423.3,18.5 467.5,20.0 C511.7,21.5 577.9,35.8 600.0,38.9 L600.0,160 L70.0,160 Z" fill="url(#areaGrad)"></path>
 
     <!-- smoothed trend line -->
-    <path d="M70.0,45.2 C92.1,43.1 158.3,36.8 202.5,32.6 C246.7,28.4 290.8,20.5 335.0,20.0 C379.2,19.5 423.3,29.8 467.5,29.8 C511.7,29.8 577.9,21.6 600.0,20.0" fill="none" stroke="#00679A" stroke-width="3" stroke-linecap="round"></path>
+    <path d="M70.0,32.6 C92.1,30.5 158.3,20.5 202.5,20.0 C246.7,19.5 290.8,29.8 335.0,29.8 C379.2,29.8 423.3,18.5 467.5,20.0 C511.7,21.5 577.9,35.8 600.0,38.9" fill="none" stroke="#00679A" stroke-width="3" stroke-linecap="round"></path>
 
     <!-- points -->
     <g font-family="Segoe UI,Arial,sans-serif">
-      <circle cx="70.0" cy="45.2" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
-      <text x="70.0" y="33.2" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">96%</text>
+      <circle cx="70.0" cy="32.6" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
+      <text x="70.0" y="20.6" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">98%</text>
 
-      <circle cx="202.5" cy="32.6" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
-      <text x="202.5" y="20.6" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">98%</text>
+      <circle cx="202.5" cy="20.0" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
+      <text x="202.5" y="8.0" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">100%</text>
 
-      <circle cx="335.0" cy="20.0" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
-      <text x="335.0" y="8.0" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">100%</text>
+      <circle cx="335.0" cy="29.8" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
+      <text x="335.0" y="17.8" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">99%</text>
 
-      <circle cx="467.5" cy="29.8" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
-      <text x="467.5" y="17.8" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">99%</text>
+      <circle cx="467.5" cy="20.0" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
+      <text x="467.5" y="8.0" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">100%</text>
 
-      <circle cx="600.0" cy="20.0" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
-      <text x="600.0" y="8.0" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">100%</text>
+      <circle cx="600.0" cy="38.9" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
+      <text x="600.0" y="26.9" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">97%</text>
     </g>
 
     <!-- x labels -->
     <g fill="#8FA9C0" font-size="12" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif">
-      <text x="70.0" y="182">WK 44</text>
-      <text x="202.5" y="182">WK 45</text>
-      <text x="335.0" y="182">WK 46</text>
-      <text x="467.5" y="182">WK 47</text>
-      <text x="600.0" y="182">WK 48</text>
+      <text x="70.0" y="182">WK 45</text>
+      <text x="202.5" y="182">WK 46</text>
+      <text x="335.0" y="182">WK 47</text>
+      <text x="467.5" y="182">WK 48</text>
+      <text x="600.0" y="182">WK 49</text>
     </g>
   </svg>
 </div>
@@ -1066,59 +1066,59 @@ render();
   <div style="overflow-x:auto;">
   <svg viewBox="0 0 1078 320" class="trend-chart saldo-km-chart" style="height:auto; max-height:340px;">
     <!-- linha zero -->
-    <line x1="50" y1="194.5" x2="1068" y2="194.5" stroke="#3A567A" stroke-width="1.2"></line>
-    <text x="44" y="198.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" font-family="Segoe UI,Arial,sans-serif">0</text>
+    <line x1="50" y1="191.1" x2="1068" y2="191.1" stroke="#3A567A" stroke-width="1.2"></line>
+    <text x="44" y="195.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" font-family="Segoe UI,Arial,sans-serif">0</text>
 
     <!-- linha de referencia +4.000 km (limite da faixa verde) -->
-    <line x1="50" y1="117.8" x2="1068" y2="117.8" stroke="#D89A2B" stroke-width="1.4" stroke-dasharray="6,5"></line>
-    <text x="1068" y="111.8" fill="#D89A2B" font-size="10.5" font-weight="700" text-anchor="end" font-family="Segoe UI,Arial,sans-serif">+4.000 km</text>
+    <line x1="50" y1="117.0" x2="1068" y2="117.0" stroke="#D89A2B" stroke-width="1.4" stroke-dasharray="6,5"></line>
+    <text x="1068" y="111.0" fill="#D89A2B" font-size="10.5" font-weight="700" text-anchor="end" font-family="Segoe UI,Arial,sans-serif">+4.000 km</text>
 
     <g font-family="Segoe UI,Arial,sans-serif">
-      <rect x="60.0" y="194.5" width="46" height="47.5" rx="4" fill="#E0483C"></rect>
-      <rect x="128.0" y="186.4" width="46" height="8.1" rx="4" fill="#12A874"></rect>
-      <rect x="196.0" y="145.3" width="46" height="49.2" rx="4" fill="#12A874"></rect>
-      <rect x="264.0" y="174.6" width="46" height="19.9" rx="4" fill="#12A874"></rect>
-      <rect x="332.0" y="26.0" width="46" height="168.5" rx="4" fill="#E0483C"></rect>
-      <rect x="400.0" y="184.3" width="46" height="10.2" rx="4" fill="#12A874"></rect>
-      <rect x="468.0" y="194.5" width="46" height="35.9" rx="4" fill="#E0483C"></rect>
-      <rect x="536.0" y="127.7" width="46" height="66.8" rx="4" fill="#12A874"></rect>
-      <rect x="604.0" y="122.7" width="46" height="71.8" rx="4" fill="#12A874"></rect>
-      <rect x="672.0" y="194.5" width="46" height="29.4" rx="4" fill="#E0483C"></rect>
-      <rect x="740.0" y="183.3" width="46" height="11.2" rx="4" fill="#12A874"></rect>
-      <rect x="808.0" y="165.0" width="46" height="29.5" rx="4" fill="#12A874"></rect>
-      <rect x="876.0" y="170.3" width="46" height="24.2" rx="4" fill="#12A874"></rect>
-      <rect x="944.0" y="161.3" width="46" height="33.3" rx="4" fill="#12A874"></rect>
-      <rect x="1012.0" y="179.2" width="46" height="15.3" rx="4" fill="#12A874"></rect>
-      <text x="83.0" y="208.5" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-2.475</text>
-      <text x="151.0" y="178.4" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">422</text>
-      <text x="219.0" y="137.3" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">2.565</text>
-      <text x="287.0" y="166.6" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">1.037</text>
-      <text x="355.0" y="18.0" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">8.785</text>
-      <text x="423.0" y="176.3" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">533</text>
-      <text x="491.0" y="208.5" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-1.872</text>
-      <text x="559.0" y="119.7" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">3.482</text>
-      <text x="627.0" y="114.7" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">3.745</text>
-      <text x="695.0" y="208.5" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-1.532</text>
-      <text x="763.0" y="175.3" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">586</text>
-      <text x="831.0" y="157.0" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">1.540</text>
-      <text x="899.0" y="162.3" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">1.262</text>
-      <text x="967.0" y="153.3" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">1.733</text>
-      <text x="1035.0" y="171.2" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">800</text>
-      <text x="83.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 83.0 228.5)">OITIS 2/PI</text>
-      <text x="151.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 151.0 228.5)">OITIS 1/PI</text>
-      <text x="219.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 219.0 228.5)">TUCANO 2/BA</text>
-      <text x="287.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 287.0 228.5)">BAIXA DO FEIJÃO/RN</text>
-      <text x="355.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 355.0 228.5)">SÃO VITOR/BA</text>
-      <text x="423.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 423.0 228.5)">LDV 2/PI</text>
-      <text x="491.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 491.0 228.5)">LDV 1/PI</text>
-      <text x="559.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 559.0 228.5)">TUCANO 1/BA</text>
-      <text x="627.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 627.0 228.5)">DOLORES 1/MEX</text>
-      <text x="695.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 695.0 228.5)">DOLORES 2/MEX</text>
-      <text x="763.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 763.0 228.5)">SÃO VITOR 2/BA</text>
-      <text x="831.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 831.0 228.5)">UDV 2</text>
-      <text x="899.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 899.0 228.5)">UDV 1</text>
-      <text x="967.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 967.0 228.5)">ADM 1</text>
-      <text x="1035.0" y="228.5" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 1035.0 228.5)">DOLORES 3/MEX</text>
+      <rect x="60.0" y="191.1" width="46" height="50.9" rx="4" fill="#E0483C"></rect>
+      <rect x="128.0" y="191.1" width="46" height="2.0" rx="4" fill="#E0483C"></rect>
+      <rect x="196.0" y="141.1" width="46" height="49.9" rx="4" fill="#12A874"></rect>
+      <rect x="264.0" y="169.4" width="46" height="21.7" rx="4" fill="#12A874"></rect>
+      <rect x="332.0" y="26.0" width="46" height="165.1" rx="4" fill="#E0483C"></rect>
+      <rect x="400.0" y="191.1" width="46" height="6.1" rx="4" fill="#E0483C"></rect>
+      <rect x="468.0" y="191.1" width="46" height="32.2" rx="4" fill="#E0483C"></rect>
+      <rect x="536.0" y="124.2" width="46" height="66.9" rx="4" fill="#12A874"></rect>
+      <rect x="604.0" y="147.7" width="46" height="43.4" rx="4" fill="#12A874"></rect>
+      <rect x="672.0" y="191.1" width="46" height="26.5" rx="4" fill="#E0483C"></rect>
+      <rect x="740.0" y="177.8" width="46" height="13.3" rx="4" fill="#12A874"></rect>
+      <rect x="808.0" y="176.5" width="46" height="14.6" rx="4" fill="#12A874"></rect>
+      <rect x="876.0" y="176.5" width="46" height="14.5" rx="4" fill="#12A874"></rect>
+      <rect x="944.0" y="156.5" width="46" height="34.6" rx="4" fill="#12A874"></rect>
+      <rect x="1012.0" y="174.4" width="46" height="16.7" rx="4" fill="#12A874"></rect>
+      <text x="83.0" y="205.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-2.751</text>
+      <text x="151.0" y="205.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-60</text>
+      <text x="219.0" y="133.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">2.698</text>
+      <text x="287.0" y="161.4" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">1.171</text>
+      <text x="355.0" y="18.0" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">8.918</text>
+      <text x="423.0" y="205.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-328</text>
+      <text x="491.0" y="205.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-1.738</text>
+      <text x="559.0" y="116.2" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">3.616</text>
+      <text x="627.0" y="139.7" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">2.345</text>
+      <text x="695.0" y="205.1" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-1.432</text>
+      <text x="763.0" y="169.8" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">719</text>
+      <text x="831.0" y="168.5" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">788</text>
+      <text x="899.0" y="168.5" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">786</text>
+      <text x="967.0" y="148.5" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">1.867</text>
+      <text x="1035.0" y="166.4" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">900</text>
+      <text x="83.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 83.0 225.1)">OITIS 2/PI</text>
+      <text x="151.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 151.0 225.1)">OITIS 1/PI</text>
+      <text x="219.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 219.0 225.1)">TUCANO 2/BA</text>
+      <text x="287.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 287.0 225.1)">BAIXA DO FEIJÃO/RN</text>
+      <text x="355.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 355.0 225.1)">SÃO VITOR/BA</text>
+      <text x="423.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 423.0 225.1)">LDV 2/PI</text>
+      <text x="491.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 491.0 225.1)">LDV 1/PI</text>
+      <text x="559.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 559.0 225.1)">TUCANO 1/BA</text>
+      <text x="627.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 627.0 225.1)">DOLORES 1/MEX</text>
+      <text x="695.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 695.0 225.1)">DOLORES 2/MEX</text>
+      <text x="763.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 763.0 225.1)">SÃO VITOR 2/BA</text>
+      <text x="831.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 831.0 225.1)">UDV 2</text>
+      <text x="899.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 899.0 225.1)">UDV 1</text>
+      <text x="967.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 967.0 225.1)">ADM 1</text>
+      <text x="1035.0" y="225.1" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 1035.0 225.1)">DOLORES 3/MEX</text>
     </g>
   </svg>
   </div>
@@ -1131,7 +1131,7 @@ render();
 
 <div class="panel">
   <div class="panel-header">
-    <h2>Conformidade por Categoria — Tendência Semanal <span class="wk-full">(WK 44–48)</span><span class="wk-mobile">(WK 47–48)</span></h2>
+    <h2>Conformidade por Categoria — Tendência Semanal <span class="wk-full">(WK 45–49)</span><span class="wk-mobile">(WK 48–49)</span></h2>
     <button class="toggle-btn" id="toggleConf" aria-expanded="false">Expandir <span class="chev">▾</span></button>
   </div>
   <div class="collapsible" id="confBody">
@@ -1139,14 +1139,14 @@ render();
   <table class="conftable" id="confCatTable">
     <thead>
       <tr>
-        <th>Categoria</th><th>WK 44</th><th>WK 45</th><th>WK 46</th><th>WK 47</th><th>WK 48</th>
+        <th>Categoria</th><th>WK 45</th><th>WK 46</th><th>WK 47</th><th>WK 48</th><th>WK 49</th>
       </tr>
     </thead>
     <tbody>
-      <tr><td>KM Ponto de Troca</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-warn cur">93%</td></tr>
-      <tr><td>Saldo Extra</td><td class="cell-nok">46%</td><td class="cell-nok">46%</td><td class="cell-nok">46%</td><td class="cell-nok">31%</td><td class="cell-nok cur">40%</td></tr>
-      <tr><td>Checklist</td><td class="cell-warn">91%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-warn">93%</td><td class="cell-ok cur">100%</td></tr>
-      <tr><td>Revisão</td><td class="cell-warn">91%</td><td class="cell-warn">91%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
+      <tr><td>KM Ponto de Troca</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-warn">93%</td><td class="cell-warn cur">93%</td></tr>
+      <tr><td>Saldo Extra</td><td class="cell-nok">46%</td><td class="cell-nok">46%</td><td class="cell-nok">31%</td><td class="cell-nok">40%</td><td class="cell-nok cur">40%</td></tr>
+      <tr><td>Checklist</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-warn">93%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
+      <tr><td>Revisão</td><td class="cell-warn">91%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-warn cur">87%</td></tr>
       <tr><td>Estepe Extra</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
       <tr><td>Medição Pneus</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
       <tr><td>Rastreador + Bloqueador</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
@@ -1155,7 +1155,7 @@ render();
       <tr><td>Doc Entregue Cliente</td><td class="nd">–</td><td class="nd">–</td><td class="nd">–</td><td class="nd">–</td><td class="nd cur">–</td></tr>
     </tbody>
     <tfoot>
-      <tr><td>Média Geral</td><td class="cell-ok">96%</td><td class="cell-ok">98%</td><td class="cell-ok">100%</td><td class="cell-ok">99%</td><td class="cell-ok cur">100%</td></tr>
+      <tr><td>Média Geral</td><td class="cell-ok">98%</td><td class="cell-ok">100%</td><td class="cell-ok">99%</td><td class="cell-ok">100%</td><td class="cell-ok cur">97%</td></tr>
     </tfoot>
   </table>
   </div>
@@ -1172,7 +1172,7 @@ render();
 
 <div class="panel">
   <div class="panel-header">
-    <h2 style="margin-bottom:0">Histórico Semanal Completo — WK 07 a WK 48</h2>
+    <h2 style="margin-bottom:0">Histórico Semanal Completo — WK 07 a WK 49</h2>
     <button class="toggle-btn" id="toggleHist" aria-expanded="false">Expandir <span class="chev">▾</span></button>
   </div>
   <div class="collapsible" id="histBody">
@@ -1200,7 +1200,7 @@ render();
       <span><span class="dot" style="background:var(--na)"></span> – sem dado</span>
     </div>
     <div class="note">
-      Fonte: aba BASE DASHBOARD, tabela "RESUMO" (cálculo oficial por fórmula da própria planilha) para Checklist, Revisão, Estepe Extra, Medição Pneus, Rastreador+Bloqueador e Média Geral, disponível nas semanas WK22–WK48. KM Ponto de Troca, Saldo Extra, Consumo, Doc Postado e Doc Entregue não têm tabela oficial na planilha e são sempre calculados por contagem bruta OK/N-OK de cada veículo no bloco semanal; esse mesmo cálculo bruto também cobre Checklist/Revisão/Estepe/Pneus/Rastreador nas semanas sem tabela RESUMO (WK07–WK21). Semanas com rótulo original inconsistente na planilha, número inferido pela posição sequencial (confirme antes de usar externamente): WK07, WK08, WK09, WK10, WK11, WK12, WK13, WK14, WK15, WK16, WK17, WK18, WK19, WK20, WK21, WK22, WK23, WK24, WK25, WK26, WK27, WK28, WK29, WK30, WK31, WK32, WK35, WK36, WK37, WK38.
+      Fonte: aba BASE DASHBOARD, tabela "RESUMO" (cálculo oficial por fórmula da própria planilha) para Checklist, Revisão, Estepe Extra, Medição Pneus, Rastreador+Bloqueador e Média Geral, disponível nas semanas WK22–WK49. KM Ponto de Troca, Saldo Extra, Consumo, Doc Postado e Doc Entregue não têm tabela oficial na planilha e são sempre calculados por contagem bruta OK/N-OK de cada veículo no bloco semanal; esse mesmo cálculo bruto também cobre Checklist/Revisão/Estepe/Pneus/Rastreador nas semanas sem tabela RESUMO (WK07–WK21). Semanas com rótulo original inconsistente na planilha, número inferido pela posição sequencial (confirme antes de usar externamente): WK07, WK08, WK09, WK10, WK11, WK12, WK13, WK14, WK15, WK16, WK17, WK18, WK19, WK20, WK21, WK22, WK23, WK24, WK25, WK26, WK27, WK28, WK29, WK30, WK31, WK32, WK35, WK36, WK37, WK38.
     </div>
   </div>
 </div>
@@ -1222,7 +1222,7 @@ render();
   <svg id="kmhSvg" viewBox="0 0 1000 340" class="trend-chart" style="width:100%; height:auto"></svg>
   <div id="kmhVazio" style="display:none; color:var(--muted); font-size:13px; padding:8px 0">Nenhuma placa selecionada.</div>
   <div class="note">Fonte: planilha "Controle de Frota", aba GRÁFICOS — tabela do gráfico "Saldo de km por placa" (estouro = −saldo). Use o filtro de projeto ou marque/desmarque as placas.</div>
-  <script type="application/json" id="kmhData">{"semanas":["WK30 · 26/07","WK31 · 02/08","WK32 · 09/08","WK33 · 16/08","WK34 · 23/08","WK35 · 30/08","WK36 · 06/09","WK37 · 13/09","WK38 · 20/09","WK39 · 27/09","WK40 · 04/10","WK41 · 11/10","WK42 · 18/10","WK43* · 22/10","WK44* · 28/10","WK45* · 03/11","WK46* · 10/11","WK47* · 17/11","WK48* · 23/11"],"series":[{"placa":"TXY8H30","parque":"Baixa do Feijão/RN","v":[5212,4800,4317,3786,3140,2462,2524,3044,2852,2964,2867,2744,2273,1873,1806,1499,609,-324,-104]},{"placa":"UVN9J75","parque":"LDV 1/PI","v":[null,null,null,null,null,null,null,null,515,402,440,327,1730,1330,2889,2886,2839,2984,2805]},{"placa":"UVN2B79","parque":"Oitis 2/PI","v":[4927,4368,4928,4351,3584,3000,2301,1632,938,183,-467,32,1357,1090,1892,2470,3328,3206,3408]},{"placa":"UHS5E92","parque":"Oitis 1/PI","v":[1964,2518,2940,3489,3615,3167,2807,2424,2182,2051,1942,1621,1250,987,1045,651,831,727,511]},{"placa":"NC7492D","parque":"Dolores 2/MEX","v":[null,null,null,null,null,null,null,null,null,null,null,160,251,97,262,-338,164,386,2232]},{"placa":"UVN9J44","parque":"LDV 2/PI","v":[null,null,null,null,null,null,null,null,363,340,280,4,470,70,210,422,332,632,400]}]}</script>
+  <script type="application/json" id="kmhData">{"semanas":["WK30 · 26/07","WK31 · 02/08","WK32 · 09/08","WK33 · 16/08","WK34 · 23/08","WK35 · 30/08","WK36 · 06/09","WK37 · 13/09","WK38 · 20/09","WK39 · 27/09","WK40 · 04/10","WK41 · 11/10","WK42 · 18/10","WK43* · 22/10","WK44* · 28/10","WK45* · 03/11","WK46* · 10/11","WK47* · 17/11","WK48* · 23/11","WK49* · 01/12"],"series":[{"placa":"TXY8H30","parque":"Baixa do Feijão/RN","v":[5212,4800,4317,3786,3140,2462,2524,3044,2852,2964,2867,2744,2273,1873,1806,1499,609,-324,-104,-1171]},{"placa":"UVN9J75","parque":"LDV 1/PI","v":[null,null,null,null,null,null,null,null,515,402,440,327,1730,1330,2889,2886,2839,2984,2805,1738]},{"placa":"UVN2B79","parque":"Oitis 2/PI","v":[4927,4368,4928,4351,3584,3000,2301,1632,938,183,-467,32,1357,1090,1892,2470,3328,3206,3408,2751]},{"placa":"UHS5E92","parque":"Oitis 1/PI","v":[1964,2518,2940,3489,3615,3167,2807,2424,2182,2051,1942,1621,1250,987,1045,651,831,727,511,60]},{"placa":"NC7492D","parque":"Dolores 2/MEX","v":[null,null,null,null,null,null,null,null,null,null,null,160,251,97,262,-338,164,386,2232,1432]},{"placa":"UVN9J44","parque":"LDV 2/PI","v":[null,null,null,null,null,null,null,null,363,340,280,4,470,70,210,422,332,632,400,328]}]}</script>
   <script type="text/javascript">
   (function(){
     var D; try{ D = JSON.parse(document.getElementById('kmhData').textContent); }catch(e){ return; }
@@ -1298,21 +1298,21 @@ render();
 
 <script>
 const rows = [
-["TYQ5C48","LOCALIZA","","TUCANO 2/BA","SIEMENS","19/02/2026","9,47","OK","OK","OK","OK","OK","OK","OK","9,96","N/A","N/A"],
-["UHS5E92","LOCALIZA","","OITIS 1/PI","GE","13/05/2026","6,70","OK","ATENÇÃO","OK","OK","OK","OK","OK","6,28","N/A","N/A"],
-["UVN2B79","LOCALIZA","","OITIS 2/PI","GE","21/02/2026","9,40","OK","N/OK","OK","OK","OK","OK","OK","10,16","N/A","N/A"],
-["TXY8H30","LOCALIZA","","BAIXA DO FEIJÃO/RN","SIEMENS","20/02/2026","9,43","N/OK","OK","OK","OK","OK","OK","OK","10,12","N/A","N/A"],
-["TYD9F24","LOCALIZA","","SÃO VITOR/BA","SIEMENS","13/02/2026","9,67","OK","OK","OK","OK","OK","OK","OK","9,39","N/A","N/A"],
-["UVN9J44","UNIDAS","","LDV 2/PI","GE","18/09/2026","2,43","OK","ATENÇÃO","OK","OK","OK","OK","OK","8,20","N/A","N/A"],
-["UVN9J75","UNIDAS","","LDV 1/PI","GE","18/09/2026","2,43","OK","N/OK","OK","OK","OK","OK","OK","8,73","N/A","N/A"],
-["TZL6G42","LOCALIZA","","TUCANO 1/BA","SIEMENS","21/09/2026","2,33","OK","OK","OK","OK","OK","OK","OK","10,50","N/A","N/A"],
-["NC7495D","LOCALIZA","","DOLORES 1/MEX","NORDEX","05/10/2026","1,87","OK","OK","OK","OK","OK","OK","N/A","None","N/A","N/A"],
-["NC7492D","LOCALIZA","","DOLORES 2/MEX","NORDEX","05/10/2026","1,87","OK","N/OK","OK","OK","OK","OK","N/A","11,22","N/A","N/A"],
-["UWD1H88","UNIDAS","","SÃO VITOR 2/BA","SIEMENS","07/11/2026","0,77","OK","N/OK","OK","OK","OK","OK","OK","11,71","N/A","N/A"],
-["UWD1H82","UNIDAS","","UDV 2","SIEMENS","13/11/2026","0,57","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
-["UWD1H76","UNIDAS","","UDV 1","SIEMENS","13/11/2026","0,57","OK","ATENÇÃO","OK","OK","OK","OK","OK","1,21","N/A","N/A"],
-["UWD1H74","UNIDAS","","ADM 1","EXTREME","17/11/2026","0,43","OK","OK","-","-","-","-","-","None","N/A","N/A"],
-["NC7493D","LOCALIZA","","DOLORES 3/MEX","NORDEX","22/11/2026","0,27","OK","ATENÇÃO","OK","OK","OK","OK","N/A","None","N/A","N/A"],
+["TYQ5C48","LOCALIZA","","TUCANO 2/BA","SIEMENS","19/02/2026","9,50","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
+["UHS5E92","LOCALIZA","","OITIS 1/PI","GE","13/05/2026","6,73","OK","N/OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
+["UVN2B79","LOCALIZA","","OITIS 2/PI","GE","21/02/2026","9,43","OK","N/OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
+["TXY8H30","LOCALIZA","","BAIXA DO FEIJÃO/RN","SIEMENS","20/02/2026","9,47","N/OK","OK","-","OK","-","-","-","None","N/A","N/A"],
+["TYD9F24","LOCALIZA","","SÃO VITOR/BA","SIEMENS","13/02/2026","9,70","OK","OK","-","N/OK","-","-","-","None","N/A","N/A"],
+["UVN9J44","UNIDAS","","LDV 2/PI","GE","18/09/2026","2,47","OK","N/OK","OK","N/OK","OK","OK","OK","None","N/A","N/A"],
+["UVN9J75","UNIDAS","","LDV 1/PI","GE","18/09/2026","2,47","OK","N/OK","-","OK","-","-","-","None","N/A","N/A"],
+["TZL6G42","LOCALIZA","","TUCANO 1/BA","SIEMENS","21/09/2026","2,37","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
+["NC7495D","LOCALIZA","","DOLORES 1/MEX","NORDEX","05/10/2026","1,90","OK","OK","OK","OK","OK","OK","N/A","None","N/A","N/A"],
+["NC7492D","LOCALIZA","","DOLORES 2/MEX","NORDEX","05/10/2026","1,90","OK","N/OK","-","OK","-","-","-","None","N/A","N/A"],
+["UWD1H88","UNIDAS","","SÃO VITOR 2/BA","SIEMENS","07/11/2026","0,80","OK","ATENÇÃO","-","OK","-","-","-","None","N/A","N/A"],
+["UWD1H82","UNIDAS","","UDV 2","SIEMENS","13/11/2026","0,60","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
+["UWD1H76","UNIDAS","","UDV 1","SIEMENS","13/11/2026","0,60","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
+["UWD1H74","UNIDAS","","ADM 1","EXTREME","17/11/2026","0,47","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
+["NC7493D","LOCALIZA","","DOLORES 3/MEX","NORDEX","22/11/2026","0,30","OK","ATENÇÃO","-","OK","-","-","-","None","N/A","N/A"],
 ];
 
 const STATUS_COLS = [7,8,9,10,11,12,13,15,16];
@@ -1488,6 +1488,7 @@ const histData = [
   { wk:"WK46", geral:100, cats:[100.0,45.5,100,100,100,100,100,null,null,null] },
   { wk:"WK47", geral:98.6, cats:[100.0,30.8,92.9,100,100,100,100,null,null,null] },
   { wk:"WK48", geral:100, cats:[93.3,40.0,100,100,100,100,100,null,null,null] },
+  { wk:"WK49", geral:97.3, cats:[93.3,40.0,100,86.7,100,100,100,null,null,null] },
 ];
 // Consumo, Doc Postado e Doc Entregue removidos desta tabela por pedido do
 // usuario (continuam existindo em "Conformidade por Categoria", que e uma
@@ -1590,7 +1591,9 @@ const acaoData = [
   { acao:"UVN2B79 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"OITIS 2/PI", quem:"Sandoval", status:"30/11/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"TXY8H30 - FURO NO BANCO/RETROVISOR/PARA-CHOQUE  ARRANHADO/CALOTA", tipo:"ADMINISTRATIVA", parque:"BAIXA DO FEIJÃO/RN", quem:"Sandoval", status:"30/11/2026", obs:"COBERTO PELO SEGURO E CALOTA DESCONTADA DO CONDUTOR( ALINHADO EM REUNIÃO)", categoria:"Administrativa" },
   { acao:"NC7492D - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"DOLORES 2/MEX", quem:"Sandoval", status:"30/11/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
-  { acao:"TXY8H30 - KM ACIMA DO PONTO DE TROCA (40.000 KM)", tipo:"ADMINISTRATIVA", parque:"BAIXA DO FEIJÃO/RN", quem:"Sandoval", status:"30/11/2026", obs:"ALINHAR A TROCA DO VEÍCULO COM A LOCADORA", categoria:"Programada" }
+  { acao:"TXY8H30 - KM ACIMA DO PONTO DE TROCA (40.000 KM)", tipo:"ADMINISTRATIVA", parque:"BAIXA DO FEIJÃO/RN", quem:"Sandoval", status:"30/11/2026", obs:"ALINHAR A TROCA DO VEÍCULO COM A LOCADORA", categoria:"Programada" },
+  { acao:"UHS5E92 - SALDO DE CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"OITIS 1/PI", quem:"Sandoval", status:"01/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
+  { acao:"UVN9J44 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"LDV 2/PI", quem:"Sandoval", status:"01/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" }
 ];
 
 function categoriaTag(categoria){
