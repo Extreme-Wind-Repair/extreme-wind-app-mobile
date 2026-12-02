@@ -1486,3 +1486,33 @@
   new MutationObserver(function () { if (ag) return; ag = setTimeout(function () { ag = 0; try { decorar(); } catch (e) { } }, 300); }).observe(document.body, { childList: true, subtree: true });
   setInterval(function () { try { decorar(); } catch (e) { } }, 5000);
 })();
+
+/* 02/12/2026 (Robson): BACKUP PODE ESTAR ATIVO EM OUTRO PROJETO. Quem e titular em algum projeto pode ser backup de qualquer
+ * outro: o backup nao fica mais oculto nem sai da lista de escolha; o chip mostra "ativo em <projeto>" so como informacao. */
+(function () {
+  if (window.__ewBackupAtivo) return; window.__ewBackupAtivo = 1;
+  var css = document.createElement('style');
+  css.textContent = '.ap-name[data-ew-onde]::after{content:"ativo em " attr(data-ew-onde);display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:#F28C28;white-space:nowrap}';
+  document.head.appendChild(css);
+  function decorar() {
+    var onde = window.__ewBackupOnde; if (typeof onde !== 'function') return;
+    Array.prototype.forEach.call(document.querySelectorAll('.panel[data-parkid] .ap-name'), function (chip) {
+      var t = chip.querySelector('.ap-text'), pid = chip.closest('.panel[data-parkid]').getAttribute('data-parkid');
+      var n = t ? t.textContent.trim() : '', o = null;
+      if (n && document.activeElement !== t) { try { o = onde(n, pid); } catch (e) { o = null; } }
+      if (o) { if (chip.getAttribute('data-ew-onde') !== o) chip.setAttribute('data-ew-onde', o); }
+      else if (chip.hasAttribute('data-ew-onde')) chip.removeAttribute('data-ew-onde');
+    });
+  }
+  function instalar() {
+    if (typeof window.backupAlocadoEm !== 'function' || typeof renderBlock !== 'function' || typeof DATA === 'undefined' || !DATA || !DATA.parques) return false;
+    if (!window.__ewBackupOnde) window.__ewBackupOnde = window.backupAlocadoEm;
+    window.backupAlocadoEm = function () { return null; };
+    try { ['b1', 'b2', 'b3'].forEach(function (b) { renderBlock(b); }); } catch (e) { }
+    return true;
+  }
+  if (!instalar()) { var t = 0, iv = setInterval(function () { if (instalar() || ++t > 120) clearInterval(iv); }, 500); }
+  var ag = 0;
+  new MutationObserver(function () { if (ag) return; ag = setTimeout(function () { ag = 0; try { decorar(); } catch (e) { } }, 300); }).observe(document.body, { childList: true, subtree: true });
+  setInterval(function () { try { decorar(); } catch (e) { } }, 5000);
+})();
