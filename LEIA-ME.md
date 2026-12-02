@@ -15,6 +15,13 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.3.0 — 02/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): regras de salvamento do histórico**
+- **Cópia automática da tela:** de segunda a sexta, às 12h, 13h e 14h. Cada cópia substitui a anterior, por garantia. Com várias telas abertas, só a primeira de cada horário guarda.
+- **Salvamento manual:** só 1 vez por reunião. Se ficou completo, o dia fica bloqueado: o botão vira "🔒 Reunião guardada" e nada mais substitui.
+- **Regra geral:** qualquer cópia completa (manual ou automática) substitui uma incompleta, e uma incompleta nunca substitui uma completa.
+- Apps Script do histórico na v3: colunas Bloqueada e Faixa na aba Reunioes. Para liberar um dia bloqueado, apague o "SIM" da coluna Bloqueada.
+
 ### v1.2.0 — 02/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): ajustes finos da busca do histórico**
 - Fonte maior em toda a janela "🕘 Reuniões Anteriores": filtros, calendário, resultados e tabelas.

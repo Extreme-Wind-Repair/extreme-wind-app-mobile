@@ -4324,6 +4324,8 @@
 </script>
 <!-- RD-HISTORICO:INICIO (02/12/2026): Histórico da Reunião Diária. Botão "💾 Guardar Reunião" (manual), cópia automática às 12h (seg-sex)
      e "🕘 Reuniões Anteriores" (calendário + busca; abre o dia guardado no mesmo visual, SOMENTE LEITURA).
+     v1.3.0 (02/12/2026, Robson): cópia automática às 12h, 13h e 14h (uma substitui a outra); manual só 1 vez por reunião e, se ficou completo, bloqueia o dia.
+     Qualquer cópia COMPLETA substitui uma INCOMPLETA; incompleta nunca substitui completa.
      v2 (02/12/2026, Robson): busca específica (o quê + projeto + equipe + período) com resultado em RESUMO, só do que foi pedido;
      a reunião inteira só abre pelo botão "Ver reunião do dia" ou pelo calendário. O "Baixar PDF" saiu da página.
      Grava num Apps Script PRÓPRIO (planilha "Histórico Reunião Diária"), nunca nas abas RD_* nem no Apps Script da Reunião Diária.
@@ -4463,12 +4465,11 @@
 (function(){
   /* URL do App da Web do Apps Script do HISTÓRICO (planilha "Histórico Reunião Diária"). Vazia = histórico desligado. */
   const HIST_API_URL = 'https://script.google.com/macros/s/AKfycbzm6RVck4-DkVMueSK9XvhAZdJyjmlPJmNXRFw4R-FpgYdCxAgDM6AYf4Ap9PL5V8zO/exec';
-  const HORA_AUTO = 12;                 /* cópia automática da tela: a partir das 12h, seg-sex */
   const BLOCOS = [
     { id:'b1', nome:'Parques Ativos' }, { id:'b2', nome:'Mobilização' }, { id:'b3', nome:'Aprovação de Documentações' },
     { id:'b4', nome:'Novas Demandas' }, { id:'b5', nome:'Temas Diversos' }
   ];
-  const ORIGEM_NOME = { 'manual':'guardada manualmente', 'auto-tela':'cópia automática (12h)', 'auto-servidor':'cópia automática do servidor (sem quadros)' };
+  const ORIGEM_NOME = { 'manual':'guardada manualmente', 'auto-tela':'cópia automática', 'auto-servidor':'cópia automática do servidor (sem quadros)' };
   const RD_HIST = window.RD_HIST = { ativo:false, data:null, dataObj:null, dias:null };
 
   /* ---------------- utilidades ---------------- */
@@ -4577,7 +4578,7 @@
     });
     return out;
   }
-  function montaRetrato(origem){
+  function montaRetrato(origem, faixa){
     const html = { kpis: serializa(document.getElementById('kpisBox')), contagem: {} };
     BLOCOS.forEach(function(b){
       html[b.id] = serializa(document.getElementById(b.id));
@@ -4586,71 +4587,123 @@
     });
     const copia = function(a){ return JSON.parse(JSON.stringify(a || [])); };
     return {
-      data: chaveData(new Date()), origem: origem, completa: true, por: origem === 'manual' ? quemSou() : ('Automático (tela) — ' + quemSou()),
+      data: chaveData(new Date()), origem: origem, faixa: faixa || 0, completa: true,
+      incompleto: quadrosCarregando(),   /* v1.3.0: manual com quadro carregando NÃO bloqueia o dia */
+      por: origem === 'manual' ? quemSou() : ('Automático (tela, ' + faixa + 'h) — ' + quemSou()),
       html: html,
       dados: { parques: copia(DATA.parques), equipe: copia(DATA.equipe), aprovados: copia(DATA.aprovados), notas: copia(DATA.notas), tecnicos: copia(DATA.tecnicos) },
       projetos: projetosDaTela(),
       quadros: quadrosDaTela()   /* v2: base da busca específica */
     };
   }
-  async function guardar(origem){
-    const r = await histPost({ acao:'guardar', retrato: montaRetrato(origem) });
-    if (!r || !r.ok) throw new Error((r && r.erro) || 'resposta inválida do servidor');
+  async function guardar(origem, faixa){
+    const r = await histPost({ acao:'guardar', retrato: montaRetrato(origem, faixa) });
+    if (!r || !r.ok){ const e = new Error((r && r.erro) || 'resposta inválida do servidor'); e.bloqueada = !!(r && r.bloqueada); e.dia = r && r.dia; throw e; }
     RD_HIST.dias = null; /* força recarregar o calendário */
     return r;
   }
+  /* nome da origem para mostrar (v1.3.0: faixa do automático e cadeado do manual) */
+  function origemNome(d){
+    if (!d) return '';
+    if (d.origem === 'auto-tela') return 'cópia automática' + (d.faixa ? ' das ' + d.faixa + 'h' : '') + (d.completa === false ? ' (incompleta)' : '');
+    if (d.origem === 'manual') return 'guardada manualmente' + (d.bloqueada ? ' 🔒' : ' (incompleta, sem bloqueio)');
+    return ORIGEM_NOME[d.origem] || d.origem || '';
+  }
 
-  /* botão manual */
-  let guardando = false;
+  /* ---- botão manual: 1 vez por reunião (v1.3.0) ----
+     Se o manual ficou completo, o servidor BLOQUEIA o dia: ninguém guarda de novo e as cópias automáticas não substituem.
+     Se saiu incompleto (quadros carregando), não bloqueia e dá para guardar de novo. */
+  let guardando = false, diaHoje = null;
+  function atualizaBotao(dia){
+    diaHoje = dia || null;
+    const trava = !!(dia && dia.bloqueada && dia.data === chaveData(new Date()));
+    textoBotaoGuardar(trava ? '🔒 Reunião guardada' : '💾 Guardar Reunião',
+      trava ? 'Guardada manualmente por ' + dia.por + ' (' + dia.guardadoEm + '). O salvamento manual só pode ser feito 1 vez.' : 'Guardar a reunião de hoje (só 1 vez por reunião)');
+  }
+  async function conferirStatus(){
+    if (!HIST_API_URL) return null;
+    try{ const st = await histGet({ acao:'status', data: chaveData(new Date()) }); if (st && st.ok){ atualizaBotao(st.dia); return st; } }catch(e){}
+    return null;
+  }
+  function avisoBloqueado(dia){
+    toast('🔒 A reunião de ' + dataBR(dia.data) + ' já foi guardada manualmente por ' + dia.por + ' (' + dia.guardadoEm + '). O salvamento manual só pode ser feito 1 vez.', true, 8000);
+  }
   async function guardarManual(){
     if (!configurado() || guardando) return;
     if (RD_HIST.ativo){ toast('Você está vendo uma reunião antiga. Clique em "Voltar para hoje" para guardar a de hoje.', true); return; }
     if (!telaPronta()){ toast('A Reunião Diária ainda está carregando. Tente de novo em instantes.', true); return; }
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* salva a célula em edição */
-    guardando = true; textoBotaoGuardar('⏳ Guardando…');
+    guardando = true; textoBotaoGuardar('⏳ Conferindo…');
+    let dia = diaHoje;
     try{
       const hoje = chaveData(new Date());
-      let st = null;
-      try{ st = await histGet({ acao:'status', data: hoje }); }catch(e){}
-      if (st && st.dia && !confirm('Já existe um retrato da reunião de ' + dataBR(hoje) + ' (' + (ORIGEM_NOME[st.dia.origem] || st.dia.origem) + ', ' + st.dia.guardadoEm + ').\n\nSubstituir pelo que está na tela agora?')) return;
-      if (quadrosCarregando() && !confirm('Alguns quadros (RDO, EHS, Frota, Envios…) ainda estão carregando e vão ficar assim no retrato.\n\nGuardar mesmo assim?')) return;
+      const st = await conferirStatus();
+      if (st) dia = st.dia;
+      if (dia && dia.bloqueada){ avisoBloqueado(dia); return; }
+      const carregando = quadrosCarregando();
+      if (carregando && dia && dia.completa){   /* incompleta nunca substitui completa */
+        toast('Já existe uma cópia COMPLETA da reunião de hoje (' + origemNome(dia) + ', ' + dia.guardadoEm + '). Espere os quadros terminarem de carregar e guarde de novo.', true, 9000);
+        return;
+      }
+      let msg = 'Guardar a reunião de ' + dataBR(hoje) + '?\n\n' +
+        'ATENÇÃO: o salvamento manual só pode ser feito 1 VEZ por reunião. Depois dele a reunião fica bloqueada ' +
+        '(nem um novo salvamento manual nem as cópias automáticas das 12h, 13h e 14h substituem).';
+      if (dia) msg += '\n\nJá existe uma ' + origemNome(dia) + ' (' + dia.guardadoEm + '), que será substituída.';
+      if (carregando) msg = 'Alguns quadros (RDO, EHS, Frota, Envios…) ainda estão CARREGANDO.\n\n' +
+        'Se guardar agora, o retrato fica incompleto e NÃO será bloqueado (você poderá guardar de novo quando terminar de carregar).\n\nGuardar mesmo assim?';
+      if (!confirm(msg)) return;
+      textoBotaoGuardar('⏳ Guardando…');
       const r = await guardar('manual');
-      toast('✅ Reunião de ' + dataBR(hoje) + ' guardada (' + ((r.dia && r.dia.projetos) || 0) + ' itens)' + (r.substituido ? ' — retrato anterior substituído.' : '.'));
-      autoFeitoEm = hoje;
+      dia = r.dia || dia;
+      toast(r.bloqueada
+        ? '✅🔒 Reunião de ' + dataBR(hoje) + ' guardada (' + ((r.dia && r.dia.projetos) || 0) + ' itens) e bloqueada.'
+        : '⚠️ Reunião de ' + dataBR(hoje) + ' guardada, mas INCOMPLETA (quadros carregando): não foi bloqueada. Guarde de novo quando a tela terminar de carregar.', !r.bloqueada, 9000);
     }catch(err){
       console.error('[Histórico] falha ao guardar', err);
-      toast('Não foi possível guardar: ' + (err && err.message ? err.message : err), true, 8000);
+      if (err && err.bloqueada && err.dia){ dia = err.dia; avisoBloqueado(err.dia); }
+      else toast('Não foi possível guardar: ' + (err && err.message ? err.message : err), true, 8000);
     }finally{
-      guardando = false; textoBotaoGuardar('💾 Guardar Reunião');
+      guardando = false; atualizaBotao(dia);
     }
   }
-  function textoBotaoGuardar(t){
-    const b = document.getElementById('rdhGuardarBtn'); if (b){ b.textContent = t; b.disabled = /⏳/.test(t); }
-    if (window.__rdTopGuardar) window.__rdTopGuardar.textContent = t;
+  function textoBotaoGuardar(t, dica){
+    const b = document.getElementById('rdhGuardarBtn'); if (b){ b.textContent = t; b.disabled = /⏳/.test(t); if (dica) b.title = dica; }
+    if (window.__rdTopGuardar){ window.__rdTopGuardar.textContent = t; if (dica) window.__rdTopGuardar.title = dica; }
   }
 
-  /* cópia automática da tela: seg-sex a partir das 12h, só se ninguém guardou o dia */
-  let autoFeitoEm = null, autoRodando = false;
+  /* ---- cópias automáticas da tela (v1.3.0): seg-sex às 12h, 13h e 14h; cada uma substitui a anterior; nunca substitui o manual ----
+     Várias telas abertas ao mesmo tempo: a primeira de cada faixa guarda; as outras veem que a faixa já foi guardada e não fazem nada. */
+  const FAIXAS_AUTO = [12, 13, 14];
+  const autoFeito = {};
+  let autoRodando = false;
   async function tentarAuto(){
     if (!HIST_API_URL || autoRodando || guardando) return;
-    const agora = new Date(), hoje = chaveData(agora);
-    if (autoFeitoEm === hoje || agora.getHours() < HORA_AUTO || agora.getDay() === 0 || agora.getDay() === 6) return;
+    const agora = new Date(), hoje = chaveData(agora), h = agora.getHours();
+    if (agora.getDay() === 0 || agora.getDay() === 6) return;
+    const faixa = FAIXAS_AUTO.filter(function(f){ return h >= f; }).pop();
+    if (!faixa || autoFeito[hoje + '|' + faixa]) return;
     if (!telaPronta()) return;
     autoRodando = true;
     try{
       const st = await histGet({ acao:'status', data: hoje });
       if (!st || !st.ok) return;
-      if (st.dia){ autoFeitoEm = hoje; return; }
+      atualizaBotao(st.dia);
+      const d = st.dia;
+      /* completa substitui incompleta; entre completas: manual não é substituído e automático só por faixa posterior */
+      if (d && d.bloqueada){ autoFeito[hoje + '|' + faixa] = true; return; }
+      if (d && d.completa && (d.origem === 'manual' || (d.origem === 'auto-tela' && (d.faixa || 12) >= faixa))){ autoFeito[hoje + '|' + faixa] = true; return; }
       for (let i = 0; i < 60 && quadrosCarregando(); i++) await new Promise(function(r){ setTimeout(r, 2000); }); /* até 2 min p/ os quadros */
-      const r = await guardar('auto-tela');
-      autoFeitoEm = hoje;
-      if (!r.ignorado) toast('💾 Reunião de ' + dataBR(hoje) + ' guardada automaticamente (12h).');
+      const incompleta = quadrosCarregando();
+      const r = await guardar('auto-tela', faixa);
+      if (!incompleta) autoFeito[hoje + '|' + faixa] = true;   /* incompleta: tenta de novo em ~5 min, até sair completa */
+      if (!r.ignorado) toast('💾 Reunião de ' + dataBR(hoje) + ' guardada automaticamente (' + faixa + 'h).');
     }catch(err){
-      console.warn('[Histórico] cópia automática falhou, tenta de novo em 10 min', err);
+      console.warn('[Histórico] cópia automática falhou, tenta de novo em 5 min', err);
     }finally{ autoRodando = false; }
   }
   setTimeout(tentarAuto, 30000 + Math.random() * 90000);   /* abriu depois das 12h: tenta logo (com folga p/ carregar) */
-  setInterval(tentarAuto, 10 * 60 * 1000 + Math.floor(Math.random() * 60000)); /* tela aberta: confere a cada ~10 min */
+  setInterval(tentarAuto, 5 * 60 * 1000 + Math.floor(Math.random() * 60000)); /* tela aberta: confere a cada ~5 min (pega 12h, 13h e 14h) */
+  setTimeout(conferirStatus, 6000);                          /* botão já abre como "🔒 Reunião guardada" se o dia estiver bloqueado */
 
   /* ---------------- modo histórico (somente leitura) ---------------- */
   /* transforma o HTML guardado em conteúdo inerte: sem eventos, sem edição, sem ids repetidos */
@@ -4706,7 +4759,7 @@
     w.innerHTML =
       '<div class="rdh-faixa">' +
         '<div><div class="rdh-tit">📅 Reunião de ' + esc(dataBR(data)) + ' (' + esc(diaSemana(data)) + ') — somente leitura</div>' +
-        '<div class="rdh-sub">' + esc(ORIGEM_NOME[ret.origem] || ret.origem) + ' · ' + esc(ret.por || '') + (ret.guardadoEm ? ' · ' + esc(ret.guardadoEm.replace('T', ' ').slice(0, 16)) : '') + '</div></div>' +
+        '<div class="rdh-sub">' + esc(origemNome(ret)) + ' · ' + esc(ret.por || '') + (ret.guardadoEm ? ' · ' + esc(ret.guardadoEm.replace('T', ' ').slice(0, 16)) : '') + '</div></div>' +
         '<div class="rdh-acoes">' +
           '<button type="button" class="rdh-acao" data-ir="' + esc(ant || '') + '"' + (ant ? '' : ' disabled') + '>◀ Anterior</button>' +
           '<button type="button" class="rdh-acao" data-ir="' + esc(prox || '') + '"' + (prox ? '' : ' disabled') + '>Próxima ▶</button>' +
@@ -4777,7 +4830,7 @@
         '<div class="rdh-topo"><h3>🕘 Reuniões Anteriores</h3><button type="button" class="rdh-fechar" aria-label="Fechar" data-rdh-fechar>✕</button></div>' +
         '<div class="rdh-grade">' +
           '<div><div class="rdh-cal" data-rdh-cal></div>' +
-            '<div class="rdh-legenda"><span><i style="background:var(--ok)"></i>completa</span><span><i style="background:var(--warn)"></i>só dados da planilha</span></div>' +
+            '<div class="rdh-legenda"><span><i style="background:var(--ok)"></i>completa</span><span><i style="background:var(--warn)"></i>incompleta / só dados da planilha</span></div>' +
             '<div class="rdh-ultimas" data-rdh-ultimas></div></div>' +
           '<div>' +
             htmlFiltros() +
@@ -4806,7 +4859,7 @@
     const ult = (RD_HIST.dias || []).slice(0, 8);
     m.querySelector('[data-rdh-ultimas]').innerHTML = ult.length
       ? '<div style="cursor:default;font-weight:800;color:var(--muted)">Últimas guardadas</div>' + ult.map(function(d){
-          return '<div data-dia="' + esc(d.data) + '">' + (d.completa ? '🟢' : '🟡') + ' ' + esc(dataBR(d.data)) + ' · ' + esc(diaSemana(d.data)) + ' <span style="color:var(--muted)">(' + d.projetos + ')</span></div>';
+          return '<div data-dia="' + esc(d.data) + '">' + (d.completa ? '🟢' : '🟡') + (d.bloqueada ? '🔒' : '') + ' ' + esc(dataBR(d.data)) + ' · ' + esc(diaSemana(d.data)) + ' <span style="color:var(--muted)">(' + d.projetos + ')</span></div>';
         }).join('')
       : '<div class="rdh-vazio" style="cursor:default">Nenhuma reunião guardada ainda.</div>';
     m.querySelectorAll('[data-rdh-ultimas] [data-dia]').forEach(function(el){ el.addEventListener('click', function(){ abrirDia(el.getAttribute('data-dia')); }); });
@@ -4826,7 +4879,7 @@
     for (let d = 1; d <= nDias; d++){
       const k = chaveData(new Date(ano, mes, d)), reg = porData[k];
       h += '<div class="rdh-dia' + (reg ? ' tem' + (reg.completa ? '' : ' parcial') : '') + (k === hoje ? ' hoje' : '') + '"' +
-        (reg ? ' data-dia="' + k + '" title="' + esc((reg.completa ? 'Completa' : 'Só dados da planilha') + ' · ' + reg.projetos + ' itens · ' + reg.por) + '"' : '') + '>' + d + '</div>';
+        (reg ? ' data-dia="' + k + '" title="' + esc((reg.completa ? 'Completa' : 'Só dados da planilha') + ' · ' + origemNome(reg) + ' · ' + reg.projetos + ' itens · ' + reg.por) + '"' : '') + '>' + d + '</div>';
     }
     h += '</div>';
     const cal = m.querySelector('[data-rdh-cal]');
