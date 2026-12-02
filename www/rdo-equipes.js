@@ -125,7 +125,7 @@
     restringe(selA, function (v) { var a = ATIVIDADES.filter(function (x) { return x[0] === v; })[0]; return abr !== 'exterior' || a[2] === 'c'; });
     var f = ler(pref, root), ehSolo = f.atv && !f.cordas;
     sf.closest('.rdoeq-field').hidden = !ehSolo; if (!ehSolo) sf.value = '';
-    var sk = root.querySelector('#' + pref + 'Card'); if (sk) { var ehGE = root.querySelector('#' + pref + 'Cli').value === 'ge'; sk.closest('.rdoeq-field').hidden = !ehGE; if (!ehGE) sk.value = ''; }
+    var sk = root.querySelector('#' + pref + 'Card'); if (sk) { var ehGE = false;   /* 02/12/2026: caixa Card retirada de todos os projetos */ sk.closest('.rdoeq-field').hidden = !ehGE; if (!ehGE) sk.value = ''; }
     var su = root.querySelector('#' + pref + 'Uf'); if (su) { su.closest('.rdoeq-field').hidden = abr === 'exterior'; if (abr === 'exterior') su.value = ''; }   // UF só vale para projeto no Brasil
   }
   var DURACOES = [['1 semana', '1 semana'], ['15 dias', '15 dias'], ['1 mês', '1 mês'], ['2 meses', '2 meses'], ['3 meses', '3 meses'], ['4 meses', '4 meses'], ['5 meses', '5 meses'], ['6 meses', '6 meses']];
@@ -301,7 +301,7 @@
           if (f0.abr === 'brasil' && f0.uf) campos.Estado = f0.uf;
           if (f0.dur) campos.Duracao = f0.dur;
           if (f0.cid) campos.Cidade = f0.cid;
-          if (f0.cli === 'ge') {   /* 30/11/2026 (Robson): projeto GE nasce com o número do card */
+          if (false) {   /* 02/12/2026 (Robson): Card nao e mais usado */
             var nc = f0.card;
             if (!nc) { try { nc = String(window.prompt('Projeto GE: informe o número do Card (pode deixar em branco e preencher depois no card).') || '').trim(); } catch (eP) { nc = ''; } }
             if (nc) campos.Card = nc;
@@ -871,35 +871,39 @@
     CHIP_LABELS.Cidade = 'Cidade';
     var orig = buildChipsHtml;
     window.buildChipsHtml = function (p) {
-      /* 30/11/2026 (Robson): PADRÃO GE - todo card GE mostra a caixa Card, mesmo vazia (editável) */
-      var geSemCard = !!(p && !p.Placeholder && /^\s*GE\b/i.test(String(p.Fabricante || '')) && !String(p.Card == null ? '' : p.Card).trim());
-      var h = orig.apply(this, geSemCard ? [Object.assign({}, p, { Card: '\u200b' })] : arguments);
-      if (geSemCard) h = h.split('\u200b').join('');
+      var h = orig.apply(this, arguments);
       if (!p || p.Placeholder || h.indexOf('data-field="Estado"') < 0) return h;
       var tpl = document.createElement('template'); tpl.innerHTML = h;
       var chips = Array.prototype.slice.call(tpl.content.children);
       var esc = typeof escapeHtml === 'function' ? escapeHtml : function (s) { return String(s); };
-      var cid = document.createElement('template');
-      cid.innerHTML = '<span class="chip"><span class="chip-label">Cidade</span><span class="chip-value" contenteditable="true" data-field="Cidade">' + esc(p.Cidade == null ? '' : p.Cidade) + '</span></span>';
-      var iE = chips.findIndex(function (c) { return campo(c) === 'Estado'; });
-      if (iE % 2 === 1) {                       // Estado na coluna da direita: o Cliente sobe para o lugar dele
-        var iC = chips.findIndex(function (c) { return campo(c) === 'Cliente'; });
-        if (iC > iE) { var cl = chips.splice(iC, 1)[0]; chips.splice(iE, 0, cl); iE++; }
-      }
-      chips.splice(iE + 1, 0, cid.content.firstElementChild);
-      var iCli = chips.findIndex(function (c) { return campo(c) === 'Cliente'; });
-      chips.forEach(function (c) { if (campo(c) === 'Especialista' && iCli >= 0) c.style.gridColumn = String((iCli % 2) + 1); });
-      /* 01/12/2026 (Robson): Blocos 2 e 3 - caixa "Previsão de duração" (coluna Duracao), editável. Ao entrar no Bloco 1 vira a previsão de término. */
+      function pega(f) { var i = chips.findIndex(function (c) { return campo(c) === f; }); return i >= 0 ? chips.splice(i, 1)[0] : null; }
+      function mk(html) { var t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; }
+      /* 02/12/2026 (Robson): sem caixa Card; Estado e Cidade numa caixa so (Cidade/Estado); Cintos foi para a direita
+         (embaixo do Report EHS); no lugar dos Cintos, a equipe no padrao "MAT - NOME - UF". */
+      pega('Card'); pega('Estado'); pega('Cidade'); pega('Cintos');
+      var tipo = pega('Tipo'), sup = pega('Supervisor'), cli = pega('Cliente'), dat = pega('Data'), esp = pega('Especialista');
+      var uf = ''; try { uf = typeof estadoDe === 'function' ? estadoDe(p) : String(p.Estado || ''); } catch (e0) { }
+      var cidRaw = String(p.Cidade == null ? '' : p.Cidade).trim(), mm = cidRaw.match(/^(.*?)\s*\/\s*([A-Za-z]{2})$/);
+      var cid = mm ? mm[1] : cidRaw; if (!uf && mm) uf = mm[2].toUpperCase();
+      var txt = cid && uf ? cid + '/' + uf : (cid || uf || '');
+      var ce = mk('<span class="chip ew-cidest"><span class="chip-label">Cidade/Estado</span><span class="chip-value ew-cidest-v" contenteditable="true" title="Ex.: Parazinho/RN">' + esc(txt) + '</span></span>');
+      var out = [tipo, sup, ce, cli, dat, esp].filter(Boolean);
+      /* 01/12/2026 (Robson): Blocos 2 e 3 - caixa "Previsão de duração" (coluna Duracao), editável. */
       if (p.Bloco === 'b2' || p.Bloco === 'b3') {
         var DUR = ['1 semana', '15 dias', '1 mês', '2 meses', '3 meses', '4 meses', '5 meses', '6 meses'], atual = String(p.Duracao == null ? '' : p.Duracao).trim();
         var ops = '<option value="">—</option>' + DUR.map(function (d) { return '<option' + (d === atual ? ' selected' : '') + '>' + d + '</option>'; }).join('') + (atual && DUR.indexOf(atual) < 0 ? '<option selected>' + esc(atual) + '</option>' : '');
-        var du = document.createElement('template');
-        du.innerHTML = '<span class="chip ew-dur-chip" title="Ao entrar no Bloco 1, a previsão de término é calculada: data de entrada + duração"><span class="chip-label">Previsão de duração</span><select class="ew-dur-sel" style="background:transparent;color:inherit;border:0;font:inherit;font-weight:700;padding:0;margin:0;max-width:100%;cursor:pointer">' + ops + '</select></span>';
-        var iEsp = chips.findIndex(function (c) { return campo(c) === 'Especialista'; }), iCin = chips.findIndex(function (c) { return campo(c) === 'Cintos'; });
-        var pos = iEsp >= 0 ? iEsp + 1 : (iCin >= 0 ? iCin : chips.length);
-        chips.splice(pos, 0, du.content.firstElementChild);
+        out.push(mk('<span class="chip ew-dur-chip" title="Ao entrar no Bloco 1, a previsão de término é calculada: data de entrada + duração"><span class="chip-label">Previsão de duração</span><select class="ew-dur-sel" style="background:transparent;color:inherit;border:0;font:inherit;font-weight:700;padding:0;margin:0;max-width:100%;cursor:pointer">' + ops + '</select></span>'));
       }
-      return chips.map(function (c) { return c.outerHTML; }).join('');
+      out = out.concat(chips);   // outras caixas que existirem (EHS, Condição, Qualidade...)
+      var linhas = []; try {
+        (DATA.equipe || []).filter(function (e) { return e.ParkID === p.ParkID && String(e.Val1 || '').trim(); })
+          .sort(function (a, b) { return (Number(a.Ordem) || 0) - (Number(b.Ordem) || 0); })
+          .forEach(function (e) { linhas.push(typeof nomeCurtoCelula === 'function' ? nomeCurtoCelula(String(e.Val1)) : String(e.Val1)); });
+      } catch (e1) { }
+      out.push(mk('<span class="chip chip-wide ew-equipe-chip"><span class="chip-label">Equipe</span><span class="chip-value">' + (linhas.length ? linhas.map(esc).join('<br>') : '—') + '</span></span>'));
+      out.forEach(function (c) { c.style.gridColumn = ''; });
+      out[out.length - 1].style.gridColumn = '1 / -1';
+      return out.map(function (c) { return c.outerHTML; }).join('');
     };
     try { ['b1', 'b2', 'b3'].forEach(function (b) { renderBlock(b); }); } catch (e) { }
     return true;
@@ -1191,7 +1195,7 @@
     { ca: '38.177', nome: 'Avanti', re: /avanti/i }
   ];
   var st = document.createElement('style');
-  st.textContent = '#b2 .status-col,#b3 .status-col{visibility:hidden}' +
+  st.textContent = '#b2 .status-col .status-select,#b3 .status-col .status-select{display:none}' +
     '#ewCintosBox{position:fixed;right:14px;top:150px;z-index:9000;width:250px;background:#0f2235;border:1px solid #2e7d5b;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.45);color:#fff;font:13px/1.35 inherit;font-family:inherit}' +
     '#ewCintosBox .h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #1f3a52;font-weight:700;font-size:12px;letter-spacing:.03em;text-transform:uppercase;cursor:pointer}' +
     '#ewCintosBox .h small{font-weight:400;text-transform:none;color:#9fb3c8}' +
@@ -1245,4 +1249,59 @@
   }
   setInterval(atualizar, 1500); window.addEventListener('scroll', function () { atualizar(); }, { passive: true }); window.addEventListener('resize', atualizar);
   document.addEventListener('click', function () { setTimeout(atualizar, 300); }, true);
+})();
+
+/* ===== 02/12/2026 (Robson): layout do card =====
+ * - Caixa "Cintos de alpinismo" no lado DIREITO do card, embaixo do Report EHS (editável; grava na coluna Cintos).
+ * - Caixa "Cidade/Estado": ao editar, o texto antes da "/" vai para Cidade e o depois (UF) para Estado. */
+(function () {
+  if (window.__ewLayout0212) return; window.__ewLayout0212 = 1;
+  var st = document.createElement('style');
+  st.textContent = '.ew-cintos-box{margin-top:8px}.ew-cintos-box .ew-cintos-txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.4;outline:none;min-height:1.2em}' +
+    '.ew-cintos-box .ew-cintos-txt:empty:before{content:"—";opacity:.6}.ew-equipe-chip .chip-value{line-height:1.45}';
+  document.head.appendChild(st);
+  function parque(pn) { try { return (DATA.parques || []).filter(function (x) { return x.ParkID === pn.dataset.parkid; })[0]; } catch (e) { return null; } }
+  function textoCintos(p) { var t = ''; try { t = typeof cintosDe === 'function' ? cintosDe(p) : String(p.Cintos || ''); } catch (e) { } return String(t || '').replace(/^—$/, ''); }
+  function decorar() {
+    Array.prototype.forEach.call(document.querySelectorAll('.panel[data-parkid]'), function (pn) {
+      if (pn.classList.contains('blank-panel')) return;
+      var col = pn.querySelector('.status-col'); if (!col) return;
+      var p = parque(pn); if (!p || p.Placeholder) return;
+      var box = col.querySelector('.ew-cintos-box'), t = textoCintos(p);
+      if (!box) {
+        box = document.createElement('div'); box.className = 'ehs-box ew-cintos-box';
+        box.innerHTML = '<div class="ab-title">Cintos de alpinismo</div><div class="ew-cintos-txt" contenteditable="true" title="Editável: apague ou ajuste as linhas"></div>';
+        var ehs = col.querySelector('.ehs-col-dir');
+        if (ehs && ehs.nextSibling) col.insertBefore(box, ehs.nextSibling); else col.appendChild(box);
+      }
+      var tx = box.querySelector('.ew-cintos-txt');
+      if (document.activeElement !== tx && tx.dataset.orig !== t) { tx.textContent = t.split(' · Cinto:').join('\nCinto:').split(' · Trava').join('\nTrava').split(' · Talabarte').join('\nTalabarte'); tx.dataset.orig = t; }
+    });
+  }
+  function salvar(pn, campos) {
+    if (typeof window.apiPost !== 'function') return Promise.resolve();
+    var seq = Promise.resolve();
+    Object.keys(campos).forEach(function (f) { seq = seq.then(function () { return window.apiPost({ action: 'updateCell', sheet: 'RD_Parques', row: Number(pn.dataset.row), field: f, value: campos[f], autoUnblank: false }); }); });
+    return seq;
+  }
+  document.addEventListener('focusin', function (e) { var el = e.target; if (el && el.classList && (el.classList.contains('ew-cidest-v') || el.classList.contains('ew-cintos-txt'))) el.dataset.antes = el.innerText.trim(); });
+  document.addEventListener('focusout', function (e) {
+    var el = e.target; if (!el || !el.classList) return;
+    var pn = el.closest && el.closest('.panel[data-parkid]'); if (!pn) return;
+    var novo = el.innerText.replace(/\s+\n/g, '\n').trim();
+    if (novo === String(el.dataset.antes || '')) return;
+    if (el.classList.contains('ew-cidest-v')) {
+      var m = novo.match(/^(.*?)\s*\/\s*([^\/]+)$/), cid = m ? m[1].trim() : novo, uf = m ? m[2].trim() : '';
+      if (/^[a-z]{2}$/i.test(uf)) uf = uf.toUpperCase();
+      var c = { Cidade: cid }; if (uf || !novo) c.Estado = uf;
+      salvar(pn, c);
+    } else if (el.classList.contains('ew-cintos-txt')) {
+      var v = novo.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join(' · ');
+      salvar(pn, { Cintos: v || '—' });   // vazio grava "—" (apagado de propósito)
+      el.dataset.orig = v;
+    }
+  });
+  var ag = 0;
+  new MutationObserver(function () { if (ag) return; ag = requestAnimationFrame(function () { ag = 0; try { decorar(); } catch (e) { } }); }).observe(document.body, { childList: true, subtree: true });
+  setInterval(function () { try { decorar(); } catch (e) { } }, 3000);
 })();
