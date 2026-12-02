@@ -868,41 +868,66 @@ const CHICO={
   ['Brigadista',/brigad/i],['Primeiros socorros',/primeiros\s+socorros/i],['Operador de empilhadeira',/empilhadeira/i]],
  ESPEC:[['Laminação',/lamina[cç][aã]o|fibra de vidro|comp[oó]sit/i],['Pintura',/pintura/i],['Lixamento',/lixa/i],['Inspeção',/inspe[cç][aã]o/i],['Acesso por cordas',/rapel|acesso (por|com) corda|cordas/i],['Reparo de pás',/(reparo|manuten[cç][aã]o)[^\n]{0,20}p[aá]s?\b|pá eólica|pas e[oó]lica/i],['Eletricista',/eletricist/i],['Mecânica',/mec[aâ]nic/i],['Soldagem',/solda/i],['Andaimes',/andaime/i],['Caldeiraria',/caldeiraria/i],['Torque/hidráulica',/torque|hidr[aá]ulic/i],['Ultrassom/END',/ultrassom|ensaio n[aã]o destrutivo|\bEND\b/i]],
  IDIOMAS:/(ingl[eê]s|english|espanhol|spanish|franc[eê]s|alem[aã]o|italiano)\b[^\n,;]{0,30}/gi,
- mesesEntre(a,b){const p=s=>{s=String(s||'').trim().toLowerCase();if(/atual|presente|hoje|momento/.test(s))return new Date();
+ dt(s){s=String(s||'').trim().toLowerCase();if(/atual|presente|hoje|momento/.test(s))return new Date();
    const M={jan:0,fev:1,mar:2,abr:3,mai:4,jun:5,jul:6,ago:7,set:8,out:9,nov:10,dez:11};let m=/(\d{1,2})\s*[\/\-.]\s*(\d{4})/.exec(s);if(m)return new Date(+m[2],+m[1]-1,1);
-   m=/([a-zç]{3})[a-z]*\.?\s*(?:de\s*)?[\/\-.]?\s*(\d{4})/.exec(s);if(m&&M[m[1]]!==undefined)return new Date(+m[2],M[m[1]],1);m=/\b(\d{4})\b/.exec(s);return m?new Date(+m[1],0,1):null};
-  const A=p(a),B=p(b);if(!A||!B)return 0;return Math.max(0,Math.round((B-A)/2629800000))},
- secao(linhas,ini,fim){let i=linhas.findIndex(l=>ini.test(l)&&l.length<45);if(i<0)return[];const o=[];for(let k=i+1;k<linhas.length;k++){if(fim.test(linhas[k])&&linhas[k].length<45)break;o.push(linhas[k])}return o},
- ler(texto){
+   m=/([a-zç]{3})[a-z]*\.?\s*(?:de\s*)?[\/\-.]?\s*(\d{4})/.exec(s);if(m&&M[m[1]]!==undefined)return new Date(+m[2],M[m[1]],1);m=/\b(\d{4})\b/.exec(s);return m?new Date(+m[1],0,1):null},
+ mesesEntre(a,b){const A=CHICO.dt(a),B=CHICO.dt(b);if(!A||!B)return 0;return Math.max(0,Math.round((B-A)/2629800000))},
+ secao(linhas,ini,fim){let i=linhas.findIndex(l=>ini.test(l)&&l.length<45&&!/[.,;]$/.test(l));if(i<0)return[];const o=[];for(let k=i+1;k<linhas.length;k++){if(fim.test(linhas[k])&&linhas[k].length<45)break;o.push(linhas[k])}return o},
+ fone(L){const DDD=new Set('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99'.split(' ')),ok=[];
+  for(const l of L){if(/cpf|\brg\b|cnh|\bpis\b|t[ií]tulo|registro|matr[ií]cula|irata|\bid\b/i.test(l))continue;const re=/\+?\d[\d\s().-]{8,20}\d/g;let m;
+   while((m=re.exec(l))){let d=m[0].replace(/\D/g,'');if(/^\+/.test(m[0])&&!/^\+\s*55/.test(m[0]))continue;if(d.length>=12&&d.startsWith('55'))d=d.slice(2);
+    if(d.length===11&&d[2]==='9'&&DDD.has(d.slice(0,2)))ok.push(d);else if(d.length===10&&DDD.has(d.slice(0,2))&&/[2-9]/.test(d[2]))ok.push(d)}}
+  return ok.find(x=>x.length===11)||ok[0]||''},
+ nome(Lv,arq){const nz=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  const STOP=/curr[ií]culo|curriculum|vitae|objetivo|resumo|perfil|forma[cç]|educa|experi|contato|dados pessoais|endere|profission|qualific|t[eé]cnic|reparad|alpinista|auxiliar|supervisor|operador|engenheir|analista|mec[aâ]nic|eletricist|soldador|pintor|disponib|habilidad|idioma|cursos|informa|sobre|compet/i,ALF=/^[A-Za-zÀ-ÿ'.\- ]{2,60}$/;
+  let F='';if(arq){const b=String(arq).replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[_\-.()\d]+/g,' ').replace(/curr[ií]culo|curriculum|\bcv\b|\bdoc\b|whatsapp|image|c[oó]pia/gi,' ').replace(/\s+/g,' ').trim(),w=b.split(' ');if(w.length>=2&&w.length<=8&&ALF.test(b))F=b}
+  let H='';const top=Lv.slice(0,8),ok=l=>ALF.test(l)&&l.length>=3&&l.split(/\s+/).length<=7&&!STOP.test(l);
+  for(let s=0;s<4&&!H;s++){const g=[];for(let k=s;k<top.length&&g.length<3;k++){if(ok(top[k]))g.push(top[k]);else break}if(g.length){const j=g.join(' ');if(j.split(/\s+/).length<=7)H=j}}
+  if(H&&F){const hw=H.split(/\s+/).map(nz),fw=F.split(' ').map(nz);if(hw.every(w=>fw.includes(w)))return F;return hw.length>=2?H:F}
+  return H||F},
+ EST:{acre:'AC',alagoas:'AL',amapa:'AP',amazonas:'AM',bahia:'BA',ceara:'CE','distrito federal':'DF','espirito santo':'ES',goias:'GO',maranhao:'MA','mato grosso do sul':'MS','mato grosso':'MT','minas gerais':'MG',para:'PA',paraiba:'PB',parana:'PR',pernambuco:'PE',piaui:'PI','rio de janeiro':'RJ','rio grande do norte':'RN','rio grande do sul':'RS',rondonia:'RO',roraima:'RR','santa catarina':'SC','sao paulo':'SP',sergipe:'SE',tocantins:'TO'},
+ cidade(t){if(!t)return'';const nz=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),nomes=Object.keys(CHICO.EST).sort((a,b)=>b.length-a.length);
+  const re=/([A-ZÀ-Ú][A-Za-zÀ-ÿ']+(?: (?:d[aeo]s?|[A-ZÀ-Ú][A-Za-zÀ-ÿ']+)){0,3})\s*[,\-\/–]\s*([A-Za-zÀ-ÿ]{2}|[A-Za-zÀ-ÿ ]{4,20})(?=[,.\s]|$)/g;let m;
+  while((m=re.exec(t))){const c=m[1].trim(),s=m[2].trim();if(/curso|empresa|ltda|brasil|s\.?a\.?$/i.test(c))continue;let uf='';
+   if(/^[A-Z]{2}$/.test(s)&&CHICO.UFS.includes(s))uf=s;else{const n=nomes.find(x=>nz(s).startsWith(x));if(n)uf=CHICO.EST[n]}
+   if(uf)return c+'/'+uf}
+  return ''},
+ ler(texto,nomeArq){
   const T=String(texto||'').replace(/\r/g,'').replace(/[ \t]+/g,' ');const L=T.split('\n').map(x=>x.trim());const Lv=L.filter(Boolean);const r={};
   const em=/[\w.+-]+@[\w-]+(\.[\w-]+)+/.exec(T);r.email=em?em[0].toLowerCase():'';
-  const fm=/(?:\+?55\s?)?\(?\b(\d{2})\)?[\s.-]?(9?\d{4})[\s.-]?(\d{4})\b/.exec(T);r.fone=fm?fm[1]+fm[2]+fm[3]:'';
+  r.fone=CHICO.fone(L);
   const nm=/(?:nasc(?:imento|\.)?|data de nascimento)[^\d\n]{0,12}(\d{1,2}\/\d{1,2}\/\d{4})/i.exec(T)||/\b(\d{2}\/\d{2}\/(?:19[4-9]\d|200[0-8]))\b/.exec(T);r.data_nascimento=nm?nm[1]:'';
   let nome='';const lab=/(?:^|\n)\s*nome(?: completo)?\s*[:\-]\s*([^\n]{4,60})/i.exec(T);if(lab)nome=lab[1].trim();
-  if(!nome)nome=(Lv.slice(0,8).find(l=>/^[A-Za-zÀ-ÿ'. ]{5,60}$/.test(l)&&l.trim().split(/\s+/).length>=2&&l.trim().split(/\s+/).length<=7&&!/curr[ií]culo|curriculum|vitae|objetivo|resumo|perfil|forma[cç]|experi|contato|dados pessoais|endere/i.test(l))||'');
+  if(!nome)nome=CHICO.nome(Lv,nomeArq);
   r.nome=nome.replace(/\s+/g,' ').trim().replace(/\b([a-zà-ÿ])([a-zà-ÿ]*)/gi,(m,a,b)=>(/^(da|de|do|das|dos|e)$/i.test(m)?m.toLowerCase():a.toUpperCase()+b.toLowerCase()));
-  let cid='';const lc=/(?:cidade|resid[eê]nte(?: em)?|mora(?:r)? em|endere[cç]o)[^\n]{0,80}/i.exec(T);const fonte=(lc?lc[0]+'\n':'')+T;
-  const cm=new RegExp('([A-ZÀ-Ú][A-Za-zÀ-ÿ\' ]{2,30})\\s*[-/,]\\s*('+CHICO.UFS.join('|')+')\\b','g');let mm;while((mm=cm.exec(fonte))){if(!/curso|empresa|ltda|s\.?a\.?$/i.test(mm[1])){cid=mm[1].trim().replace(/^.*\b(?:em|cidade|de)\s+(?=[A-ZÀ-Ú])/,'')+'/'+mm[2];break}}r.cidade=cid;
+  const lc=/(?:cidade|resid[eê]nte(?: em)?|mora(?:r)? em|endere[cç]o)[^\n]{0,80}/i.exec(T);const iEx=Lv.findIndex(l=>/^(experi[eê]ncias?|hist[oó]rico profissional|atua[cç][aã]o profissional)/i.test(l)&&l.length<45);
+  r.cidade=CHICO.cidade(lc?lc[0]:'')||CHICO.cidade((iEx>0?Lv.slice(0,iEx):Lv).join('\n'))||CHICO.cidade(T);
   const cert=[];CHICO.CERTS.forEach(([n,re])=>{if(re.test(T))cert.push(n)});
-  const ir=/IRATA[^\n]{0,40}?(?:n[ií]vel|level|l|n)?\s*\.?\s*([123])\b/i.exec(T)||/\b(?:n[ií]vel|level)\s*([123])\b[^\n]{0,30}IRATA/i.exec(T);r.nivel_cordas=ir?'N'+ir[1]:'';
+  let nv=0,q;const rI=/IRATA[^\n]{0,40}?(?:n[ií]vel|level|l|n)?\s*\.?\s*([123])\b/gi;while((q=rI.exec(T)))nv=Math.max(nv,+q[1]);const rJ=/\b(?:n[ií]vel|level)\s*([123])\b[^\n]{0,30}IRATA/gi;while((q=rJ.exec(T)))nv=Math.max(nv,+q[1]);const ir=nv?[0,nv]:null;r.nivel_cordas=nv?'N'+nv:'';
   if(/IRATA/i.test(T))cert.push(ir?'IRATA N'+ir[1]:'IRATA');r.certificacoes=cert.join('; ');
   const esp=[];CHICO.ESPEC.forEach(([n,re])=>{if(re.test(T))esp.push(n)});r.especialidades=esp.join('; ');
   const idi=new Set();let im;CHICO.IDIOMAS.lastIndex=0;while((im=CHICO.IDIOMAS.exec(T))){const s=im[0].trim().replace(/\s+/g,' ');if(s.length>3)idi.add(s)}r.idiomas=[...idi].slice(0,4).join('; ');
-  const FIM=/^(forma[cç][aã]o|escolaridade|cursos?|treinamentos?|certifica|idiomas?|qualifica|habilidades|compet[eê]ncias|objetivo|refer[eê]ncias|dados pessoais|informa[cç][oõ]es)/i;
+  const FIM=/^(forma[cç][aã]o|educa[cç][aã]o|escolaridade|cursos?|treinamentos?|certifica|idiomas?|qualifica|habilidades|compet[eê]ncias|objetivo|refer[eê]ncias|dados pessoais|informa[cç][oõ]es)/i;
   const ex=CHICO.secao(L,/^(experi[eê]ncias?|hist[oó]rico profissional|atua[cç][aã]o profissional)/i,FIM).filter(Boolean);
   const DR=/((?:\d{1,2}\s*[\/\-.]\s*\d{4})|(?:[A-Za-zçÇ]{3,9}\.?\s*(?:de\s*)?[\/\-.]?\s*\d{4}))\s*(?:a|à|até|ate|-|–|—|\/)\s*((?:\d{1,2}\s*[\/\-.]\s*\d{4})|(?:[A-Za-zçÇ]{3,9}\.?\s*(?:de\s*)?[\/\-.]?\s*\d{4})|atual(?:mente)?|presente|hoje|momento atual)/i;
   const idx=[];ex.forEach((l,i)=>{if(DR.test(l))idx.push(i)});const curto=l=>l&&l.length<70&&!/[.;]$/.test(l)&&!DR.test(l);
   const blocos=idx.map((i,k)=>{const d=DR.exec(ex[i]),prev=k?idx[k-1]:-1,nxt=k+1<idx.length?idx[k+1]:ex.length;
-   const resto=ex[i].replace(DR,'').replace(/^[\s()\-–|:,]+|[\s()\-–|:,]+$/g,'').trim();let head=[];
-   for(let j=i-1;j>prev&&head.length<2;j--){if(curto(ex[j]))head.unshift(ex[j]);else if(head.length===0&&k===0)continue;else break}
-   if(!head.length&&!resto){for(let j=i+1;j<nxt&&head.length<2;j++){if(curto(ex[j]))head.push(ex[j]);else break}}
-   const full=ex.slice(Math.max(prev+1,i-2),nxt).join(' ');
-   return {txt:head.concat(resto?[resto]:[]),per:d[1].trim()+' a '+d[2].trim(),m:CHICO.mesesEntre(d[1],d[2]),full}});
+   const ant=ex[i].slice(0,d.index).replace(/^[\s()\-–|:,•·]+|[\s()\-–|:,•·]+$/g,'').trim();let head=[],full;
+   if(ant.length>=3&&!/^(cargo|fun[cç][aã]o|posi[cç][aã]o)\s*[:\-]/i.test(ant)){head=[ant];
+    for(let j=i+1;j<nxt;j++){const cg=/^(?:cargo|fun[cç][aã]o|posi[cç][aã]o)\s*[:\-]\s*(.{2,60})/i.exec(ex[j]);if(cg){head.push(cg[1].trim());break}}
+    if(head.length<2&&i+1<nxt&&curto(ex[i+1]))head.push(ex[i+1]);
+    full=ex.slice(i,nxt).join(' ')}
+   else{const resto=ex[i].replace(DR,'').replace(/^[\s()\-–|:,]+|[\s()\-–|:,]+$/g,'').trim();
+    for(let j=i-1;j>prev&&head.length<2;j--){if(curto(ex[j]))head.unshift(ex[j]);else if(head.length===0&&k===0)continue;else break}
+    if(!head.length&&!resto){for(let j=i+1;j<nxt&&head.length<2;j++){if(curto(ex[j]))head.push(ex[j]);else break}}
+    full=ex.slice(Math.max(prev+1,i-2),nxt).join(' ');head=head.concat(resto?[resto]:[])}
+   return {txt:head,per:d[1].trim()+' a '+d[2].trim(),m:CHICO.mesesEntre(d[1],d[2]),fim:CHICO.dt(d[2]),full}});
+  blocos.sort((a,b)=>(b.fim?+b.fim:0)-(a.fim?+a.fim:0));
   r.experiencia_detalhe=blocos.map(b=>b.txt.join(' / ')+' | '+b.per+' | '+b.m+' meses').join('\n');
   r.ultima_empresa=blocos[0]?blocos[0].txt[0]||'':'';
   r.tempo_parque_meses=blocos.filter(b=>/e[oó]lic|parque|aerogerador|wind|\bp[aá]s?\b/i.test(b.full)).reduce((s,b)=>s+b.m,0)||'';r.exp_parque=r.tempo_parque_meses?'Sim':(/e[oó]lic|aerogerador|wind/i.test(T)?'Sim':'Não');
   const meses=blocos.reduce((s,b)=>s+b.m,0);r.experiencias=blocos.length?blocos.length+' experiência(s), cerca de '+(meses>=12?Math.round(meses/12*10)/10+' ano(s)':meses+' mês(es)'):'';
-  const cu=CHICO.secao(L,/^(cursos?|treinamentos?|capacita[cç][oõ]es|qualifica[cç][oõ]es|certifica[cç][oõ]es)/i,/^(experi|forma[cç][aã]o|idiomas?|objetivo|refer|dados pessoais|habilidades)/i).filter(l=>l&&l.length>3&&l.length<120).slice(0,12);
+  const cu=CHICO.secao(L,/^(cursos?|treinamentos?|capacita[cç][oõ]es|qualifica[cç][oõ]es|certifica[cç][oõ]es)(?:\s+(?:e|\/|&)\s+\S+)?\s*:?\s*$/i,/^(experi|forma[cç][aã]o|educa[cç][aã]o|idiomas?|objetivo|refer|dados pessoais|habilidades|informa[cç][oõ]es)/i).filter(l=>l&&l.length>3&&l.length<120).slice(0,12);
   r.cursos_extras=cu.map(x=>x.replace(/^[-•·*]\s*/,'')).join('; ');
   return CHICO.paraBase(r,blocos,T)},
  /* converte para o vocabulário da planilha base (BD VAGAS): BR-BST-ART-BTT/ACESSO CORDAS, SIM/NÃO, CIDADE - UF, fone 0DD 9XXXX-XXXX */
@@ -917,7 +942,7 @@ const CHICO={
   const topo=blocos[0]?blocos[0].txt.join(' ').toLowerCase():'';const ROL=[[/reparad|reparo|blade/,'REPARADOR'],[/auxiliar|aux\./,'AUXILIAR'],[/supervisor|encarregado|l[ií]der/,'SUPERVISOR'],[/pintor|pintura/,'PINTOR'],[/composit|compósit|laminad/,'TEC EM COMPÓSITOS'],[/qualidade|inspet/,'QUALIDADE'],[/soldador/,'SOLDADOR'],[/eletricist/,'ELETRICISTA'],[/mec[aâ]nic/,'MECÂNICO'],[/montador/,'MONTADOR'],[/operador/,'OPERADOR'],[/t[eé]cnico em seguran/,'TEC EM SEG DO TRABALHO']];
   const rl=ROL.find(x=>x[0].test(topo));o.experiencias=rl?rl[1]:(blocos[0]&&blocos[0].txt[1]?blocos[0].txt[1].toUpperCase().slice(0,40):'');
   const soma=re=>blocos.filter(b=>re.test(b.full)).reduce((s,b)=>s+b.m,0)||'';
-  o.tempo_parque_meses=soma(/e[oó]lic|parque|aerogerador|wind|\bp[aá]s?\b/i);o.tempo_reparo_meses=soma(/reparo|repara|lamina|comp[oó]sit|\bp[aá]s?\b/i);o.tempo_cordas_meses=soma(/corda|rapel|irata|alpinista/i);
+  o.tempo_parque_meses=soma(/e[oó]lic|parque|aerogerador|wind|nacelle/i);o.tempo_reparo_meses=soma(/reparo|repara|blade|infus|lamina|comp[oó]sit/i);o.tempo_cordas_meses=soma(/corda|rapel|irata|alpinista/i);
   o.exp_parque=(o.tempo_parque_meses||/e[oó]lic|aerogerador|wind/i.test(T))?'SIM':'NÃO';o.nivel_cordas=r.nivel_cordas||'';
   o.ultima_empresa=String(r.ultima_empresa||'').toUpperCase();
   delete o.experiencias_resumo;return o}
@@ -926,13 +951,22 @@ const CHICO={
 let chicoIt=[];
 const ldJs=u=>new Promise((ok,no)=>{if(document.querySelector('script[src="'+u+'"]'))return ok();const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error('Não consegui carregar a biblioteca de leitura (sem internet?)'));document.head.appendChild(e)});
 async function chicoOcr(img){await ldJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js');const r=await Tesseract.recognize(img,'por');return r.data.text||''}
+/* leitura por colunas: currículos em 2 colunas (Canva etc.) não podem ter as linhas misturadas */
+function chicoColunas(its,W){
+ const lin=a=>{const ln=[];a.slice().sort((p,q)=>q.y-p.y||p.x-q.x).forEach(i=>{const l=ln.find(z=>Math.abs(z.y-i.y)<=2.5);if(l)l.a.push(i);else ln.push({y:i.y,a:[i]})});
+  return ln.sort((p,q)=>q.y-p.y).map(l=>l.a.sort((p,q)=>p.x-q.x).map(i=>i.t).join(' ')).join('\n')};
+ let S=null;
+ if(its.length>=20){const ok=[];for(let s=W*0.2;s<=W*0.7;s+=2){let c=0,l=0,r=0;its.forEach(i=>{if(i.x+1<s&&i.x+i.w-1>s)c++;else if(i.x+i.w-1<=s)l++;else r++});if(c<=Math.max(2,Math.round(its.length*0.02))&&l>=its.length*0.2&&r>=its.length*0.2)ok.push(s)}
+  let runs=[],cur=[];ok.forEach((s,k)=>{if(k&&s-ok[k-1]>2.5){runs.push(cur);cur=[]}cur.push(s)});if(cur.length)runs.push(cur);
+  runs=runs.filter(r=>r.length>=4).sort((a,b)=>b.length-a.length);if(runs.length)S=runs[0][Math.floor(runs[0].length/2)]}
+ if(S===null)return lin(its);
+ return lin(its.filter(i=>i.x<S))+'\n'+lin(its.filter(i=>i.x>=S))}
 async function chicoTexto(f){
  if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){
   await ldJs('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let out='';
-  for(let n=1;n<=Math.min(doc.numPages,6);n++){const pg=await doc.getPage(n),tc=await pg.getTextContent(),ln={};
-   tc.items.forEach(it=>{const y=Math.round(it.transform[5]/3);(ln[y]=ln[y]||[]).push({x:it.transform[4],t:it.str})});
-   out+=Object.keys(ln).map(Number).sort((a,b)=>b-a).map(y=>ln[y].sort((a,b)=>a.x-b.x).map(i=>i.t).join(' ')).join('\n')+'\n'}
+  for(let n=1;n<=Math.min(doc.numPages,6);n++){const pg=await doc.getPage(n),tc=await pg.getTextContent(),W=pg.getViewport({scale:1}).width;
+   out+=chicoColunas(tc.items.filter(it=>it.str&&it.str.trim()).map(it=>({x:it.transform[4],y:it.transform[5],w:it.width||0,t:it.str})),W)+'\n'}
   if(out.replace(/\s/g,'').length<80){out='';for(let n=1;n<=Math.min(doc.numPages,3);n++){const pg=await doc.getPage(n),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out+=await chicoOcr(c)+'\n'}}
   return out}
  return chicoOcr(f)}
@@ -964,7 +998,7 @@ async function chicoLer(){const m=document.getElementById('ecvM'),B=document.get
  if(fs.some(f=>!/^application\/pdf$|^image\/(jpeg|png|webp)$/.test(f.type)&&!/\.(pdf|jpe?g|png|webp)$/i.test(f.name)))return say('Só PDF, JPG, PNG ou WebP.',1);
  B.disabled=true;chicoIt=[];let k=0;
  for(const f of fs){k++;say('Chico lendo '+k+' de '+fs.length+': '+f.name+'… (foto ou PDF escaneado demora mais)');
-  try{const t=await chicoTexto(f),d=CHICO.ler(t);if(!d.nome&&!d.email&&!d.fone)throw new Error('não achei dados');chicoIt.push({nome:f.name,d})}
+  try{const t=await chicoTexto(f),d=CHICO.ler(t,f.name);if(!d.nome&&!d.email&&!d.fone)throw new Error('não achei dados');chicoIt.push({nome:f.name,d})}
   catch(e){chicoIt.push({nome:f.name+' (não consegui ler: '+(e.message||'erro')+')',d:{nome:'',fone:'',email:''}})}}
  B.disabled=false;say(fs.length+' arquivo(s) lido(s). Confira os campos abaixo e salve.');document.getElementById('ecvF').value='';ecvLista();chicoDesenha()}
 const MC={EMAIL:'E-mail',WHATSAPP:'WhatsApp',INDICACAO:'Indicação',INDEED:'Indeed',LINKEDIN:'LinkedIn',SEL_EXTERNA:'Seleção externa',OUTRO:'Outro'};
