@@ -1399,3 +1399,90 @@
     gravar(e, v);
   }, true);
 })();
+
+/* 02/12/2026 (Robson): MOTIVO NA MESMA LINHA quando o titular nao pode ficar / foi retirado.
+ * - Ao gravar um titular: se o servidor recusa (fora da VAGAS / Desqualificado / Administrativo) ou se ele esta Indisponivel
+ *   num projeto do Bloco 2/3 (a regra do servidor tira automaticamente), aparece um aviso e o motivo fica escrito embaixo da celula.
+ * - Linha com titular vazio e Observacao "⚠ ... saiu: ..." (gravada pela regra) mostra esse motivo embaixo da celula do titular.
+ * So exibicao: nada novo e gravado na planilha. */
+(function () {
+  if (window.__ewMotivoTit) return; window.__ewMotivoTit = 1;
+  var ST = null, stAt = 0, pedido = null, MOT = {};
+  var css = document.createElement('style');
+  css.textContent = 'td[data-field="Val1"][data-ew-motivo]::after{content:attr(data-ew-motivo);display:block;margin-top:3px;font-size:11px;font-weight:600;line-height:1.25;color:#ff8a80;white-space:normal}';
+  document.head.appendChild(css);
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function nomeCel(v) { return norm(String(v || '').split('=')[0].replace(/^\s*\d+\s*[·-]\s*/, '').split(/\s[—–-]\s|\s\(/)[0]); }
+  function aviso(msg) {
+    var d = document.createElement('div'); d.textContent = msg;
+    d.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:100000;background:#7a1f1f;color:#fff;padding:10px 16px;border-radius:8px;font:600 13px sans-serif;max-width:640px;box-shadow:0 6px 18px rgba(0,0,0,.45)';
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 9000);
+  }
+  function carregarStatus() {
+    if (pedido || (ST && Date.now() - stAt < 600000) || !window.EWAuth || !EWAuth.post) return pedido || Promise.resolve(ST);
+    pedido = EWAuth.post({ action: 'indicarEquipes', modo: 'statusListar' }).then(function (j) {
+      if (j && j.ok && Array.isArray(j.tecnicos)) { var m = {}; j.tecnicos.forEach(function (r) { m[String(r[0])] = { nome: String(r[1] || ''), status: String(r[4] || '') }; }); ST = m; stAt = Date.now(); }
+      return ST;
+    }).catch(function () { return ST; }).then(function (x) { pedido = null; return x; });
+    return pedido;
+  }
+  function matDe(v) {
+    var m = String(v || '').match(/^\s*(\d+)\s*[·-]/); if (m) return m[1];
+    try { var k = nomeCel(v); if (typeof NOMES_OFICIAIS !== 'undefined' && NOMES_OFICIAIS && NOMES_OFICIAIS[k]) return String(NOMES_OFICIAIS[k]); } catch (e) { }
+    return '';
+  }
+  function linhaDados(row) { try { return (DATA.equipe || []).filter(function (x) { return Number(x._row) === Number(row); })[0] || null; } catch (e) { return null; } }
+  function blocoDe(e) { try { var p = (DATA.parques || []).filter(function (x) { return x.ParkID === e.ParkID; })[0]; return p ? p.Bloco : ''; } catch (e2) { return ''; } }
+  function curto(nome) { return String(nome || '').trim().split(/\s+/).slice(0, 2).join(' '); }
+  function decorar() {
+    Array.prototype.forEach.call(document.querySelectorAll('tr[data-row] td[data-field="Val1"]'), function (td) {
+      var row = td.closest('tr[data-row]').getAttribute('data-row'), e = linhaDados(row), txt = '';
+      if (MOT[row]) txt = MOT[row];
+      else if (e && !String(e.Val1 || '').trim()) {
+        var m = String(e.Val3 || '').match(/⚠\s*([^|]*?saiu:[^|—]*)/);
+        if (m) txt = 'Vaga aberta: ' + m[1].trim() + '. Coloque outro técnico.';
+      }
+      if (txt) { if (td.getAttribute('data-ew-motivo') !== txt) td.setAttribute('data-ew-motivo', txt); }
+      else if (td.hasAttribute('data-ew-motivo')) td.removeAttribute('data-ew-motivo');
+    });
+  }
+  function instalar() {
+    if (typeof window.apiPost !== 'function') return false;
+    var orig = window.apiPost;
+    window.apiPost = function (payload) {
+      var pr = orig.apply(this, arguments), P = payload || {};
+      if (!(P.action === 'updateCell' && P.sheet === 'RD_Equipe' && P.field === 'Val1')) return pr;
+      var valor = String(P.value == null ? '' : P.value).trim();
+      return Promise.resolve(pr).then(function (resp) {
+        try {
+          var row = String(P.row);
+          delete MOT[row];
+          if (!valor || valor === '—' || valor === '-') { decorar(); return resp; }
+          var mat = matDe(valor), nm = curto(nomeCel(valor));
+          Promise.resolve(carregarStatus()).then(function (st) {
+            var s = st && mat && st[mat] ? st[mat].status : '';
+            if (resp && resp.ok === false) {
+              MOT[row] = 'Não gravado: ' + (mat ? mat + ' ' : '') + nm + (s ? ' está ' + s + ' na VAGAS' : ' não está na VAGAS') + '. Titular só pode ser técnico da VAGAS; Desqualificado e Administrativo não entram.';
+              aviso(MOT[row]);
+            } else {
+              var e = linhaDados(row), b = e ? blocoDe(e) : '';
+              if ((b === 'b2' || b === 'b3') && /^indispon/i.test(s)) {
+                MOT[row] = (mat ? mat + ' ' : '') + nm + ' está Indisponível na VAGAS: titular do Bloco 2/3 é retirado automaticamente. Coloque outro técnico.';
+                aviso(MOT[row]);
+              }
+            }
+            decorar();
+          });
+        } catch (e9) { }
+        return resp;
+      });
+    };
+    try { apiPost = window.apiPost; } catch (e) { }
+    return true;
+  }
+  if (!instalar()) { var t = 0, iv = setInterval(function () { if (instalar() || ++t > 120) clearInterval(iv); }, 500); }
+  setTimeout(carregarStatus, 4000);
+  var ag = 0;
+  new MutationObserver(function () { if (ag) return; ag = setTimeout(function () { ag = 0; try { decorar(); } catch (e) { } }, 300); }).observe(document.body, { childList: true, subtree: true });
+  setInterval(function () { try { decorar(); } catch (e) { } }, 5000);
+})();
