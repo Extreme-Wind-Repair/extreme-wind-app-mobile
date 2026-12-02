@@ -873,6 +873,7 @@ const CHICO={
    m=/([a-zç]{3})[a-z]*\.?\s*(?:de\s*)?[\/\-.]?\s*(\d{4})/.exec(s);if(m&&M[m[1]]!==undefined)return new Date(+m[2],M[m[1]],1);m=/\b(\d{4})\b/.exec(s);return m?new Date(+m[1],0,1):null},
  mesesEntre(a,b){const A=CHICO.dt(a),B=CHICO.dt(b);if(!A||!B)return 0;return Math.max(0,Math.round((B-A)/2629800000))},
  secao(linhas,ini,fim){let i=linhas.findIndex(l=>ini.test(l)&&l.length<45&&!/[.,;]$/.test(l));if(i<0)return[];const o=[];for(let k=i+1;k<linhas.length;k++){if(fim.test(linhas[k])&&linhas[k].length<45)break;o.push(linhas[k])}return o},
+ uniao(bl){const iv=bl.filter(b=>b.ini&&b.fim&&b.fim>b.ini).map(b=>[+b.ini,+b.fim]).sort((a,b)=>a[0]-b[0]);let t=0,cs=null,ce=null;iv.forEach(([a,e])=>{if(cs===null){cs=a;ce=e}else if(a<=ce){ce=Math.max(ce,e)}else{t+=ce-cs;cs=a;ce=e}});if(cs!==null)t+=ce-cs;return Math.round(t/2629800000)},
  fone(L){const DDD=new Set('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99'.split(' ')),ok=[];
   for(const l of L){if(/cpf|\brg\b|cnh|\bpis\b|t[ií]tulo|registro|matr[ií]cula|irata|\bid\b/i.test(l))continue;const re=/\+?\d[\d\s().-]{8,20}\d/g;let m;
    while((m=re.exec(l))){let d=m[0].replace(/\D/g,'');if(/^\+/.test(m[0])&&!/^\+\s*55/.test(m[0]))continue;if(d.length>=12&&d.startsWith('55'))d=d.slice(2);
@@ -880,7 +881,7 @@ const CHICO={
   return ok.find(x=>x.length===11)||ok[0]||''},
  nome(Lv,arq){const nz=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   const STOP=/curr[ií]culo|curriculum|vitae|objetivo|resumo|perfil|forma[cç]|educa|experi|contato|dados pessoais|endere|profission|qualific|t[eé]cnic|reparad|alpinista|auxiliar|supervisor|operador|engenheir|analista|mec[aâ]nic|eletricist|soldador|pintor|disponib|habilidad|idioma|cursos|informa|sobre|compet/i,ALF=/^[A-Za-zÀ-ÿ'.\- ]{2,60}$/;
-  let F='';if(arq){const b=String(arq).replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[_\-.()\d]+/g,' ').replace(/curr[ií]culo|curriculum|\bcv\b|\bdoc\b|whatsapp|image|c[oó]pia/gi,' ').replace(/\s+/g,' ').trim(),w=b.split(' ');if(w.length>=2&&w.length<=8&&ALF.test(b))F=b}
+  let F='';if(arq){const b=String(arq).normalize('NFC').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[_\-.()\d]+/g,' ').replace(/curr[ií]culo|curriculum|\bcv\b|\bdoc\b|whatsapp|image|c[oó]pia/gi,' ').replace(/\s+/g,' ').trim(),w=b.split(' ');if(w.length>=2&&w.length<=8&&ALF.test(b))F=b}
   let H='';const top=Lv.slice(0,8),ok=l=>ALF.test(l)&&l.length>=3&&l.split(/\s+/).length<=7&&!STOP.test(l);
   for(let s=0;s<4&&!H;s++){const g=[];for(let k=s;k<top.length&&g.length<3;k++){if(ok(top[k]))g.push(top[k]);else break}if(g.length){const j=g.join(' ');if(j.split(/\s+/).length<=7)H=j}}
   if(H&&F){const hw=H.split(/\s+/).map(nz),fw=F.split(' ').map(nz);if(hw.every(w=>fw.includes(w)))return F;return hw.length>=2?H:F}
@@ -893,7 +894,7 @@ const CHICO={
    if(uf)return c+'/'+uf}
   return ''},
  ler(texto,nomeArq){
-  const T=String(texto||'').replace(/\r/g,'').replace(/[ \t]+/g,' ');const L=T.split('\n').map(x=>x.trim());const Lv=L.filter(Boolean);const r={};
+  const T=String(texto||'').replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/\b([JFMASOND])\s(an|ev|ar|br|ai|un|ul|go|et|ut|ov|ez)\b/g,'$1$2');const L=T.split('\n').map(x=>x.trim());const Lv=L.filter(Boolean);const r={};
   const em=/[\w.+-]+@[\w-]+(\.[\w-]+)+/.exec(T);r.email=em?em[0].toLowerCase():'';
   r.fone=CHICO.fone(L);
   const nm=/(?:nasc(?:imento|\.)?|data de nascimento)[^\d\n]{0,12}(\d{1,2}\/\d{1,2}\/\d{4})/i.exec(T)||/\b(\d{2}\/\d{2}\/(?:19[4-9]\d|200[0-8]))\b/.exec(T);r.data_nascimento=nm?nm[1]:'';
@@ -921,8 +922,8 @@ const CHICO={
     for(let j=i-1;j>prev&&head.length<2;j--){if(curto(ex[j]))head.unshift(ex[j]);else if(head.length===0&&k===0)continue;else break}
     if(!head.length&&!resto){for(let j=i+1;j<nxt&&head.length<2;j++){if(curto(ex[j]))head.push(ex[j]);else break}}
     full=ex.slice(Math.max(prev+1,i-2),nxt).join(' ');head=head.concat(resto?[resto]:[])}
-   return {txt:head,per:d[1].trim()+' a '+d[2].trim(),m:CHICO.mesesEntre(d[1],d[2]),fim:CHICO.dt(d[2]),full}});
-  blocos.sort((a,b)=>(b.fim?+b.fim:0)-(a.fim?+a.fim:0));
+   return {txt:head,per:d[1].trim()+' a '+d[2].trim(),m:CHICO.mesesEntre(d[1],d[2]),ini:CHICO.dt(d[1]),fim:CHICO.dt(d[2]),full}});
+  blocos.sort((a,b)=>(b.fim?+b.fim:0)-(a.fim?+a.fim:0));r.tempo_total_meses=CHICO.uniao(blocos)||'';
   r.experiencia_detalhe=blocos.map(b=>b.txt.join(' / ')+' | '+b.per+' | '+b.m+' meses').join('\n');
   r.ultima_empresa=blocos[0]?blocos[0].txt[0]||'':'';
   r.tempo_parque_meses=blocos.filter(b=>/e[oó]lic|parque|aerogerador|wind|\bp[aá]s?\b/i.test(b.full)).reduce((s,b)=>s+b.m,0)||'';r.exp_parque=r.tempo_parque_meses?'Sim':(/e[oó]lic|aerogerador|wind/i.test(T)?'Sim':'Não');
@@ -941,7 +942,7 @@ const CHICO={
   o.cidade=String(r.cidade||'').replace('/',' - ').toUpperCase();
   const topo=blocos[0]?blocos[0].txt.join(' ').toLowerCase():'';const ROL=[[/reparad|reparo|blade/,'REPARADOR'],[/auxiliar|aux\./,'AUXILIAR'],[/supervisor|encarregado|l[ií]der/,'SUPERVISOR'],[/pintor|pintura/,'PINTOR'],[/composit|compósit|laminad/,'TEC EM COMPÓSITOS'],[/qualidade|inspet/,'QUALIDADE'],[/soldador/,'SOLDADOR'],[/eletricist/,'ELETRICISTA'],[/mec[aâ]nic/,'MECÂNICO'],[/montador/,'MONTADOR'],[/operador/,'OPERADOR'],[/t[eé]cnico em seguran/,'TEC EM SEG DO TRABALHO']];
   const rl=ROL.find(x=>x[0].test(topo));o.experiencias=rl?rl[1]:(blocos[0]&&blocos[0].txt[1]?blocos[0].txt[1].toUpperCase().slice(0,40):'');
-  const soma=re=>blocos.filter(b=>re.test(b.full)).reduce((s,b)=>s+b.m,0)||'';
+  const soma=re=>CHICO.uniao(blocos.filter(b=>re.test(b.full)))||'';
   o.tempo_parque_meses=soma(/e[oó]lic|parque|aerogerador|wind|nacelle/i);o.tempo_reparo_meses=soma(/reparo|repara|blade|infus|lamina|comp[oó]sit/i);o.tempo_cordas_meses=soma(/corda|rapel|irata|alpinista/i);
   o.exp_parque=(o.tempo_parque_meses||/e[oó]lic|aerogerador|wind/i.test(T))?'SIM':'NÃO';o.nivel_cordas=r.nivel_cordas||'';
   o.ultima_empresa=String(r.ultima_empresa||'').toUpperCase();
@@ -975,14 +976,15 @@ const CH_COMP=[['email','E-mail'],['data_nascimento','Nascimento (dd/mm/aaaa)'],
 const CH_CAMPOS=CH_BASE.concat(CH_COMP);
 const ORG_BASE={EMAIL:'EMAIL VAGAS',WHATSAPP:'WHATSAPP',INDICACAO:'INDICADO',INDEED:'INDEED',LINKEDIN:'LINKEDIN',SEL_EXTERNA:'SEL. EXTERNA',OUTRO:'OUTRO'};
 const ult9=f=>String(f||'').replace(/\D/g,'').slice(-9);
+function fmtAnos(m){m=+m;if(!m||m<0)return'';const a=Math.floor(m/12),r=m%12;return(a?a+(a>1?' anos':' ano'):'')+(a&&r?' e ':'')+(r?r+(r>1?' meses':' mês'):'')}
 function chicoCard(i){const it=chicoIt[i],r=it.d,nz=nzn(r.nome),fd=ult9(r.fone);
  const ex=PEOPLE.find(p=>(nz&&nz.length>8&&nzn(String(p.n).replace(/&amp;/g,'&'))===nz&&(!fd||!ult9(p.fone)||ult9(p.fone)===fd))||(fd.length===9&&ult9(p.fone)===fd)),bq=ex?bloq(ex):null;it.ex=ex||null;it.bq=bq;
  const chip=it.salvo?'<span class="chip ok">Salvo no banco</span> <small>Pode apagar o arquivo do currículo. A cópia na planilha base do Dropbox sai em até 1 hora útil (veja na ficha).</small>':bq?`<span class="chip rs">${bq.t==='hard'?'Bloqueado':'Reprovado/bloqueado'}</span> ${escH(bq.x||bq.r)}`:ex?'<span class="chip at">Já está no banco: salvar atualiza o cadastro</span>':'<span class="chip ok">Candidato novo</span>';
- const inp=([k,l])=>`<div><label>${l}</label><input id="ch${i}_${k}" value="${escH(r[k]==null?'':r[k]).replace(/"/g,'&quot;')}"></div>`;
+ const inp=([k,l])=>{const t=/^tempo_/.test(k);return `<div><label>${l}</label><input id="ch${i}_${k}" value="${escH(r[k]==null?'':r[k]).replace(/"/g,'&quot;')}"${t?` oninput="this.nextElementSibling.textContent=fmtAnos(this.value)?'= '+fmtAnos(this.value):''"`:''}>${t?`<small class="note" style="display:block;margin-top:2px">${fmtAnos(r[k])?'= '+fmtAnos(r[k]):''}</small>`:''}</div>`};
  return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>📄 ${escH(it.nome)}</b><span>${chip}</span></div>
  <div class="lab" style="margin:10px 0 4px">Planilha base (BD VAGAS)</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_BASE.map(inp).join('')}</div>
  <div class="lab" style="margin:12px 0 4px">Complemento (campos novos, ainda não existem na planilha base)</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_COMP.map(inp).join('')}
- <div style="grid-column:1/-1"><label>Experiências (empresa / função | período | meses), uma por linha</label><textarea id="ch${i}_experiencia_detalhe" rows="4" style="width:100%">${escH(r.experiencia_detalhe||'')}</textarea></div></div>
+ ${r.tempo_total_meses?`<div class="note" style="grid-column:1/-1">Tempo total de experiência: <b>${fmtAnos(r.tempo_total_meses)}</b> (${r.tempo_total_meses} meses; períodos que se sobrepõem contam uma vez)</div>`:''}<div style="grid-column:1/-1"><label>Experiências (empresa / função | período | meses), uma por linha</label><textarea id="ch${i}_experiencia_detalhe" rows="4" style="width:100%">${escH(r.experiencia_detalhe||'')}</textarea></div></div>
  ${it.salvo?`<div class="row" style="margin-top:10px"><button class="btn sec" onclick="chicoCopia(${i})">Copiar linha para a planilha base</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`:`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="chicoSalvar(${i})">Salvar no banco</button><button class="btn sec" onclick="chicoDescarta(${i})">Descartar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`}</div>`}
 function chicoCopia(i){const it=chicoIt[i],d=it.row||{},M=document.getElementById('ch'+i+'_m');
  const L=Array(41).fill('');const set=(c,v)=>{L[c]=String(v==null?'':v).replace(/[\t\r\n]+/g,' ')};
