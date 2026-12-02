@@ -15,6 +15,22 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.2.0 — 02/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): ajustes finos da busca do histórico**
+- Fonte maior em toda a janela "🕘 Reuniões Anteriores": filtros, calendário, resultados e tabelas.
+- RDO com todas as informações do quadro da reunião, calculadas pela mesma regra da tela (sem almoço):
+  - **No período:** % Stand by, % Produtivo, % Setup, % Garantia e horas lançadas.
+  - **Por turbina/pá:** % Planejado, Avanço, avanço informado no RDO e % Stand by, Produtivo e Setup.
+  - **Ficha de cada RDO:**
+    - WTG, pá e tipo de reparo;
+    - data de início, data prevista de fim e dias realizados;
+    - % Planejado e Avanço;
+    - Stand by, Produtivo, Setup e Garantia, em % e em horas;
+    - motivo do stand-by, atividades produtivas e próxima atividade;
+    - local, técnicos, dano, Parada WTG e fibra;
+    - link do PDF e as atividades do dia, cada uma com o tipo.
+- Correção: o horário do RDO na busca aparecia no fuso errado (10:06 em vez de 07:00).
+
 ### v1.1.0 — 02/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): histórico v2**
 - Nova **busca específica** em "🕘 Reuniões Anteriores": o quê (RDO, Status, Observações, RH, Frota, Compras, Envios, Data Integração, Evidências, EHS, Horas, Gantt, Equipe, Aprovados, Notas ou tudo), projeto, equipe (nome do parque + EQ.), período e palavra opcional.

@@ -4419,7 +4419,35 @@
   .rdh-fase-dt span{font-weight:600; color:var(--muted);}
   .rdh-fase-txt{white-space:pre-wrap; font-size:13px; line-height:1.45;}
   .rdh-fase-txt mark, .rdh-tab mark{background:var(--warn); color:#000; border-radius:3px; padding:0 2px;}
-  .rdh-acao.mini{padding:3px 9px; font-size:12px; margin-left:auto;}
+  .rdh-acao.mini{padding:4px 10px; font-size:13.5px; margin-left:auto;}
+  /* v1.2.0: fonte maior na janela de busca e nas fichas de RDO */
+  #rdhModal .rdh-caixa{font-size:16px;}
+  #rdhModal .rdh-topo h3{font-size:21px;}
+  #rdhModal .rdh-cal-dias{font-size:15px;} #rdhModal .rdh-cal-dias .sem{font-size:12.5px;}
+  #rdhModal .rdh-legenda{font-size:13px;} #rdhModal .rdh-ultimas{font-size:15px;}
+  #rdhModal .rdh-campos label{font-size:14px;}
+  #rdhModal .rdh-campos select, #rdhModal .rdh-campos input{font-size:16px; padding:9px 11px;}
+  #rdhModal .rdh-acao{font-size:15px;} #rdhModal .rdh-dica{font-size:13.5px;}
+  #rdhModal .rdh-vazio{font-size:15px;}
+  #rdhModal .rdh-res-topo{font-size:17px;}
+  #rdhModal .rdh-sec-tit{font-size:18px;} #rdhModal .rdh-sec-tit span{font-size:14px;}
+  #rdhModal .rdh-sub-tit{font-size:14.5px;}
+  #rdhModal .rdh-chip{font-size:14px;} #rdhModal .rdh-chip b{font-size:24px;}
+  #rdhModal .rdh-chip.sb b{color:var(--warn);} #rdhModal .rdh-chip.pr b{color:var(--ok);} #rdhModal .rdh-chip.su b{color:var(--steel, #1C8CE8);}
+  #rdhModal .rdh-obs{font-size:14.5px;}
+  #rdhModal .rdh-tab{font-size:14.5px;} #rdhModal .rdh-tab details{font-size:14px;}
+  #rdhModal .rdh-fase-dt{font-size:15px;} #rdhModal .rdh-fase-txt{font-size:15.5px;}
+  .rdh-fichas{display:grid; gap:10px;}
+  .rdh-ficha{border:1px solid var(--line); background:var(--panel2); border-radius:10px; padding:10px 12px;}
+  .rdh-ficha-top{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:16px; margin-bottom:8px;}
+  .rdh-ficha-top a{margin-left:auto; color:var(--brand); font-weight:800; text-decoration:none;}
+  .rdh-tag{font-size:12.5px; font-weight:800; padding:2px 8px; border-radius:999px; border:1px solid var(--line);}
+  .rdh-tag.ok{background:var(--ok); color:#fff; border-color:var(--ok);}
+  .rdh-ficha-cols{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px 18px;}
+  @media (max-width: 900px){ .rdh-ficha-cols{grid-template-columns:minmax(0,1fr);} }
+  .rdh-fl{display:flex; justify-content:space-between; gap:10px; padding:3px 0; border-bottom:1px dashed var(--line); font-size:14.5px;}
+  .rdh-fl span{color:var(--muted);} .rdh-fl b{text-align:right; font-weight:700;}
+  .rdh-ficha details{margin-top:8px; font-size:14px;} .rdh-ficha summary{cursor:pointer; color:var(--muted); font-weight:700;}
   .rdh-item{padding:10px 12px; border:1px solid var(--line); background:var(--panel); border-radius:10px; margin-bottom:8px; cursor:pointer;}
   .rdh-item:hover{border-color:var(--brand);}
   .rdh-item .l1{font-weight:800; font-size:14px;}
@@ -4991,7 +5019,12 @@
     m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if (m) return m[3] + '-' + m[2] + '-' + m[1];
     return v;
   }
-  function hora(v){ const m = String(v == null ? '' : v).match(/(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; }
+  /* horário do Sheets vem como data de 1899 em UTC ("1899-12-30T10:06:28.000Z" = 07:00 em Brasília, fuso antigo -03:06:28): converte pelo fuso de SP */
+  function hora(v){
+    const s = String(v == null ? '' : v).trim();
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*Z$/.test(s)){ const d = new Date(s); if (!isNaN(d)) try{ return d.toLocaleTimeString('pt-BR', { timeZone:'America/Sao_Paulo', hour:'2-digit', minute:'2-digit' }); }catch(e){} }
+    const m = s.match(/(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : '';
+  }
   function ddmm(k){ const m = String(k).split('-'); return m[2] + '/' + m[1]; }
   function linkSeguro(u){ u = String(u || '').trim(); return /^https:\/\//i.test(u) ? u : ''; }
   function casaPalavras(texto, palavras){
@@ -5081,53 +5114,126 @@
     return tem ? '<button type="button" class="rdh-acao mini" data-ver-dia="' + esc(data) + '" data-ver-park="' + esc(parkId || '') + '">📅 Ver reunião de ' + esc(ddmm(data)) + '</button>' : '';
   }
 
-  /* ---------- RDO: resumo + por turbina/pá + 1 linha por RDO ---------- */
+  /* ---------- RDO: tudo o que o quadro de RDO da reunião mostra, por RDO e somado no período ---------- */
+  function fn(nome){ return typeof window[nome] === 'function' ? window[nome] : null; }
+  /* minutos por tipo (mesma regra do quadro da reunião: sem almoço/janta, classificaBucket) */
+  function minutosRdo(atividades){
+    const m = { setup:0, standby:0, produtivo:0, total:0, motivos:[], produtivas:[] };
+    const cls = fn('classificaBucket'), almoco = fn('ehAlmocoJanta'), hm = fn('parseHoraMinutos');
+    if (!cls || !hm) return m;
+    (atividades || []).forEach(function(a){
+      if (almoco && almoco(a.Atividade)) return;
+      const ini = hm(a.Hora_ini), fim = hm(a.Hora_fim);
+      if (ini == null || fim == null) return;
+      let dur = fim - ini; if (dur < 0) dur += 24 * 60; if (dur <= 0) return;
+      const b = cls(a.Atividade, a.Observacao); if (!b) return;
+      m[b] += dur; m.total += dur;
+      const obs = String(a.Observacao || '').trim();
+      if (b === 'standby'){ const t = obs && obs !== 'N/A' ? obs : String(a.Atividade || ''); if (t && m.motivos.indexOf(t) < 0) m.motivos.push(t); }
+      if (b === 'produtivo'){ const t = String(a.Atividade || ''); if (t && m.produtivas.indexOf(t) < 0) m.produtivas.push(t); }
+    });
+    return m;
+  }
+  function pctDe(m){
+    if (!m.total) return null;
+    return { standby: Math.round(m.standby / m.total * 100), produtivo: Math.round(m.produtivo / m.total * 100), setup: Math.round(m.setup / m.total * 100), garantia: 0 };
+  }
+  function hhmm(min){ return Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0'); }
+  /* % Planejado / Avanço / datas: mesma fonte do quadro da reunião (aba "análise"), no dia do RDO */
+  function analiseRdo(x){
+    const r = { planejado:null, avanco:null, inicio:'', fimPrev:'', dias:'' };
+    try{
+      const busca = fn('buscarAnaliseTurbina'), chave = fn('dataExpParaChave'), normD = fn('normalizeDateExp'), pctI = fn('pctGvizParaInteiro'), sit = fn('situacaoNaDataRdo');
+      if (!busca || !chave || !normD || !pctI) return r;
+      const ch = chave(normD(x.Data_exp));
+      const l = busca(x.Turbina, ch, x.Blade, x.Tipo_reparo, x.Parque);
+      if (!l) return r;
+      let d = l;
+      if (l.dataChave && l.dataChave !== ch){ d = sit ? sit(l, ch) : null; if (!d) return Object.assign(r, { inicio: l.dataInicio || '' }); }
+      r.planejado = pctI(d.planejado); r.avanco = pctI(d.avanco);
+      r.inicio = d.dataInicio || ''; r.fimPrev = d.dataFimPrev || ''; r.dias = d.diasRealizados || '';
+    }catch(e){}
+    return r;
+  }
+  function barra(v, cor){ return v == null ? '—' : '<span class="rdh-barra"><i style="width:' + Math.max(0, Math.min(100, v)) + '%' + (cor ? ';background:' + cor : '') + '"></i></span> ' + v + '%'; }
+  function util(v){ const s = String(v == null ? '' : v).trim(); if (/^1899-12-30T/.test(s)){ const h = hora(s); return h === '00:00' ? '' : h; } /* horário vindo do Sheets */ return s && s !== 'N/A' && s !== '-' && s !== '0' ? s : ''; }
   function secaoRdo(lista, de, ate, umaEquipe){
-    lista.sort(function(a, b){ const x = dataRdo(a), y = dataRdo(b); return x < y ? 1 : (x > y ? -1 : String(b.Registrado_em || '').localeCompare(String(a.Registrado_em || ''))); });
+    lista.sort(function(a, b){ const x = dataRdo(a), y = dataRdo(b); return x < y ? 1 : (x > y ? -1 : String(b.ID || '').localeCompare(String(a.ID || ''))); });
     let h = '<div class="rdh-sec"><div class="rdh-sec-tit">📋 RDO <span>' + lista.length + ' relatório(s)</span></div>';
     if (!lista.length) return h + '<div class="rdh-vazio">Nenhum RDO nesse período.</div></div>';
+    lista.forEach(function(x){ x.__m = minutosRdo(x.atividades); x.__p = pctDe(x.__m); x.__a = analiseRdo(x); });
+    /* ---- números do período ---- */
     const dias = {}; lista.forEach(function(x){ dias[dataRdo(x)] = true; });
     const turb = {}; lista.forEach(function(x){ if (x.Turbina) turb[x.Turbina] = true; });
     const fin = lista.filter(function(x){ return String(x.Reparo_finalizado).toUpperCase() === 'SIM'; }).length;
+    const tot = { setup:0, standby:0, produtivo:0, total:0 };
+    lista.forEach(function(x){ ['setup','standby','produtivo','total'].forEach(function(k){ tot[k] += x.__m[k]; }); });
+    const pt = pctDe(tot);
     const chips = [['RDOs', lista.length], ['Dias com RDO', Object.keys(dias).length], ['Turbinas', Object.keys(turb).length], ['Reparos finalizados', fin]];
     let semRdo = [];
     if (umaEquipe){
-      /* dias úteis sem RDO, entre o 1º RDO do período e o fim do período (até ontem) */
       const ontem = chaveData(new Date(Date.now() - 864e5));
       const ks = Object.keys(dias).sort();
       let d = dataDeChave(ks[0]); const fim = (ate && ate < ontem) ? ate : ontem;
       while (chaveData(d) <= fim){ const k = chaveData(d); if (d.getDay() > 0 && d.getDay() < 6 && !dias[k]) semRdo.push(k); d.setDate(d.getDate() + 1); }
       chips.push(['Dias úteis sem RDO', semRdo.length]);
     }
-    h += '<div class="rdh-chips">' + chips.map(function(c){ return '<div class="rdh-chip"><b>' + esc(c[1]) + '</b>' + esc(c[0]) + '</div>'; }).join('') + '</div>';
+    h += '<div class="rdh-chips">' + chips.map(function(c){ return '<div class="rdh-chip"><b>' + esc(c[1]) + '</b>' + esc(c[0]) + '</div>'; }).join('') +
+      (pt ? '<div class="rdh-chip sb"><b>' + pt.standby + '%</b>Stand by</div><div class="rdh-chip pr"><b>' + pt.produtivo + '%</b>Produtivo</div><div class="rdh-chip su"><b>' + pt.setup + '%</b>Setup</div><div class="rdh-chip"><b>' + pt.garantia + '%</b>Garantia</div>' +
+            '<div class="rdh-chip"><b>' + hhmm(tot.total) + '</b>Horas lançadas (sem almoço)</div>' : '') + '</div>';
+    if (pt) h += '<div class="rdh-obs">No período: Stand by ' + hhmm(tot.standby) + ' · Produtivo ' + hhmm(tot.produtivo) + ' · Setup ' + hhmm(tot.setup) + '</div>';
     if (semRdo.length) h += '<div class="rdh-obs">Sem RDO: ' + esc(semRdo.map(ddmm).join(', ')) + '</div>';
-    /* por turbina / pá / tipo de reparo */
+    /* ---- por turbina / pá / tipo de reparo ---- */
     const g = {};
     lista.slice().reverse().forEach(function(x){
       const k = [x.Turbina, x.Blade, x.Tipo_reparo].join('|');
-      const it = g[k] || (g[k] = { t: x.Turbina, b: x.Blade, tipo: x.Tipo_reparo, ini: dataRdo(x), fim: dataRdo(x), n: 0, av: 0, fin: false, eq: {} });
-      it.n++; it.fim = dataRdo(x); it.av = Number(x.Avanco_reparo) || 0; if (String(x.Reparo_finalizado).toUpperCase() === 'SIM') it.fin = true;
+      const it = g[k] || (g[k] = { t: x.Turbina, b: x.Blade, tipo: x.Tipo_reparo, ini: dataRdo(x), fim: dataRdo(x), n: 0, ult: null, fin: false, eq: {}, m: { setup:0, standby:0, produtivo:0, total:0 } });
+      it.n++; it.fim = dataRdo(x); it.ult = x; if (String(x.Reparo_finalizado).toUpperCase() === 'SIM') it.fin = true;
       it.eq[infoDe(x.Parque).equipe || x.Parque] = true;
+      ['setup','standby','produtivo','total'].forEach(function(k2){ it.m[k2] += x.__m[k2]; });
     });
     const gl = Object.keys(g).map(function(k){ return g[k]; }).sort(function(a, b){ return a.fim < b.fim ? 1 : -1; });
-    h += '<div class="rdh-tab-wrap"><table class="rdh-tab"><thead><tr><th>Turbina</th><th>Pá</th><th>Tipo de reparo</th><th>Equipe</th><th>Período</th><th>RDOs</th><th>Último avanço</th><th>Finalizado</th></tr></thead><tbody>' +
+    h += '<div class="rdh-sub-tit">Por turbina / pá</div><div class="rdh-tab-wrap"><table class="rdh-tab"><thead><tr><th>Turbina</th><th>Pá</th><th>Tipo de reparo</th><th>Equipe</th><th>Período</th><th>RDOs</th><th>% Planejado</th><th>Avanço</th><th>Avanço no RDO</th><th>Stand by</th><th>Produtivo</th><th>Setup</th><th>Finalizado</th></tr></thead><tbody>' +
       gl.map(function(it){
-        return '<tr><td><b>' + esc(it.t) + '</b></td><td>' + esc(it.b) + '</td><td>' + esc(it.tipo) + '</td><td>' + esc(Object.keys(it.eq).join(', ')) + '</td><td>' + esc(ddmm(it.ini) + (it.fim !== it.ini ? ' a ' + ddmm(it.fim) : '')) +
-          '</td><td>' + it.n + '</td><td><span class="rdh-barra"><i style="width:' + Math.max(0, Math.min(100, it.av)) + '%"></i></span> ' + it.av + '%</td><td>' + (it.fin ? '✅ SIM' : 'não') + '</td></tr>';
+        const a = it.ult.__a, p = pctDe(it.m);
+        const cor = (a.avanco != null && a.planejado != null) ? (a.avanco >= a.planejado ? 'var(--ok)' : 'var(--nok)') : '';
+        return '<tr><td><b>' + esc(it.t) + '</b></td><td>' + esc(it.b) + '</td><td>' + esc(it.tipo) + '</td><td>' + esc(Object.keys(it.eq).join(', ')) + '</td><td class="rdh-nowrap">' + esc(ddmm(it.ini) + (it.fim !== it.ini ? ' a ' + ddmm(it.fim) : '')) +
+          '</td><td>' + it.n + '</td><td class="rdh-nowrap">' + barra(a.planejado, 'var(--steel, #1C8CE8)') + '</td><td class="rdh-nowrap">' + barra(a.avanco, cor) + '</td><td class="rdh-nowrap">' + barra(Number(it.ult.Avanco_reparo) || 0) +
+          '</td><td>' + (p ? p.standby + '%' : '—') + '</td><td>' + (p ? p.produtivo + '%' : '—') + '</td><td>' + (p ? p.setup + '%' : '—') + '</td><td>' + (it.fin ? '✅ SIM' : 'não') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
-    /* 1 linha por RDO */
-    h += '<div class="rdh-sub-tit">Relatórios</div><div class="rdh-tab-wrap"><table class="rdh-tab"><thead><tr><th>Data</th><th>Equipe</th><th>Turbina</th><th>Pá</th><th>Tipo de reparo</th><th>Avanço</th><th>Resumo</th><th>Próxima atividade</th><th>Horário</th><th></th></tr></thead><tbody>' +
-      lista.map(function(x){
-        const i = infoDe(x.Parque), pdf = linkSeguro(x.Link_PDF);
-        const at = (x.atividades || []).slice().sort(function(a, b){ return (Number(a.Ordem) || 0) - (Number(b.Ordem) || 0); });
-        return '<tr><td><b>' + esc(dataBR(dataRdo(x))) + '</b></td><td>' + esc(i.equipe || x.Parque) + '</td><td>' + esc(x.Turbina) + '</td><td>' + esc(x.Blade) + '</td><td>' + esc(x.Tipo_reparo) +
-          '</td><td>' + esc(x.Avanco_reparo) + '%' + (String(x.Reparo_finalizado).toUpperCase() === 'SIM' ? ' ✅' : '') + '</td><td>' + esc(x.Resumo) + '</td><td>' + esc(x.Proxima_atividade) +
-          '</td><td>' + esc([hora(x.Hora_ini), hora(x.Hora_fim)].filter(Boolean).join('–')) + '</td><td class="rdh-nowrap">' +
-          (pdf ? '<a href="' + esc(pdf) + '" target="_blank" rel="noopener">📄 RDO</a>' : '') +
-          (at.length ? '<details><summary>' + at.length + ' atividades</summary>' + at.map(function(a){
-            return '<div>' + esc([hora(a.Hora_ini), hora(a.Hora_fim)].filter(Boolean).join('–')) + ' ' + esc(a.Atividade) + (a.Observacao && a.Observacao !== 'N/A' ? ' <span class="rdh-mut">(' + esc(a.Observacao) + ')</span>' : '') + '</div>';
-          }).join('') + '</details>' : '') + '</td></tr>';
-      }).join('') + '</tbody></table></div></div>';
+    /* ---- 1 ficha por RDO (mesmas informações do quadro da reunião + o resto do RDO) ---- */
+    h += '<div class="rdh-sub-tit">Relatórios</div><div class="rdh-fichas">' + lista.map(function(x){
+      const i = infoDe(x.Parque), pdf = linkSeguro(x.Link_PDF), p = x.__p, a = x.__a, m = x.__m;
+      const cor = (a.avanco != null && a.planejado != null) ? (a.avanco >= a.planejado ? 'var(--ok)' : 'var(--nok)') : '';
+      const at = (x.atividades || []).slice().sort(function(u, v){ return (Number(u.Ordem) || 0) - (Number(v.Ordem) || 0); });
+      const linha = function(rot, val, html){ return val ? '<div class="rdh-fl"><span>' + esc(rot) + '</span><b>' + (html ? val : esc(val)) + '</b></div>' : ''; };
+      return '<div class="rdh-ficha"><div class="rdh-ficha-top"><b>' + esc(dataBR(dataRdo(x))) + '</b> · ' + esc(i.equipe ? i.projeto + ' ' + i.equipe : x.Parque) +
+          (String(x.Reparo_finalizado).toUpperCase() === 'SIM' ? ' <span class="rdh-tag ok">Reparo finalizado</span>' : '') +
+          (pdf ? '<a href="' + esc(pdf) + '" target="_blank" rel="noopener">📄 PDF do RDO</a>' : '') + '</div>' +
+        '<div class="rdh-ficha-cols"><div>' +
+          linha('WTG', util(x.Turbina)) + linha('Pá (Blade)', util(x.Blade)) + linha('Tipo de reparo', util(x.Tipo_reparo)) +
+          linha('Data início', a.inicio) + linha('Data prev. fim', a.fimPrev) + linha('Dias realizados', String(a.dias || '')) +
+          linha('% Planejado', barra(a.planejado, 'var(--steel, #1C8CE8)'), true) + linha('Avanço', barra(a.avanco, cor), true) +
+          linha('Avanço informado no RDO', barra(Number(x.Avanco_reparo) || 0), true) +
+        '</div><div>' +
+          (p ? linha('Stand by', p.standby + '% (' + hhmm(m.standby) + ')') + linha('Produtivo', p.produtivo + '% (' + hhmm(m.produtivo) + ')') +
+               linha('Setup', p.setup + '% (' + hhmm(m.setup) + ')') + linha('Garantia', p.garantia + '%') : '<div class="rdh-fl"><span>Atividades</span><b>sem atividades lançadas</b></div>') +
+          linha('Horário', [hora(x.Hora_ini), hora(x.Hora_fim)].filter(Boolean).join('–')) +
+          linha('Resumo do dia', util(x.Resumo)) + linha('Atividades produtivas', m.produtivas.join(' · ')) +
+          linha('Motivo do stand-by', m.motivos.join(' · ')) + linha('Próxima atividade', util(x.Proxima_atividade)) +
+        '</div><div>' +
+          linha('Local', util(x.Local)) + linha('Técnicos (matrículas)', util(x.Matriculas)) + linha('Dano', util(x.Dano)) +
+          linha('Parada WTG', util(x.Parada_WTG)) + linha('WTG em marcha', util(x.WTG_marcha)) + linha('Fibra on', util(x.Fibra_on)) + linha('Fibra off', util(x.Fibra_off)) +
+          linha('Cliente', util(x.Cliente)) +
+        '</div></div>' +
+        (at.length ? '<details><summary>' + at.length + ' atividades do dia</summary><table class="rdh-tab"><thead><tr><th>Horário</th><th>Atividade</th><th>Observação</th><th>Tipo</th></tr></thead><tbody>' + at.map(function(u){
+            const b = fn('classificaBucket') ? fn('classificaBucket')(u.Atividade, u.Observacao) : '';
+            const alm = fn('ehAlmocoJanta') && fn('ehAlmocoJanta')(u.Atividade);
+            return '<tr><td class="rdh-nowrap">' + esc([hora(u.Hora_ini), hora(u.Hora_fim)].filter(Boolean).join('–')) + '</td><td>' + esc(u.Atividade) + '</td><td>' + esc(util(u.Observacao)) + '</td><td>' +
+              esc(alm ? 'Almoço (não conta)' : ({ standby:'Stand by', produtivo:'Produtivo', setup:'Setup' }[b] || '—')) + '</td></tr>';
+          }).join('') + '</tbody></table></details>' : '') +
+      '</div>';
+    }).join('') + '</div></div>';
     return h;
   }
 
