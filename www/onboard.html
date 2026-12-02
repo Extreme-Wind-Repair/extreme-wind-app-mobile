@@ -334,7 +334,7 @@ const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLow
 const chips=(a,hit=[])=>a.map(h=>`<span class="chip ${hit.includes(h)?'ok':''}" style="margin:0 3px 3px 0">${h}</span>`).join('');
 /* Ideia de algoritmo (a validar com o RH): requisitos 60 + experiência 25 + atualização 15 + indicação 5 (teto 100) */
 function score(c,v){if(!v)return null;
- const hit=v.req.filter(r=>c.hab.includes(r)),miss=v.req.filter(r=>!c.hab.includes(r));
+ const at=r=>(r==='N1'||r==='N1 ou N2')?(c.hab.includes('N1')||c.hab.includes('N2')):c.hab.includes(r),hit=v.req.filter(at),miss=v.req.filter(r=>!at(r));
  const a=v.req.length?Math.round(60*hit.length/v.req.length):60,b=Math.round(25*Math.min(c.exp/v.exp,1));
  const r=c.dias==null?(c.ind?8:0):c.dias<=90?15:c.dias<=180?8:(c.ind?8:0),i=c.ind?5:0;
  return{s:Math.min(100,a+b+r+i),hit,miss,c:{a,b,r,i},abaixo:c.exp<v.exp}}
@@ -625,7 +625,7 @@ function srvVaga(d){return EWAuth.post(Object.assign({action:'onboardVagaSalvar'
 function salvarNovaVaga(){const B=document.getElementById('nvB'),M=document.getElementById('nvM'),say=(t,er)=>{M.style.color=er?'#ff6b6b':'';M.textContent=t};
  let cg=document.getElementById('nvC').value;if(/^Outro/.test(cg))return say('Escolha um cargo da lista.',1);const nv=document.getElementById('nvN').value;if(nv!=='Não se aplica'&&!/ N[123]$/.test(cg))cg+=' '+nv;
  const q=parseInt(document.getElementById('nvQ').value,10),ex=parseInt(document.getElementById('nvE').value,10)||0;if(!(q>=1))return say('Informe a quantidade (mínimo 1).',1);
- const req=[...document.querySelectorAll('.xc')].filter(b=>b.dataset.s==='o').map(b=>b.dataset.v);
+ const req=[...new Set([...document.querySelectorAll('.xc')].filter(b=>b.dataset.s==='o').map(b=>b.dataset.v).map(x=>x==='N1'?'N1 ou N2':x))];
  B.disabled=true;say('Salvando…');
  srvVaga({cargo:cg,qtd:q,exp:ex,req:req}).then(r=>{B.disabled=false;
   if(r&&r.ok){VAGAS.push({id:r.id,cargo:cg,qtd:q,exp:ex,req:req,aberta:nowTxt().slice(0,10),obs:''});LOG.unshift({q:nowTxt(),w:'RH',o:`Nova vaga "${cg}": ${q} posição(ões).`});go('vagas')}
@@ -678,7 +678,7 @@ novavaga:()=>`<div class="row" style="margin-bottom:10px"><button class="btn sm 
  +head('1 · Seleção','Abrir nova vaga','Preencha o que foi autorizado. A seleção começa assim que a vaga for aberta.')
  +`<div class="grid2 keep" style="align-items:start"><div>
  <div class="card" style="margin-bottom:14px"><div class="lab">1 · Cargo e quantidade</div><div class="form" style="margin-top:10px">
-  <div><label>Cargo</label><select id="nvC">${[...new Set(VAGAS.map(v=>v.cargo.replace(/ N[123]$/,'')))].map(c=>`<option>${c}</option>`).join('')}<option>Outro (lista de cargos)</option></select></div>
+  <div><label>Cargo</label><select id="nvC">${[...new Set(['Técnico de Acesso','Técnico de Reparo','Auxiliar de Reparo','Supervisor / Líder de Equipe','Técnico em Compósitos','Inspetor de Qualidade'].concat(VAGAS.map(v=>v.cargo.replace(/ N[123]$/,''))))].map(c=>`<option>${c}</option>`).join('')}<option>Outro (lista de cargos)</option></select></div>
   <div><label>Nível</label><select id="nvN"><option>Não se aplica</option><option>N1</option><option>N2</option><option>N3</option></select></div>
   <div><label>Quantidade autorizada</label><input id="nvQ" type="number" min="1" value="1"></div>
   <div><label>Modalidade</label><select><option>Intermitente</option><option>Indeterminado</option><option>Estágio</option></select></div>
@@ -700,7 +700,7 @@ banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim());
  let L=CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&(!bv.org||c.org===bv.org)&&(!h||c.blob.includes(h))&&passaPerfil(c));
  L=L.map(c=>({c,sc:score(c,v)}));
  L.sort((a,b)=>(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||((b.c.marc||[]).includes(v?v.id:'')?1:0)-((a.c.marc||[]).includes(v?v.id:'')?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
- const fal=v?Math.max(0,v.qtd-cnt(v.id,3)):0,emProc=v?CURR.filter(c=>c.v===v.id&&c.e>=0&&c.e<3&&!c.d).length:0,alvo=3*fal,pool=v?L.filter(x=>!bloq(x.c)&&x.c.e===-1&&x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)):[],need=Math.max(0,alvo-emProc),rec=pool.slice(0,need),empates=rec.length?pool.filter(x=>x.sc.s===rec[0].sc.s).length:0;
+ const fal=v?Math.max(0,v.qtd-cnt(v.id,3)):0,emProc=v?CURR.filter(c=>c.v===v.id&&c.e>=0&&c.e<3&&!c.d).length:0,alvo=3*fal,pool=v?L.filter(x=>!bloq(x.c)&&x.c.e===-1&&x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)):[],need=Math.max(0,alvo-emProc),rec=pool.slice(0,need),empates=rec.length?pool.filter(x=>x.sc.s===rec[0].sc.s).length:0;
  return head('1 · Seleção','Banco de currículos','Pesquise qualquer pessoa do banco por nome, telefone, cidade, status, habilidade ou observação. Clique no nome para abrir a ficha.')
  +`<div class="filters"><select onchange="bfil('vaga',this.value)"><option value="">Sem vaga (só busca livre)</option>${VAGAS.map(x=>`<option value="${x.id}" ${x.id===bv.vaga?'selected':''}>Ranquear para: ${x.cargo}</option>`).join('')}</select>
  <input placeholder="Nome, telefone, status ou observação" value="${escH(bv.hab)}" onchange="bfil('hab',this.value)">
@@ -846,7 +846,7 @@ function carregarOnb(){document.body.classList.add('checando');gMsg('Você já e
  if(r&&r.motivo==='NEGADO'){EWAuth.sair();mostrarGate();gMsg('Seu perfil não tem acesso ao Extreme Onboard.',true);return}
  if(r&&r.motivo==='SESSAO'){mostrarGate();gMsg('');return}
  mostrarGate();gMsg('Serviço indisponível no momento. Tente novamente.',true)})}
-function carregarVagas(){return EWAuth.post({action:'onboardVagasLer'}).then(r=>{if(r&&r.ok){VAGAS.length=0;r.vagas.forEach(x=>VAGAS.push(x));try{MODS.find(m=>m.id==='vagas').badge=VAGAS.length}catch(e){}}}).catch(()=>{})}
+function carregarVagas(){return EWAuth.post({action:'onboardVagasLer'}).then(r=>{if(r&&r.ok){VAGAS.length=0;r.vagas.forEach(x=>{if(x&&typeof x.aberta==='string'&&/GMT|\d{4}-\d{2}-\d{2}T/.test(x.aberta)){const d=new Date(x.aberta);if(!isNaN(d))x.aberta=d.toLocaleDateString('pt-BR')}VAGAS.push(x)});try{MODS.find(m=>m.id==='vagas').badge=VAGAS.length}catch(e){}}}).catch(()=>{})}
 function aplicarPerm(ed){
  document.body.classList.toggle('leitor',!ed);
  var N=['chicoLer','chicoSalvar','fb','confFb','confRetirar','encerrar','confEncerrar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar'];
