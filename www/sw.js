@@ -10,7 +10,12 @@
 // proxima visita, em vez de ficar preso numa versao antiga do menu.
 // v7 (23/11/2026): descarta data.json antigo preso no cache (ex.: calibracao/data.json).
 // v8 (27/11/2026): tema unico (ew-tema.css/js) - css/js tambem network-first.
-const CACHE_NAME = "extreme-wind-v8";
+// v9 (02/12/2026): Reuniao Diaria presa em "Carregando frota/envios". O SW interceptava a leitura de
+//   dashboard-frota/envios "?_=<horario>" no ramo cache-first e guardava UMA COPIA NOVA a cada leitura
+//   (o "?_=" muda sempre), o mesmo com Apps Script/gviz de outros dominios. Agora: outro dominio e URL
+//   com "_=" ou "v=" (cache-buster) passam direto pela rede, sem SW; .html buscado por fetch() e
+//   network-first. v9 apaga o cache inchado.
+const CACHE_NAME = "extreme-wind-v9";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -58,12 +63,19 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
 
+  const url = new URL(req.url);
+  // Outro dominio (Apps Script, gviz, Google Maps...) e leitura com cache-buster: rede pura, sem passar pelo SW.
+  if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has("_") || url.searchParams.has("v")) return;
+
+  // ATENCAO: a linha "const isHTML = ..." abaixo e ancora do login/aplicar_login_site.py -- nao alterar o texto dela.
   const isHTML = req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html");
+  const isHtmlFetch = /\.html$/.test(url.pathname);   // .html buscado por fetch() (ex.: Reuniao Diaria lendo Frota/Envios)
 
   // .json (dados dos dashboards, ex.: calibracao/data.json) tambem e network-first: nunca servir dado velho do cache.
-  const isJSON = /\.(json|css|js)$/.test(new URL(req.url).pathname);
+  const isJSON = /\.(json|css|js)$/.test(url.pathname);
 
-  if (isHTML || isJSON) {
+  if (isHTML || isJSON || isHtmlFetch) {
     // network-first: dados de hoje em primeiro lugar, cache so como reserva offline
     event.respondWith(
       fetch(req, { cache: "no-store" })

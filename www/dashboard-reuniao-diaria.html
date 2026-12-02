@@ -3490,9 +3490,46 @@
      projeto correspondente (mesmoProjeto: "SÃO VITOR" = SÃO VITOR 1,
      "LDV MCU 1" = LDV MCU 1...). Agrupa por status, com o prazo mais proximo. */
   let ENVIOS = null;
+  /* 02/12/2026: AUTO-CURA de Frota e Envios. Os quadros ficavam presos em "Carregando frota/envios…"
+     sem erro no console: (1) a leitura da pagina de origem podia ficar pendente para sempre (sem prazo);
+     (2) mover/criar/excluir/desfazer projeto redesenha o bloco (renderBlock) sem chamar o preenchimento.
+     Agora: cada leitura tem prazo de 20 s, e a cada 5 s qualquer quadro ainda "Carregando" e preenchido
+     (dado ja em memoria) ou dispara nova leitura. Erro de leitura tenta de novo a cada 30 s. */
+  function fetchComPrazo(url, ms){
+    ms = ms || 20000;
+    if (typeof AbortController === 'undefined') return fetch(url, { cache:'no-store' });
+    const ctl = new AbortController();
+    const t = setTimeout(function(){ ctl.abort(); }, ms);
+    return fetch(url, { cache:'no-store', signal: ctl.signal }).finally(function(){ clearTimeout(t); });
+  }
+  const AUTOCURA = { frota:{ lendo:false, erroEm:0 }, envios:{ lendo:false, erroEm:0 } };
+  function quadrosCarregando(sel){
+    return Array.prototype.some.call(document.querySelectorAll(sel), function(el){
+      return /Carregando|indispon/.test(el.textContent || '');
+    });
+  }
+  function autoCuraQuadro(nome, sel, dado, carregar, preencher){
+    if (!quadrosCarregando(sel)) return;
+    const st = AUTOCURA[nome];
+    if (st.lendo) return;
+    const d = dado();
+    if (d && !d.erro){ preencher(); return; }                       // dado ja chegou: so faltou preencher
+    if (d && d.erro && Date.now() - st.erroEm < 30000) return;     // falhou ha pouco: espera para tentar de novo
+    st.lendo = true;
+    Promise.resolve(carregar()).catch(function(){}).then(function(){
+      st.lendo = false;
+      const novo = dado();
+      if (novo && novo.erro) st.erroEm = Date.now();
+    });
+  }
+  setInterval(function(){
+    if (document.hidden) return;
+    autoCuraQuadro('frota', '[data-frota-auto]', function(){ return FROTA; }, function(){ FROTA = null; return loadFrota(); }, preencherQuadrosFrota);
+    autoCuraQuadro('envios', '[data-envios-auto]', function(){ return ENVIOS; }, function(){ ENVIOS = null; return loadEnvios(); }, preencherQuadrosEnvios);
+  }, 5000);
   async function loadEnvios(){
     try{
-      const r = await fetch('dashboard-envios-logisticos.html?_=' + Date.now(), { cache:'no-store' });
+      const r = await fetchComPrazo('dashboard-envios-logisticos.html?_=' + Date.now());
       if (!r.ok) throw new Error('status ' + r.status);
       const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
       /* NOVO FORMATO 02/10/2026 (Robson): uma linha por item, "Item — Em trajeto" /
@@ -3989,7 +4026,8 @@
   const FROTA_ALIAS = { 'ST': 'SANTO', 'STO': 'SANTO', 'S': 'SAO', 'LAGOA DOS VENTOS': 'LDV' };
   function chaveProjeto(nome){
     let t = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-    t = t.replace(/\/[A-Z]{2}\b.*$/, '');          // tira "/PI", "/RN"...
+    t = t.replace(/\/[A-Z]{2,3}\b.*$/, '');        // tira "/PI", "/RN"... e "/MEX" (02/12/2026: Dolores/Mexico nao casava)
+    t = t.replace(/\([^)]*\)/g, ' ');              // tira "(MEXICO)" -- Envios grava "DOLORES 3 (MÉXICO)"
     t = t.replace(/[·\-_.—–]/g, ' ');   // 11/11/2026: travessao (—/–) tambem e separador -- card "Tucano 2 —" nao casava com "TUCANO 2"
     t = t.replace(/\bMCU\b|\bCORDAS\b|\bINSPECAO\b|\bINTERNA\b|\bEQUIPE\b|\bEQ\b/g, ' ');
     let palavras = t.split(/\s+/).filter(Boolean);
@@ -4021,7 +4059,7 @@
   }
   async function loadFrota(){
     try{
-      const r = await fetch('dashboard-frota-manutencao.html?_=' + Date.now(), { cache:'no-store' });
+      const r = await fetchComPrazo('dashboard-frota-manutencao.html?_=' + Date.now());
       if (!r.ok) throw new Error('status ' + r.status);
       const html = await r.text();
       const rows = extrairLiteral(html, 'rows') || [];
