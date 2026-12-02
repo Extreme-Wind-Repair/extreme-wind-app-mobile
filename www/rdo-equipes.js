@@ -899,9 +899,17 @@
       var linhas = []; try {
         (DATA.equipe || []).filter(function (e) { return e.ParkID === p.ParkID && String(e.Val1 || '').trim(); })
           .sort(function (a, b) { return (Number(a.Ordem) || 0) - (Number(b.Ordem) || 0); })
-          .forEach(function (e) { linhas.push(typeof nomeCurtoCelula === 'function' ? nomeCurtoCelula(String(e.Val1)) : String(e.Val1)); });
+          .forEach(function (e) {
+            /* 02/12/2026 (Robson): data de mobilização embaixo de cada técnico (coluna MobData). Bloco 1 editável; Blocos 2/3 "MOB: —". */
+            var nm = typeof nomeCurtoCelula === 'function' ? nomeCurtoCelula(String(e.Val1)) : String(e.Val1);
+            var mob = String(e.MobData == null ? '' : e.MobData).replace(/^'/, '').trim();
+            var mobH = p.Bloco === 'b1'
+              ? '<span class="ew-mob">MOB: <span class="ew-mob-v" contenteditable="true" data-row="' + Number(e._row) + '" data-park="' + esc(e.ParkID) + '" data-vazio="dd/mm/aaaa" title="Data de mobilização (dd/mm/aaaa)">' + esc(mob) + '</span></span>'
+              : '<span class="ew-mob">MOB: —</span>';
+            linhas.push(esc(nm) + '<br>' + mobH);
+          });
       } catch (e1) { }
-      out.push(mk('<span class="chip chip-wide ew-equipe-chip"><span class="chip-label">Equipe</span><span class="chip-value">' + (linhas.length ? linhas.map(esc).join('<br>') : '—') + '</span></span>'));
+      out.push(mk('<span class="chip chip-wide ew-equipe-chip"><span class="chip-label">Equipe</span><span class="chip-value">' + (linhas.length ? linhas.join('<br>') : '—') + '</span></span>'));
       out.forEach(function (c) { c.style.gridColumn = ''; });
       out[out.length - 1].style.gridColumn = '1 / -1';
       return out.map(function (c) { return c.outerHTML; }).join('');
@@ -1305,4 +1313,81 @@
   var ag = 0;
   new MutationObserver(function () { if (ag) return; ag = requestAnimationFrame(function () { ag = 0; try { decorar(); } catch (e) { } }); }).observe(document.body, { childList: true, subtree: true });
   setInterval(function () { try { decorar(); } catch (e) { } }, 3000);
+})();
+
+/* 02/12/2026 (Robson): MOB - DATA DE MOBILIZAÇÃO DE CADA TÉCNICO (RD_Equipe.MobData, texto dd/mm/aaaa).
+ * - Editável clicando na data (só Bloco 1). Valida dd/mm/aaaa; vazio apaga.
+ * - Técnico entra numa equipe do Bloco 1 -> MOB = hoje. Sai/vai pra Bloco 2/3 -> MOB apagado.
+ * - Projeto passa para o Bloco 1 -> MOB = hoje para toda a equipe (data de entrada). */
+(function () {
+  if (window.__ewMob) return; window.__ewMob = 1;
+  var st = document.createElement('style');
+  st.textContent = '.ew-equipe-chip .ew-mob{display:inline-block;font-size:.82em;font-weight:600;opacity:.75;margin-bottom:4px}' +
+    '.ew-equipe-chip .ew-mob-v{outline:none;cursor:text;min-width:5.5em;display:inline-block;border-bottom:1px dashed rgba(255,255,255,.35)}' +
+    '.ew-equipe-chip .ew-mob-v:empty:before{content:attr(data-vazio);opacity:.5}';
+  document.head.appendChild(st);
+  function hoje() { var d = new Date(); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
+  function eq() { try { return (DATA && DATA.equipe) || []; } catch (e) { return []; } }
+  function pq() { try { return (DATA && DATA.parques) || []; } catch (e) { return []; } }
+  function toast(m) { var d = document.createElement('div'); d.textContent = m; d.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#b3261e;color:#fff;padding:10px 16px;border-radius:8px;z-index:99999;font-weight:600'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
+  var orig = null;
+  function gravar(e, v) {
+    return Promise.resolve(orig({ action: 'updateCell', sheet: 'RD_Equipe', row: e._row, parkId: e.ParkID, field: 'MobData', value: v }))
+      .then(function (r) { if (r && r.ok !== false) e.MobData = v; else toast('Erro ao salvar MOB'); return r; })
+      .catch(function () { toast('Erro ao salvar MOB'); });
+  }
+  function rerender(b) { setTimeout(function () { try { renderBlock(b); } catch (e) { } }, 400); }
+  function instalar() {
+    if (typeof window.apiPost !== 'function') return false;
+    orig = window.apiPost;
+    window.apiPost = function (payload) {
+      var pr = orig.apply(this, arguments);
+      var P = payload || {};
+      if (P.action !== 'updateCell') return pr;
+      var ehTroca = P.sheet === 'RD_Equipe' && P.field === 'Val1';
+      var ehB1 = P.sheet === 'RD_Parques' && P.field === 'Bloco';
+      if (!ehTroca && !ehB1) return pr;
+      return Promise.resolve(pr).then(function (resp) {
+        if (!resp || resp.ok === false) return resp;
+        try {
+          if (ehTroca) {
+            var e = eq().filter(function (x) { return Number(x._row) === Number(P.row); })[0];
+            if (e) {
+              var p = pq().filter(function (x) { return x.ParkID === e.ParkID; })[0];
+              var tem = String(P.value == null ? '' : P.value).trim();
+              var v = tem && p && p.Bloco === 'b1' ? hoje() : '';
+              if (String(e.MobData || '') !== v) gravar(e, v).then(function () { if (p) rerender(p.Bloco); });
+            }
+          } else {
+            var p2 = pq().filter(function (x) { return Number(x._row) === Number(P.row); })[0];
+            if (p2 && !p2.Placeholder) {
+              var v2 = P.value === 'b1' ? hoje() : '';
+              var L = eq().filter(function (x) { return x.ParkID === p2.ParkID && String(x.Val1 || '').trim(); });
+              L.reduce(function (ac, x) { return ac.then(function () { return gravar(x, v2); }); }, Promise.resolve())
+                .then(function () { rerender(P.value); });
+            }
+          }
+        } catch (e9) { }
+        return resp;
+      });
+    };
+    try { apiPost = window.apiPost; } catch (e) { }
+    return true;
+  }
+  if (!instalar()) { var t = 0, iv = setInterval(function () { if (instalar() || ++t > 120) clearInterval(iv); }, 500); }
+  document.addEventListener('keydown', function (ev) { var el = ev.target; if (el && el.classList && el.classList.contains('ew-mob-v') && ev.key === 'Enter') { ev.preventDefault(); el.blur(); } }, true);
+  document.addEventListener('focusout', function (ev) {
+    var el = ev.target; if (!el || !el.classList || !el.classList.contains('ew-mob-v')) return;
+    ev.stopPropagation();
+    var v = el.textContent.replace(/\s+/g, '').trim();
+    var m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/);
+    var e = eq().filter(function (x) { return Number(x._row) === Number(el.dataset.row); })[0];
+    if (!e) return;
+    var atual = String(e.MobData || '').replace(/^'/, '');
+    if (v && !m) { toast('Data inválida. Use dd/mm/aaaa'); el.textContent = atual; return; }
+    if (m) { var a = m[3].length === 2 ? '20' + m[3] : m[3]; v = ('0' + m[1]).slice(-2) + '/' + ('0' + m[2]).slice(-2) + '/' + a; el.textContent = v; }
+    if (v === atual) return;
+    if (!orig) return;
+    gravar(e, v);
+  }, true);
 })();
