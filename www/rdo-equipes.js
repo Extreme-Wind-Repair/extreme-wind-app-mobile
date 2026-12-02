@@ -704,8 +704,13 @@
       if (un.length === 1 && String(td.innerText).indexOf('=') < 0) { td.innerText = un[0][1]; return; }
     } catch (e0) { }
     e.stopImmediatePropagation(); // nao deixa a pagina gravar
+    var digitado = String(td.innerText || '').trim();
     td.innerText = antes.has(td) ? antes.get(td) : '';
-    aviso('Titular só pode ser técnico da VAGAS (com matrícula): escolha um nome da lista. Segundo nome ou alternativa: escreva no campo Observação.');
+    /* 02/12/2026 (Robson): motivo especifico de por que o tecnico nao pode compor a equipe (aviso + texto embaixo da celula) */
+    var msgT = 'Titular só pode ser técnico da VAGAS (com matrícula): escolha um nome da lista. Segundo nome ou alternativa: escreva no campo Observação.';
+    try { if (typeof window.__ewMotivoRecusa === 'function') msgT = window.__ewMotivoRecusa(digitado, LISTA) || msgT; } catch (eM) { }
+    aviso(msgT);
+    try { var trM = td.closest('tr[data-row]'); if (trM && typeof window.__ewMotivoSet === 'function') window.__ewMotivoSet(trM.getAttribute('data-row'), msgT); } catch (eM2) { }
   }, true);
   setTimeout(carregar, 2500);
   setTimeout(carregar, 15000);
@@ -1408,6 +1413,24 @@
 (function () {
   if (window.__ewMotivoTit) return; window.__ewMotivoTit = 1;
   var ST = null, stAt = 0, pedido = null, MOT = {};
+  /* motivo da recusa feita na propria tela (trava do titular) */
+  window.__ewMotivoSet = function (row, txt) { MOT[String(row)] = txt; setTimeout(decorar, 50); };
+  window.__ewMotivoRecusa = function (digitado, lista) {
+    var bruto = String(digitado || '').trim();
+    if (bruto.indexOf('=') >= 0) return 'Não gravado: substituto na mesma célula não é aceito. Deixe só o titular e escreva o segundo nome no campo Observação.';
+    var q = nomeCel(bruto), ws = q.split(' ').filter(Boolean);
+    if (!ws.length) return '';
+    var casa = function (n) { var w = norm(n).split(' '); return ws.every(function (t) { return w.some(function (x) { return x.indexOf(t) === 0; }); }); };
+    var hits = (lista || []).filter(function (x) { return casa(x[1]); });
+    if (hits.length > 1) return 'Não gravado: "' + bruto + '" corresponde a ' + hits.length + ' técnicos da VAGAS (' + hits.slice(0, 3).map(function (x) { return x[0] + ' ' + curto(x[1]); }).join(', ') + (hits.length > 3 ? '…' : '') + '). Escolha o nome completo na lista.';
+    carregarStatus();
+    var st = ST ? Object.keys(ST).filter(function (m) { return casa(ST[m].nome); }) : [];
+    if (st.length === 1) {
+      var s0 = ST[st[0]];
+      return 'Não gravado: ' + st[0] + ' ' + curto(s0.nome) + ' está "' + (s0.status || 'sem status') + '" na VAGAS e por isso não pode ser titular' + (/desqualif|administ|deslig/i.test(s0.status) ? '' : ' agora') + '.';
+    }
+    return 'Não gravado: "' + bruto + '" não foi encontrado na VAGAS (sem matrícula). Escolha um nome da lista; nome fora da lista vai no campo Observação.';
+  };
   var css = document.createElement('style');
   css.textContent = 'td[data-field="Val1"][data-ew-motivo]::after{content:attr(data-ew-motivo);display:block;margin-top:3px;font-size:11px;font-weight:600;line-height:1.25;color:#ff8a80;white-space:normal}';
   document.head.appendChild(css);
