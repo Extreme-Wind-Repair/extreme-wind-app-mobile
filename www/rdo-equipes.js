@@ -881,6 +881,7 @@
       /* 02/12/2026 (Robson): sem caixa Card; Estado e Cidade numa caixa so (Cidade/Estado); Cintos foi para a direita
          (embaixo do Report EHS); no lugar dos Cintos, a equipe no padrao "MAT - NOME - UF". */
       pega('Card'); pega('Estado'); pega('Cidade'); pega('Cintos');
+      pega('Condicao');   /* 02/12/2026 (Robson): caixa Condição excluída - essa info vai em Observações gerais */
       var tipo = pega('Tipo'), sup = pega('Supervisor'), cli = pega('Cliente'), dat = pega('Data'), esp = pega('Especialista');
       var uf = ''; try { uf = typeof estadoDe === 'function' ? estadoDe(p) : String(p.Estado || ''); } catch (e0) { }
       var cidRaw = String(p.Cidade == null ? '' : p.Cidade).trim(), mm = cidRaw.match(/^(.*?)\s*\/\s*([A-Za-z]{2})$/);
