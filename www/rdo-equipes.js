@@ -228,11 +228,11 @@
       if (!CINTOS || typeof DATA === 'undefined' || !DATA || !DATA.parques || !DATA.parques.length || typeof CINTOS_PADRAO === 'undefined') return false;
       var mudou = false;
       DATA.parques.forEach(function (p) {
-        if (!p || !p.ParkID || p.Placeholder || CINTOS_PADRAO[p.ParkID]) return;
+        if (!p || !p.ParkID || p.Placeholder) return;   // 02/12: a Lista de Cintos (Almoxarifado) manda sobre a lista fixa antiga; o digitado no card (coluna Cintos) continua mandando
         var ach = cintosDoParque(p.NomeParque, p.Fabricante); if (!ach.length) return;
         var vistos = {}, linhas = [];
         ach.forEach(function (e) { var l = linhaCinto(e); if (l && !vistos[l]) { vistos[l] = 1; linhas.push(l); } });
-        if (linhas.length) { CINTOS_PADRAO[p.ParkID] = linhas.join('\n'); mudou = true; }
+        if (linhas.length && CINTOS_PADRAO[p.ParkID] !== linhas.join('\n')) { CINTOS_PADRAO[p.ParkID] = linhas.join('\n'); mudou = true; }
       });
       if (mudou && typeof renderBlock === 'function') ['b1', 'b2', 'b3'].forEach(function (b) { try { renderBlock(b); } catch (e) { } });
       return true;
