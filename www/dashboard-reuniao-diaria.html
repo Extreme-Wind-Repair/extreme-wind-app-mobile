@@ -35,27 +35,13 @@
   body.focus-mode{padding-top:14px;}
   /* MODO EMBUTIDO (08/10/2026, Robson): dentro do index.html o cabecalho proprio da pagina some (a barra do topo do app ja mostra titulo/caminho/data) e os botoes Modo Diurno/Tela Cheia sobem para a barra do topo, ao lado de "Atualizado". Fora do index.html (pagina aberta direto) nada muda. */
   body.embedded header{display:none;}
-  /* BAIXAR PDF (11/11/2026, Robson): terceiro botao, abaixo de Tela Cheia */
-  .pdf-toggle{
-    position:fixed; top:112px; right:16px; z-index:200;
-    background:var(--panel); border:1px solid var(--line); color:var(--text);
-    border-radius:20px; padding:9px 18px; font-size:14px; font-weight:700;
-    cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,.25);
-  }
-  .pdf-toggle:disabled{opacity:.7; cursor:progress;}
-  body.focus-mode .pdf-toggle{display:none;}
-  body.embedded .theme-toggle, body.embedded .fullscreen-toggle, body.embedded .pdf-toggle{display:none;}
+  body.embedded .theme-toggle, body.embedded .fullscreen-toggle{display:none;}
   body.embedded .sync-inline:not(.err){display:none;}
   body.embedded .sync-inline{margin:0 0 12px;}
   @media (max-width: 640px){
     .fullscreen-toggle{top:auto; bottom:16px; right:16px;}
-    .pdf-toggle{top:auto; bottom:64px; right:16px;}
   }
-  /* durante a geracao do PDF: mostra os blocos 1, 2 e 3 de uma vez (so por instantes) */
-  body.pdf-gerando .block-view#b1, body.pdf-gerando .block-view#b2, body.pdf-gerando .block-view#b3,
-  body.pdf-gerando .block-view#b4, body.pdf-gerando .block-view#b5{display:block !important;}
   @media (min-width: 641px){
-    .pdf-toggle{width:150px; text-align:center; white-space:nowrap;}
     .fullscreen-toggle{width:150px; text-align:center; white-space:nowrap; top:64px;}
     .theme-toggle{width:150px; text-align:center; white-space:nowrap;}
   }
@@ -654,7 +640,6 @@
 
   <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()">☀️ Modo Diurno</button>
   <button class="fullscreen-toggle" id="fullscreenToggleBtn" onclick="toggleFullscreen()">⛶ Tela Cheia</button>
-  <button class="pdf-toggle" id="pdfBtn" onclick="baixarPdfReuniao()">📄 Baixar PDF</button>
 
   <div class="undo-toast" id="undoToast" hidden>
     <span class="undo-msg" id="undoToastMsg"></span>
@@ -4290,107 +4275,12 @@
     });
   });
 
-  /* ============ BAIXAR PDF (11/11/2026, Robson) ============
-     Um PDF com as 5 abas (Parques Ativos, Mobilizacao, Aprovacao de Documentacoes, Novas Demandas e Temas Diversos), do jeito que aparecem
-     na tela (tema atual: Modo Diurno/Noturno). Cada parque e "fotografado" inteiro (html2canvas) e colocado
-     em paginas A4 deitadas sem cortar no meio; parque mais alto que a pagina e reduzido para caber.
-     As bibliotecas so carregam no 1o clique. */
-  const PDF_LIBS = [
-    'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
-  ];
-  function carregarScript(src){
-    return new Promise(function(ok, falha){
-      if (document.querySelector('script[src="' + src + '"]')) return ok();
-      const s = document.createElement('script'); s.src = src; s.onload = function(){ ok(); }; s.onerror = function(){ falha(new Error('Falha ao carregar ' + src)); };
-      document.head.appendChild(s);
-    });
-  }
-  function pdfBtnTexto(txt){
-    const b = document.getElementById('pdfBtn'); if (b) b.textContent = txt;
-    if (window.__rdTopPdf) window.__rdTopPdf.textContent = txt;
-  }
-  let _pdfGerando = false;
-  async function baixarPdfReuniao(){
-    if (_pdfGerando) return;
-    _pdfGerando = true;
-    const btn = document.getElementById('pdfBtn'); if (btn) btn.disabled = true;
-    if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* salva a celula em edicao antes */
-    try{
-      pdfBtnTexto('⏳ Preparando…');
-      for (const src of PDF_LIBS) await carregarScript(src);
-      const jsPDF = window.jspdf.jsPDF;
-      document.body.classList.add('pdf-gerando');
-      await new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(r); }); });
-      const BLOCOS = [
-        { id:'b1', nome:'Parques Ativos' },
-        { id:'b2', nome:'Mobilização' },
-        { id:'b3', nome:'Aprovação de Documentações' },
-        { id:'b4', nome:'Novas Demandas' },
-        { id:'b5', nome:'Temas Diversos' }
-      ];
-      const itens = [];
-      BLOCOS.forEach(function(b){
-        const view = document.getElementById((window.RD_HIST && window.RD_HIST.ativo ? 'rdh-' : '') + b.id); /* RD-HISTORICO: no modo historico, o PDF sai da reuniao aberta */
-        Array.prototype.slice.call(view ? view.children : []).forEach(function(el){ if (el.offsetHeight > 0) itens.push({ bloco: b.nome, el: el }); });
-      });
-      const cs = getComputedStyle(document.body);
-      const paraHex = function(c, padrao){
-        const m = String(c || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
-        if (!m || (m[4] != null && Number(m[4]) === 0)) return padrao;
-        return '#' + [m[1], m[2], m[3]].map(function(n){ return Number(n).toString(16).padStart(2, '0'); }).join('');
-      };
-      const corFundo = paraHex(cs.backgroundColor, '#0b1e33');
-      const corTexto = paraHex(cs.color, '#ffffff');
-      const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
-      const W = 297, H = 210, M = 8, TOPO = 16;
-      const hoje = (window.RD_HIST && window.RD_HIST.ativo && window.RD_HIST.dataObj) ? window.RD_HIST.dataObj : new Date(); /* RD-HISTORICO: data da reuniao aberta */
-      const dataBR = String(hoje.getDate()).padStart(2,'0') + '/' + String(hoje.getMonth()+1).padStart(2,'0') + '/' + hoje.getFullYear();
-      let y = H, blocoAtual = null, primeira = true;
-      function novaPagina(bloco){
-        if (!primeira) doc.addPage();
-        primeira = false;
-        doc.setFillColor(corFundo); doc.rect(0, 0, W, H, 'F');
-        doc.setTextColor(corTexto); doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-        doc.text('Reunião Diária — ' + bloco, M, 10);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-        doc.text(dataBR + ' · pág. ' + doc.getNumberOfPages(), W - M, 10, { align:'right' });
-        y = TOPO;
-      }
-      for (let i = 0; i < itens.length; i++){
-        pdfBtnTexto('⏳ Gerando PDF ' + (i + 1) + '/' + itens.length);
-        const it = itens[i];
-        const canvas = await html2canvas(it.el, { scale: 1.5, useCORS: true, backgroundColor: corFundo, logging: false,
-          windowWidth: document.documentElement.scrollWidth });
-        let w = W - 2 * M, h = canvas.height * w / canvas.width;
-        const maxH = H - TOPO - M;
-        if (h > maxH){ w = w * maxH / h; h = maxH; }
-        if (it.bloco !== blocoAtual || y + h > H - M){ novaPagina(it.bloco); blocoAtual = it.bloco; }
-        doc.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', M, y, w, h);
-        y += h + 4;
-      }
-      if (!itens.length){ novaPagina('sem dados'); }
-      const nomeArq = 'Reuniao-Diaria-' + hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0') + '-' + String(hoje.getDate()).padStart(2,'0') + '.pdf';
-      doc.save(nomeArq);
-    } catch(err){
-      console.error('Falha ao gerar PDF:', err);
-      alert('Não foi possível gerar o PDF: ' + (err && err.message ? err.message : err));
-    } finally {
-      document.body.classList.remove('pdf-gerando');
-      pdfBtnTexto('📄 Baixar PDF');
-      if (btn) btn.disabled = false;
-      _pdfGerando = false;
-    }
-  }
-
   /* MODO EMBUTIDO (08/10/2026, Robson): ver CSS "body.embedded". Cria os botoes na barra do topo do index.html (mesma origem) e os mostra so quando esta aba esta ativa. */
   function syncTopBtns(){
     try{
       const t = document.getElementById('themeToggleBtn'), f = document.getElementById('fullscreenToggleBtn');
       if (window.__rdTopTheme && t) window.__rdTopTheme.textContent = t.textContent;
       if (window.__rdTopFs && f) window.__rdTopFs.textContent = f.textContent;
-      const pb = document.getElementById('pdfBtn');
-      if (window.__rdTopPdf && pb) window.__rdTopPdf.textContent = pb.textContent;
     }catch(e){}
   }
   (function embutirBotoesNoTopo(){
@@ -4415,7 +4305,6 @@
       }
       window.__rdTopTheme = mk(function(){ toggleTheme(); });
       window.__rdTopFs = mk(function(){ toggleFullscreen(); });
-      window.__rdTopPdf = mk(function(){ baixarPdfReuniao(); });
       badge.parentNode.insertBefore(wrap, badge);
       function vis(){
         const fe = window.frameElement;
@@ -4435,15 +4324,17 @@
 </script>
 <!-- RD-HISTORICO:INICIO (02/12/2026): Histórico da Reunião Diária. Botão "💾 Guardar Reunião" (manual), cópia automática às 12h (seg-sex)
      e "🕘 Reuniões Anteriores" (calendário + busca; abre o dia guardado no mesmo visual, SOMENTE LEITURA).
+     v2 (02/12/2026, Robson): busca específica (o quê + projeto + equipe + período) com resultado em RESUMO, só do que foi pedido;
+     a reunião inteira só abre pelo botão "Ver reunião do dia" ou pelo calendário. O "Baixar PDF" saiu da página.
      Grava num Apps Script PRÓPRIO (planilha "Histórico Reunião Diária"), nunca nas abas RD_* nem no Apps Script da Reunião Diária.
-     Para remover: apagar daqui até RD-HISTORICO:FIM e as 2 linhas marcadas "RD-HISTORICO" em baixarPdfReuniao(). -->
+     Para remover: apagar daqui até RD-HISTORICO:FIM. -->
 <style id="rdHistCss">
   .rdh-btn{position:fixed; right:16px; z-index:200; background:var(--panel); border:1px solid var(--line); color:var(--text);
     border-radius:20px; padding:9px 18px; font-size:14px; font-weight:700; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,.25);}
   .rdh-btn:disabled{opacity:.7; cursor:progress;}
-  #rdhGuardarBtn{top:160px;} #rdhAnterioresBtn{top:208px;}
+  #rdhGuardarBtn{top:112px;} #rdhAnterioresBtn{top:160px;}
   @media (min-width: 641px){ .rdh-btn{width:150px; text-align:center; white-space:nowrap;} }
-  @media (max-width: 640px){ #rdhGuardarBtn{top:auto; bottom:112px;} #rdhAnterioresBtn{top:auto; bottom:160px;} }
+  @media (max-width: 640px){ #rdhGuardarBtn{top:auto; bottom:64px;} #rdhAnterioresBtn{top:auto; bottom:112px;} }
   body.focus-mode .rdh-btn, body.embedded .rdh-btn{display:none;}
 
   /* modo histórico: o conteúdo de hoje some (continua carregado por baixo) e entra o retrato do dia */
@@ -4452,7 +4343,6 @@
   body.rd-hist-ativo #kpisBox, body.rd-hist-ativo #blockNav, body.rd-hist-ativo #b3Toolbar, body.rd-hist-ativo #footNote{display:none !important;}
   body.rd-hist-ativo .block-view#b1, body.rd-hist-ativo .block-view#b2, body.rd-hist-ativo .block-view#b3,
   body.rd-hist-ativo .block-view#b4, body.rd-hist-ativo .block-view#b5{display:none !important;}
-  body.pdf-gerando .hist-view{display:block !important;}
   .rdh-faixa{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 14px;
     padding:10px 14px; border-radius:12px; background:var(--panel); border:2px solid var(--warn); color:var(--text);}
   .rdh-faixa .rdh-tit{font-weight:800; font-size:16px;}
@@ -4473,12 +4363,12 @@
   /* janela "Reuniões Anteriores" */
   #rdhModal{position:fixed; inset:0; z-index:400; background:rgba(2,10,18,.65); display:none; align-items:flex-start; justify-content:center; padding:24px 16px; overflow:auto;}
   #rdhModal.aberto{display:flex;}
-  .rdh-caixa{background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:14px; width:100%; max-width:1000px; padding:18px; box-shadow:0 12px 40px rgba(0,0,0,.45);}
+  .rdh-caixa{background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:14px; width:100%; max-width:1280px; padding:18px; box-shadow:0 12px 40px rgba(0,0,0,.45);}
   .rdh-topo{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
   .rdh-topo h3{margin:0; font-size:18px;}
   .rdh-fechar{margin-left:auto; background:none; border:none; color:var(--text); font-size:20px; cursor:pointer;}
-  .rdh-grade{display:grid; grid-template-columns:300px 1fr; gap:18px;}
-  @media (max-width: 760px){ .rdh-grade{grid-template-columns:1fr;} }
+  .rdh-grade{display:grid; grid-template-columns:270px minmax(0,1fr); gap:18px;}
+  @media (max-width: 900px){ .rdh-grade{grid-template-columns:minmax(0,1fr);} .rdh-grade > div:first-child{order:2;} }
   .rdh-cal{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px;}
   .rdh-cal-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-weight:800; text-transform:capitalize;}
   .rdh-cal-nav button{background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:6px; padding:3px 10px; cursor:pointer;}
@@ -4496,8 +4386,40 @@
   .rdh-filtros{display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:10px;}
   .rdh-filtros .linha{display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:var(--muted);}
   .rdh-filtros input, .rdh-filtros select{background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:14px; font-family:inherit;}
-  .rdh-filtros input[type=search]{width:100%; box-sizing:border-box;}
-  .rdh-res{max-height:60vh; overflow:auto;}
+  .rdh-campos{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px 10px;}
+  @media (max-width: 640px){ .rdh-campos{grid-template-columns:minmax(0,1fr) minmax(0,1fr);} .rdh-campos label:first-child, .rdh-campos .larga{grid-column:1 / -1;} }
+  .rdh-campos label{display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:700; color:var(--muted); min-width:0;}
+  .rdh-campos select, .rdh-campos input{width:100%; box-sizing:border-box; min-width:0;}
+  .rdh-campos select:disabled{opacity:.55;}
+  .rdh-linha-btn{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:4px;}
+  .rdh-dica{font-size:12px; color:var(--muted);}
+  .rdh-res{max-height:68vh; overflow:auto;}
+  .rdh-res-topo{font-weight:800; font-size:14px; margin:4px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--line);}
+  .rdh-sec{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:12px;}
+  .rdh-sec-tit{font-weight:800; font-size:15px; margin-bottom:8px;}
+  .rdh-sec-tit span{font-weight:600; font-size:12.5px; color:var(--muted); margin-left:6px;}
+  .rdh-sub-tit{font-weight:800; font-size:13px; margin:12px 0 6px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em;}
+  .rdh-chips{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;}
+  .rdh-chip{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:6px 12px; font-size:12px; color:var(--muted);}
+  .rdh-chip b{display:block; font-size:20px; color:var(--text); line-height:1.15;}
+  .rdh-obs{font-size:12.5px; color:var(--muted); margin-bottom:8px;}
+  .rdh-tab-wrap{overflow-x:auto;}
+  .rdh-tab{width:100%; border-collapse:collapse; font-size:12.5px;}
+  .rdh-tab th{text-align:left; color:var(--muted); font-weight:700; padding:5px 8px; border-bottom:1px solid var(--line); white-space:nowrap;}
+  .rdh-tab td{padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top;}
+  .rdh-tab details{margin-top:4px; font-size:12px;} .rdh-tab summary{cursor:pointer; color:var(--muted);}
+  .rdh-tab a{color:var(--brand); font-weight:700; text-decoration:none;}
+  .rdh-nowrap{white-space:nowrap;}
+  .rdh-mut{color:var(--muted);}
+  .rdh-barra{display:inline-block; width:56px; height:7px; border-radius:4px; background:var(--panel2); border:1px solid var(--line); vertical-align:middle; overflow:hidden;}
+  .rdh-barra i{display:block; height:100%; background:var(--ok);}
+  .rdh-fase{border-top:1px solid var(--line); padding:8px 0;}
+  .rdh-fase:first-of-type{border-top:none;}
+  .rdh-fase-dt{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:800; font-size:13px; margin-bottom:4px;}
+  .rdh-fase-dt span{font-weight:600; color:var(--muted);}
+  .rdh-fase-txt{white-space:pre-wrap; font-size:13px; line-height:1.45;}
+  .rdh-fase-txt mark, .rdh-tab mark{background:var(--warn); color:#000; border-radius:3px; padding:0 2px;}
+  .rdh-acao.mini{padding:3px 9px; font-size:12px; margin-left:auto;}
   .rdh-item{padding:10px 12px; border:1px solid var(--line); background:var(--panel); border-radius:10px; margin-bottom:8px; cursor:pointer;}
   .rdh-item:hover{border-color:var(--brand);}
   .rdh-item .l1{font-weight:800; font-size:14px;}
@@ -4639,7 +4561,8 @@
       data: chaveData(new Date()), origem: origem, completa: true, por: origem === 'manual' ? quemSou() : ('Automático (tela) — ' + quemSou()),
       html: html,
       dados: { parques: copia(DATA.parques), equipe: copia(DATA.equipe), aprovados: copia(DATA.aprovados), notas: copia(DATA.notas), tecnicos: copia(DATA.tecnicos) },
-      projetos: projetosDaTela()
+      projetos: projetosDaTela(),
+      quadros: quadrosDaTela()   /* v2: base da busca específica */
     };
   }
   async function guardar(origem){
@@ -4829,21 +4752,17 @@
             '<div class="rdh-legenda"><span><i style="background:var(--ok)"></i>completa</span><span><i style="background:var(--warn)"></i>só dados da planilha</span></div>' +
             '<div class="rdh-ultimas" data-rdh-ultimas></div></div>' +
           '<div>' +
-            '<div class="rdh-filtros">' +
-              '<input type="search" data-rdh-q placeholder="Buscar em todas as reuniões: parque, técnico, assunto… (ex.: guindaste, Gameleira)">' +
-              '<div class="linha">De <input type="date" data-rdh-de> até <input type="date" data-rdh-ate>' +
-                '<select data-rdh-bloco><option value="">Todos os blocos</option>' + BLOCOS.map(function(b){ return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('') + '</select>' +
-                '<button type="button" class="rdh-acao pri" data-rdh-ir>Buscar</button></div>' +
-            '</div>' +
-            '<div class="rdh-res" data-rdh-res><div class="rdh-vazio">Digite um termo e clique em Buscar, ou escolha um dia no calendário.</div></div>' +
+            htmlFiltros() +
+            '<div class="rdh-res" data-rdh-res><div class="rdh-vazio">Escolha o que quer ver (ex.: RDO), o projeto, a equipe e o período, e clique em Buscar.<br>Para abrir a reunião inteira de um dia, use o calendário.</div></div>' +
           '</div>' +
         '</div>' +
       '</div>';
     document.body.appendChild(m);
     m.addEventListener('click', function(e){ if (e.target === m) fecharModal(); });
     m.querySelector('[data-rdh-fechar]').addEventListener('click', fecharModal);
-    m.querySelector('[data-rdh-ir]').addEventListener('click', buscar);
-    m.querySelector('[data-rdh-q]').addEventListener('keydown', function(e){ if (e.key === 'Enter') buscar(); });
+    m.querySelector('[data-f-ir]').addEventListener('click', buscarEsp);
+    m.querySelector('[data-f-q]').addEventListener('keydown', function(e){ if (e.key === 'Enter') buscarEsp(); });
+    m.querySelector('[data-f-proj]').addEventListener('change', function(){ preencherEquipes(m); });
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && m.classList.contains('aberto')) fecharModal(); });
     return m;
   }
@@ -4863,7 +4782,7 @@
         }).join('')
       : '<div class="rdh-vazio" style="cursor:default">Nenhuma reunião guardada ainda.</div>';
     m.querySelectorAll('[data-rdh-ultimas] [data-dia]').forEach(function(el){ el.addEventListener('click', function(){ abrirDia(el.getAttribute('data-dia')); }); });
-    setTimeout(function(){ const q = m.querySelector('[data-rdh-q]'); if (q) q.focus(); }, 30);
+    preencherProjetos(m);
   }
   function fecharModal(){ const m = document.getElementById('rdhModal'); if (m) m.classList.remove('aberto'); }
   function desenhaCalendario(){
@@ -4899,35 +4818,364 @@
     marcas.forEach(function(m){ if (m[0] < pos) return; out += h.slice(pos, m[0]) + '<mark>' + h.slice(m[0], m[1]) + '</mark>'; pos = m[1]; });
     return out + h.slice(pos);
   }
-  async function buscar(){
+  /* ---------------- busca específica (v2): resultado em RESUMO, só do que foi pedido ---------------- */
+  /* Os quadros de cada card, na ordem em que aparecem. "sel" = onde o quadro está dentro do .panel do projeto. */
+  const TIPOS = [
+    { id:'rdo',       nome:'RDO' },
+    { id:'status',    nome:'Status do projeto' },
+    { id:'obs',       nome:'Observações gerais',               sel:'[data-rh-box]' },
+    { id:'rh',        nome:'RH / Tramitação de Documentação',  sel:'[data-rh2-box]' },
+    { id:'frota',     nome:'Veículos / Frota',                 sel:'[data-frota-box]' },
+    { id:'compras',   nome:'Solicitação de Compras / Aluguel', sel:'.compras-box' },
+    { id:'envios',    nome:'Envios Logísticos / Requisições',  sel:'.envios-box' },
+    { id:'integ',     nome:'Data Integração Cliente',          sel:'.integ-cliente-box' },
+    { id:'evid',      nome:'Evidências Reparo',                sel:'[data-evid-box]' },
+    { id:'ehs',       nome:'Segurança / EHS',                  sel:'[data-ehs-box]' },
+    { id:'horas',     nome:'Horas',                            sel:'[data-horas-box]' },
+    { id:'gantt',     nome:'Planejamento (Gantt)',             sel:'[data-gantt]' },
+    { id:'equipe',    nome:'Equipe (técnicos)' },
+    { id:'aprovados', nome:'Aprovados (backup)',               sel:'.aprovados-box' },
+    { id:'notas',     nome:'Notas (Novas Demandas / Temas Diversos)' }
+  ];
+  const TIPO_NOME = {}; TIPOS.forEach(function(t){ TIPO_NOME[t.id] = t.nome; });
+
+  /* "SÃO VITOR - EQ. 1" (card) e "SÃO VITOR 1" (RDO) -> { projeto:"SÃO VITOR", equipe:"EQ. 1" } (igual ao Apps Script) */
+  function parseNome(n){
+    n = String(n || '').replace(/\s+/g, ' ').trim();
+    let m = n.match(/^(.*?)\s*-\s*(?:EQ\.?|EQUIPE)\s*(\d+)$/i);
+    if (m) return { projeto: m[1].trim(), equipe: 'EQ. ' + Number(m[2]) };
+    m = n.match(/^(.*\S)\s+(\d{1,2})$/);
+    if (m) return { projeto: m[1].trim(), equipe: 'EQ. ' + Number(m[2]) };
+    return { projeto: n, equipe: '' };
+  }
+  /* nome do RDO -> projeto/equipe do CARD (respeita os apelidos da tela: "UNIÃO DOS VENTOS 1" = "UDV - EQ. 1", "OITIS MCU 1" = "OITIS 1"...) */
+  const cacheInfo = {};
+  function infoDe(nome){
+    const k = String(nome || '');
+    if (cacheInfo[k]) return cacheInfo[k];
+    let r = null;
+    try{
+      if (typeof normalizeParkName === 'function'){
+        const a = normalizeParkName(k), g = typeof parkAliasGroup === 'function' ? parkAliasGroup(a) : null;
+        const c = (DATA.parques || []).find(function(p){
+          if (p.Placeholder || !p.NomeParque) return false;
+          const b = normalizeParkName(p.NomeParque);
+          return b === a || (g && g.indexOf(b) >= 0);
+        });
+        if (c) r = parseNome(c.NomeParque);
+      }
+    }catch(e){}
+    return (cacheInfo[k] = r || parseNome(k));
+  }
+  function chaveProj(p){ return norm(p).replace(/\s+/g, ' ').trim(); }
+
+  /* texto do quadro em linhas (o que aparece na tela; no seletor, só a opção escolhida) */
+  function textoLinhas(el){
+    const c = el.cloneNode(true);
+    const sOrig = el.querySelectorAll('select');
+    c.querySelectorAll('select').forEach(function(s, i){
+      const o = sOrig[i];
+      s.replaceWith(document.createTextNode(o && o.selectedIndex >= 0 ? o.options[o.selectedIndex].text : ''));
+    });
+    c.querySelectorAll('script,style,button,.panel-footer,.ab-title,.ap-title,.frota-muted').forEach(function(n){ n.remove(); });
+    let out = '';
+    (function rec(n){
+      if (n.nodeType === 3){ out += n.nodeValue.replace(/\s+/g, ' '); return; }
+      if (n.nodeType !== 1) return;
+      const tg = n.tagName;
+      if (tg === 'BR'){ out += '\n'; return; }
+      if (tg === 'INPUT'){ if (n.value) out += ' ' + n.value + ' '; return; }
+      const bloco = /^(DIV|P|LI|TR|H[1-6]|TABLE|TBODY|THEAD|UL|OL|SECTION)$/.test(tg);
+      if (bloco) out += '\n';
+      if (tg === 'TD' || tg === 'TH') out += ' | ';
+      n.childNodes.forEach(rec);
+      out += bloco ? '\n' : ' ';   /* espaço entre pedaços em linha ("Produtivo Setup", não "ProdutivoSetup") */
+    })(c);
+    const ls = out.replace(/[⠿×]/g, '\n').split('\n').map(function(l){ return l.replace(/\s+/g, ' ').replace(/^\s*\|\s*/, '').replace(/\s*\|\s*$/, '').trim(); })
+      .filter(function(l){ return l && l !== '—' && l !== '|' && !(l.length > 12 && /^[\d\/\s.:–-]+$/.test(l)); }); /* sem eixos de gráfico (só datas) */
+    /* tópicos numerados: "1" + texto -> "1. texto" (tópico vazio sai); rótulo + valor -> "rótulo: valor" */
+    const ROTULO = /^(Atividade realizada|Stand-by \(motivo\)|Próxima atividade|Último completo|Pendências)$/i;
+    const r = [];
+    for (let i = 0; i < ls.length; i++){
+      const l = ls[i], nx = ls[i + 1];
+      if (/^\d{1,2}$/.test(l)){ if (nx && !/^\d{1,2}$/.test(nx)){ r.push(l + '. ' + nx); i++; } continue; }
+      if (ROTULO.test(l) && nx){ r.push(l + ': ' + nx); i++; continue; }
+      if (r[r.length - 1] !== l) r.push(l);
+    }
+    return r.join('\n');
+  }
+  /* equipe: 1 linha por técnico (nome · certificação · observação), sem as colunas de bônus */
+  function textoEquipe(table){
+    const linhas = [];
+    Array.prototype.forEach.call(table.tBodies || [], function(tb){
+      Array.prototype.forEach.call(tb.rows, function(tr){
+        const cs = Array.prototype.slice.call(tr.cells, 0, 3).map(function(td){ return textoLinhas(td).replace(/\n/g, ' '); }).filter(Boolean);
+        if (cs.length) linhas.push(cs.join(' · '));
+      });
+    });
+    return linhas.join('\n');
+  }
+  /* 1 item por quadro de cada projeto (é o que a busca específica consulta) */
+  function quadrosDaTela(){
+    const out = [];
+    ['b1','b2','b3'].forEach(function(b){
+      document.querySelectorAll('#' + b + ' .panel[data-parkid]').forEach(function(panel){
+        if (panel.classList.contains('blank-panel')) return;
+        const h2 = panel.querySelector('[data-field="NomeParque"]');
+        const parque = h2 ? h2.textContent.trim() : '';
+        if (!parque) return;
+        const pn = parseNome(parque), id = panel.getAttribute('data-parkid');
+        const add = function(tipo, texto){
+          texto = String(texto || '').trim();
+          if (!texto || /^Carregando/i.test(texto)) return;
+          out.push({ bloco: b, parkId: id, parque: parque, projeto: pn.projeto, equipe: pn.equipe, tipo: tipo, texto: texto.slice(0, 20000) });
+        };
+        const st = panel.querySelector('select[data-field="Status"]');
+        const resumoRdo = panel.querySelector('[data-rdo-resumo-box]');
+        add('status', (st && st.selectedIndex >= 0 ? st.options[st.selectedIndex].text : '') + (resumoRdo ? '\n' + textoLinhas(resumoRdo) : ''));
+        TIPOS.forEach(function(t){ if (t.sel){ const el = panel.querySelector(t.sel); if (el) add(t.id, textoLinhas(el)); } });
+        const tb = panel.querySelector('[data-equipe-body]');
+        if (tb && tb.closest('table')) add('equipe', textoEquipe(tb.closest('table')));
+      });
+    });
+    ['b4','b5'].forEach(function(b){
+      document.querySelectorAll('#' + b + ' .note-item').forEach(function(li){
+        if (li.classList.contains('blank-item')) return;
+        const t = ((li.querySelector('.txt') || li).textContent || '').trim();
+        if (t) out.push({ bloco: b, parkId: '', parque: '', projeto: '', equipe: '', tipo: 'notas', texto: t });
+      });
+    });
+    return out;
+  }
+
+  /* lista de projetos/equipes para os filtros: cards de hoje + RDOs + o que já existe no histórico */
+  let nomesServidor = null;
+  async function listaProjetos(){
+    if (!nomesServidor){
+      try{ const r = await histGet({ acao:'filtros' }); nomesServidor = (r && r.ok && r.nomes) || []; }catch(e){ nomesServidor = []; }
+    }
+    const mapa = {};
+    const add = function(projeto, equipe){
+      projeto = String(projeto || '').trim(); if (!projeto) return;
+      const k = chaveProj(projeto);
+      const m = mapa[k] || (mapa[k] = { nome: projeto, equipes: {} });
+      if (equipe) m.equipes[equipe] = true;
+    };
+    (DATA.parques || []).forEach(function(p){ if (!p.Placeholder && p.NomeParque){ const i = parseNome(p.NomeParque); add(i.projeto, i.equipe); } });
+    (DATA.relatorios || []).forEach(function(r){ const i = infoDe(r.Parque); add(i.projeto, i.equipe); });
+    nomesServidor.forEach(function(n){ const i = infoDe(n.projeto + (n.equipe ? ' - ' + n.equipe : '')); add(i.projeto, i.equipe); });
+    return Object.keys(mapa).sort().map(function(k){
+      return { chave: k, nome: mapa[k].nome, equipes: Object.keys(mapa[k].equipes).sort(function(a, b){ return (parseInt(a.replace(/\D/g, '')) || 0) - (parseInt(b.replace(/\D/g, '')) || 0); }) };
+    });
+  }
+
+  /* RDOs do período: cópia do histórico (aba RDOs) + os da API de hoje (os de hoje prevalecem) */
+  async function rdosPeriodo(de, ate){
+    const porId = {};
+    try{
+      const r = await histGet({ acao:'rdos', de: de, ate: ate });
+      ((r && r.ok && r.rdos) || []).forEach(function(x){ if (x && x.ID) porId[x.ID] = x; });
+    }catch(e){}
+    const ativ = {};
+    (DATA.atividades || []).forEach(function(a){ const k = String(a.Relatorio_ID || ''); (ativ[k] = ativ[k] || []).push(a); });
+    (DATA.relatorios || []).forEach(function(x){
+      const d = dataRdo(x);
+      if ((de && d < de) || (ate && d > ate)) return;
+      porId[x.ID] = Object.assign({}, x, { atividades: ativ[String(x.ID)] || (porId[x.ID] && porId[x.ID].atividades) || [] });
+    });
+    return Object.keys(porId).map(function(k){ return porId[k]; });
+  }
+  function dataRdo(r){
+    const v = String(r.Data_exp == null ? '' : r.Data_exp).trim();
+    let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+    m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if (m) return m[3] + '-' + m[2] + '-' + m[1];
+    return v;
+  }
+  function hora(v){ const m = String(v == null ? '' : v).match(/(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; }
+  function ddmm(k){ const m = String(k).split('-'); return m[2] + '/' + m[1]; }
+  function linkSeguro(u){ u = String(u || '').trim(); return /^https:\/\//i.test(u) ? u : ''; }
+  function casaPalavras(texto, palavras){
+    if (!palavras.length) return true;
+    const b = norm(texto);
+    return palavras.every(function(w){ return new RegExp('(^|[^a-z0-9])' + norm(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(b); });
+  }
+
+  /* ---------- formulário ---------- */
+  function htmlFiltros(){
+    const hoje = new Date(), ini = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 30);
+    return '<div class="rdh-filtros">' +
+      '<div class="rdh-campos">' +
+        '<label>O quê<select data-f-tipo><option value="">Tudo do projeto</option>' + TIPOS.map(function(t){ return '<option value="' + t.id + '">' + esc(t.nome) + '</option>'; }).join('') + '</select></label>' +
+        '<label>Projeto<select data-f-proj><option value="">Todos os projetos</option></select></label>' +
+        '<label>Equipe<select data-f-eq><option value="">Todas as equipes</option></select></label>' +
+        '<label>De<input type="date" data-f-de value="' + chaveData(ini) + '"></label>' +
+        '<label>Até<input type="date" data-f-ate value="' + chaveData(hoje) + '"></label>' +
+        '<label class="larga">Contém (opcional)<input type="search" data-f-q placeholder="ex.: guindaste, Evair, pá 63"></label>' +
+      '</div>' +
+      '<div class="rdh-linha-btn"><button type="button" class="rdh-acao pri" data-f-ir>🔎 Buscar</button>' +
+      '<span class="rdh-dica">O resultado mostra só o que foi pedido. A reunião inteira abre pelo botão "📅 Ver reunião do dia" ou pelo calendário.</span></div>' +
+    '</div>';
+  }
+  let PROJETOS = [];
+  async function preencherProjetos(m){
+    const sp = m.querySelector('[data-f-proj]'), atual = sp.value;
+    PROJETOS = await listaProjetos();
+    sp.innerHTML = '<option value="">Todos os projetos</option>' + PROJETOS.map(function(p){ return '<option value="' + esc(p.chave) + '">' + esc(p.nome) + '</option>'; }).join('');
+    sp.value = atual;
+    preencherEquipes(m);
+  }
+  function preencherEquipes(m){
+    const se = m.querySelector('[data-f-eq]'), atual = se.value;
+    const p = PROJETOS.find(function(x){ return x.chave === m.querySelector('[data-f-proj]').value; });
+    se.innerHTML = '<option value="">Todas as equipes</option>' + (p ? p.equipes.map(function(e){ return '<option>' + esc(e) + '</option>'; }).join('') : '');
+    se.value = p && p.equipes.indexOf(atual) >= 0 ? atual : '';
+    se.disabled = !p || !p.equipes.length;
+  }
+
+  /* ---------- busca ---------- */
+  async function buscarEsp(){
     const m = document.getElementById('rdhModal'); if (!m) return;
-    const q = m.querySelector('[data-rdh-q]').value.trim();
-    const de = m.querySelector('[data-rdh-de]').value, ate = m.querySelector('[data-rdh-ate]').value, bloco = m.querySelector('[data-rdh-bloco]').value;
+    const f = function(s){ return m.querySelector(s).value.trim(); };
+    const tipo = f('[data-f-tipo]'), projK = f('[data-f-proj]'), equipe = f('[data-f-eq]'), q = f('[data-f-q]');
+    let de = f('[data-f-de]'), ate = f('[data-f-ate]');
+    if (de && ate && de > ate){ const x = de; de = ate; ate = x; }
     const res = m.querySelector('[data-rdh-res]');
-    if (!q && !de && !ate && !bloco){ res.innerHTML = '<div class="rdh-vazio">Digite um termo ou escolha um período/bloco.</div>'; return; }
+    if (!projK && !q && !tipo){ res.innerHTML = '<div class="rdh-vazio">Escolha pelo menos um projeto, o tipo de informação ou uma palavra.</div>'; return; }
+    const proj = PROJETOS.find(function(p){ return p.chave === projK; });
+    const palavras = q.split(/\s+/).filter(function(w){ return w.length >= 2; });
     res.innerHTML = '<div class="rdh-vazio">Buscando…</div>';
     try{
-      const r = await histGet({ acao:'buscar', q: q, de: de, ate: ate, bloco: bloco });
-      if (!r || !r.ok) throw new Error((r && r.erro) || 'resposta inválida');
-      const lista = r.resultados || [];
-      if (!lista.length){ res.innerHTML = '<div class="rdh-vazio">Nada encontrado.</div>'; return; }
-      const palavras = q.split(/\s+/).filter(function(w){ return w.length >= 2; });
-      res.innerHTML = '<div class="rdh-vazio">' + lista.length + (lista.length >= 200 ? '+' : '') + ' resultado(s)</div>' + lista.map(function(it, i){
-        return '<div class="rdh-item" data-i="' + i + '"><div class="l1">' + esc(dataBR(it.data)) + ' · ' + esc(it.parque) +
-          ' <span>· ' + esc(it.blocoNome) + (it.status ? ' · ' + esc(it.status) : '') + (it.supervisor ? ' · ' + esc(it.supervisor) : '') + '</span></div>' +
-          '<div class="l2">' + destaca(it.trecho || '', palavras) + '</div></div>';
-      }).join('');
-      res.querySelectorAll('[data-i]').forEach(function(el){
-        el.addEventListener('click', function(){ const it = lista[Number(el.getAttribute('data-i'))]; abrirDia(it.data, it.parkId); });
+      const tarefas = [];
+      if (!tipo || tipo === 'rdo') tarefas.push(rdosPeriodo(de, ate)); else tarefas.push(Promise.resolve(null));
+      if (tipo !== 'rdo') tarefas.push(histGet({ acao:'consulta', tipo: tipo, projeto: proj ? proj.nome : '', equipe: equipe, de: de, ate: ate, q: q }));
+      else tarefas.push(Promise.resolve(null));
+      const r = await Promise.all(tarefas);
+      let html = '<div class="rdh-res-topo">' + esc([tipo ? TIPO_NOME[tipo] : 'Tudo', proj ? proj.nome : 'todos os projetos', equipe || (proj ? 'todas as equipes' : ''), (de ? dataBR(de) : 'início') + ' a ' + (ate ? dataBR(ate) : 'hoje'), q ? '“' + q + '”' : ''].filter(Boolean).join(' · ')) + '</div>';
+      let achou = 0;
+      if (r[0]){
+        const lista = r[0].filter(function(x){
+          const i = infoDe(x.Parque);
+          if (proj && chaveProj(i.projeto) !== proj.chave) return false;
+          if (equipe && i.equipe !== equipe) return false;
+          return casaPalavras([x.Parque, x.Turbina, x.Blade, x.Tipo_reparo, x.Resumo, x.Proxima_atividade, x.Local, x.Dano, x.Matriculas,
+            (x.atividades || []).map(function(a){ return a.Atividade + ' ' + (a.Observacao || ''); }).join(' ')].join(' '), palavras);
+        });
+        if (lista.length || tipo === 'rdo'){ achou += lista.length; html += secaoRdo(lista, de, ate, !!(proj && equipe)); }
+      }
+      if (r[1]){
+        if (r[1].itens === undefined) html += '<div class="rdh-aviso">O Apps Script do histórico ainda está na versão antiga: atualize para a versão 2 (ver INSTALAR.md) para buscar os quadros.</div>';
+        else if (!r[1].ok) throw new Error(r[1].erro || 'resposta inválida');
+        else { achou += r[1].itens.length; html += secaoQuadros(r[1].itens, palavras, !!r[1].cortado); }
+      }
+      if (!achou) html += '<div class="rdh-vazio">Nada encontrado nesse período. Os quadros só existem a partir dos dias guardados com o histórico novo; os RDOs existem desde 17/08/2026.</div>';
+      res.innerHTML = html;
+      res.querySelectorAll('[data-ver-dia]').forEach(function(b){
+        b.addEventListener('click', function(){ abrirDia(b.getAttribute('data-ver-dia'), b.getAttribute('data-ver-park') || ''); });
       });
     }catch(err){
       res.innerHTML = '<div class="rdh-vazio">Falha na busca: ' + esc(err.message || err) + '</div>';
     }
   }
+  function botaoDia(data, parkId){
+    const tem = (RD_HIST.dias || []).some(function(d){ return d.data === data; });
+    return tem ? '<button type="button" class="rdh-acao mini" data-ver-dia="' + esc(data) + '" data-ver-park="' + esc(parkId || '') + '">📅 Ver reunião de ' + esc(ddmm(data)) + '</button>' : '';
+  }
+
+  /* ---------- RDO: resumo + por turbina/pá + 1 linha por RDO ---------- */
+  function secaoRdo(lista, de, ate, umaEquipe){
+    lista.sort(function(a, b){ const x = dataRdo(a), y = dataRdo(b); return x < y ? 1 : (x > y ? -1 : String(b.Registrado_em || '').localeCompare(String(a.Registrado_em || ''))); });
+    let h = '<div class="rdh-sec"><div class="rdh-sec-tit">📋 RDO <span>' + lista.length + ' relatório(s)</span></div>';
+    if (!lista.length) return h + '<div class="rdh-vazio">Nenhum RDO nesse período.</div></div>';
+    const dias = {}; lista.forEach(function(x){ dias[dataRdo(x)] = true; });
+    const turb = {}; lista.forEach(function(x){ if (x.Turbina) turb[x.Turbina] = true; });
+    const fin = lista.filter(function(x){ return String(x.Reparo_finalizado).toUpperCase() === 'SIM'; }).length;
+    const chips = [['RDOs', lista.length], ['Dias com RDO', Object.keys(dias).length], ['Turbinas', Object.keys(turb).length], ['Reparos finalizados', fin]];
+    let semRdo = [];
+    if (umaEquipe){
+      /* dias úteis sem RDO, entre o 1º RDO do período e o fim do período (até ontem) */
+      const ontem = chaveData(new Date(Date.now() - 864e5));
+      const ks = Object.keys(dias).sort();
+      let d = dataDeChave(ks[0]); const fim = (ate && ate < ontem) ? ate : ontem;
+      while (chaveData(d) <= fim){ const k = chaveData(d); if (d.getDay() > 0 && d.getDay() < 6 && !dias[k]) semRdo.push(k); d.setDate(d.getDate() + 1); }
+      chips.push(['Dias úteis sem RDO', semRdo.length]);
+    }
+    h += '<div class="rdh-chips">' + chips.map(function(c){ return '<div class="rdh-chip"><b>' + esc(c[1]) + '</b>' + esc(c[0]) + '</div>'; }).join('') + '</div>';
+    if (semRdo.length) h += '<div class="rdh-obs">Sem RDO: ' + esc(semRdo.map(ddmm).join(', ')) + '</div>';
+    /* por turbina / pá / tipo de reparo */
+    const g = {};
+    lista.slice().reverse().forEach(function(x){
+      const k = [x.Turbina, x.Blade, x.Tipo_reparo].join('|');
+      const it = g[k] || (g[k] = { t: x.Turbina, b: x.Blade, tipo: x.Tipo_reparo, ini: dataRdo(x), fim: dataRdo(x), n: 0, av: 0, fin: false, eq: {} });
+      it.n++; it.fim = dataRdo(x); it.av = Number(x.Avanco_reparo) || 0; if (String(x.Reparo_finalizado).toUpperCase() === 'SIM') it.fin = true;
+      it.eq[infoDe(x.Parque).equipe || x.Parque] = true;
+    });
+    const gl = Object.keys(g).map(function(k){ return g[k]; }).sort(function(a, b){ return a.fim < b.fim ? 1 : -1; });
+    h += '<div class="rdh-tab-wrap"><table class="rdh-tab"><thead><tr><th>Turbina</th><th>Pá</th><th>Tipo de reparo</th><th>Equipe</th><th>Período</th><th>RDOs</th><th>Último avanço</th><th>Finalizado</th></tr></thead><tbody>' +
+      gl.map(function(it){
+        return '<tr><td><b>' + esc(it.t) + '</b></td><td>' + esc(it.b) + '</td><td>' + esc(it.tipo) + '</td><td>' + esc(Object.keys(it.eq).join(', ')) + '</td><td>' + esc(ddmm(it.ini) + (it.fim !== it.ini ? ' a ' + ddmm(it.fim) : '')) +
+          '</td><td>' + it.n + '</td><td><span class="rdh-barra"><i style="width:' + Math.max(0, Math.min(100, it.av)) + '%"></i></span> ' + it.av + '%</td><td>' + (it.fin ? '✅ SIM' : 'não') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    /* 1 linha por RDO */
+    h += '<div class="rdh-sub-tit">Relatórios</div><div class="rdh-tab-wrap"><table class="rdh-tab"><thead><tr><th>Data</th><th>Equipe</th><th>Turbina</th><th>Pá</th><th>Tipo de reparo</th><th>Avanço</th><th>Resumo</th><th>Próxima atividade</th><th>Horário</th><th></th></tr></thead><tbody>' +
+      lista.map(function(x){
+        const i = infoDe(x.Parque), pdf = linkSeguro(x.Link_PDF);
+        const at = (x.atividades || []).slice().sort(function(a, b){ return (Number(a.Ordem) || 0) - (Number(b.Ordem) || 0); });
+        return '<tr><td><b>' + esc(dataBR(dataRdo(x))) + '</b></td><td>' + esc(i.equipe || x.Parque) + '</td><td>' + esc(x.Turbina) + '</td><td>' + esc(x.Blade) + '</td><td>' + esc(x.Tipo_reparo) +
+          '</td><td>' + esc(x.Avanco_reparo) + '%' + (String(x.Reparo_finalizado).toUpperCase() === 'SIM' ? ' ✅' : '') + '</td><td>' + esc(x.Resumo) + '</td><td>' + esc(x.Proxima_atividade) +
+          '</td><td>' + esc([hora(x.Hora_ini), hora(x.Hora_fim)].filter(Boolean).join('–')) + '</td><td class="rdh-nowrap">' +
+          (pdf ? '<a href="' + esc(pdf) + '" target="_blank" rel="noopener">📄 RDO</a>' : '') +
+          (at.length ? '<details><summary>' + at.length + ' atividades</summary>' + at.map(function(a){
+            return '<div>' + esc([hora(a.Hora_ini), hora(a.Hora_fim)].filter(Boolean).join('–')) + ' ' + esc(a.Atividade) + (a.Observacao && a.Observacao !== 'N/A' ? ' <span class="rdh-mut">(' + esc(a.Observacao) + ')</span>' : '') + '</div>';
+          }).join('') + '</details>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+    return h;
+  }
+
+  /* ---------- quadros: por tipo e projeto; dias seguidos com o MESMO conteúdo viram 1 linha ("de .. a .., N reuniões") ---------- */
+  function secaoQuadros(itens, palavras, cortado){
+    if (!itens.length) return '';
+    const grupos = {};
+    itens.forEach(function(it){
+      const k = it.tipo + '|' + (it.tipo === 'notas' ? it.bloco : it.parque);
+      (grupos[k] = grupos[k] || { tipo: it.tipo, parque: it.parque, bloco: it.bloco, itens: [] }).itens.push(it);
+    });
+    const ordem = {}; TIPOS.forEach(function(t, i){ ordem[t.id] = i; });
+    const gl = Object.keys(grupos).map(function(k){ return grupos[k]; })
+      .sort(function(a, b){ return (ordem[a.tipo] - ordem[b.tipo]) || String(a.parque).localeCompare(String(b.parque)); });
+    let h = cortado ? '<div class="rdh-aviso">Muitos resultados: mostrando os mais recentes. Diminua o período para ver todos.</div>' : '';
+    gl.forEach(function(g){
+      let fases = [];
+      if (g.tipo === 'notas'){
+        /* notas: 1 linha por texto de nota, com o período em que ela apareceu */
+        const porTexto = {};
+        g.itens.forEach(function(it){ const k = it.texto; const f = porTexto[k] || (porTexto[k] = { ini: it.data, fim: it.data, n: 0, texto: it.texto, parkId: '' }); f.fim = it.data; f.n++; });
+        fases = Object.keys(porTexto).map(function(k){ return porTexto[k]; });
+      } else {
+        const porDia = {};
+        g.itens.forEach(function(it){ porDia[it.data] = it; }); /* 1 por dia */
+        Object.keys(porDia).sort().forEach(function(d){
+          const it = porDia[d], ult = fases[fases.length - 1];
+          if (ult && ult.texto === it.texto){ ult.fim = d; ult.n++; }
+          else fases.push({ ini: d, fim: d, n: 1, texto: it.texto, parkId: it.parkId });
+        });
+      }
+      fases.sort(function(a, b){ return a.fim < b.fim ? 1 : -1; }); /* mais recente primeiro */
+      const titulo = g.tipo === 'notas' ? (BLOCOS.find(function(b){ return b.id === g.bloco; }) || {}).nome || 'Notas' : g.parque;
+      const nDias = g.tipo === 'notas' ? 0 : fases.reduce(function(t, f){ return t + f.n; }, 0);
+      h += '<div class="rdh-sec"><div class="rdh-sec-tit">' + esc(TIPO_NOME[g.tipo] || g.tipo) + ' — ' + esc(titulo) +
+        ' <span>' + (g.tipo === 'notas' ? fases.length + ' nota(s)' : nDias + ' reunião(ões) · ' + (fases.length > 1 ? (fases.length - 1) + ' mudança(s)' : 'sem mudança')) + '</span></div>' +
+        fases.map(function(f){
+          return '<div class="rdh-fase"><div class="rdh-fase-dt">' + esc(f.ini === f.fim ? dataBR(f.ini) : dataBR(f.ini) + ' a ' + dataBR(f.fim)) +
+            (f.n > 1 ? ' <span>· ' + f.n + ' reuniões</span>' : '') + botaoDia(f.fim, f.parkId) + '</div>' +
+            '<div class="rdh-fase-txt">' + destaca(f.texto, palavras) + '</div></div>';
+        }).join('') + '</div>';
+    });
+    return h;
+  }
 
   /* ---------------- botões ---------------- */
   function criaBotoes(){
-    const pdf = document.getElementById('pdfBtn');
+    const pdf = document.getElementById('fullscreenToggleBtn');
     const g = document.createElement('button');
     g.type = 'button'; g.className = 'rdh-btn'; g.id = 'rdhGuardarBtn'; g.textContent = '💾 Guardar Reunião';
     g.addEventListener('click', guardarManual);
@@ -4937,7 +5185,7 @@
     const ref = pdf ? pdf.nextSibling : document.body.firstChild;
     document.body.insertBefore(g, ref); document.body.insertBefore(a, g.nextSibling);
     const t = document.createElement('div'); t.id = 'rdhToast'; t.setAttribute('role', 'status'); document.body.appendChild(t);
-    /* modo embutido (dentro do index.html): os mesmos 2 botões na barra do topo, ao lado do "Baixar PDF" */
+    /* modo embutido (dentro do index.html): os mesmos 2 botões na barra do topo, ao lado de Tela Cheia */
     try{
       if (window.parent === window) return;
       const pd = window.parent.document, wrap = pd.getElementById('rdTopActions');
