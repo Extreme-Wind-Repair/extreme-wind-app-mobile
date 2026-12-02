@@ -1290,7 +1290,8 @@
 (function () {
   if (window.__ewLayout0212) return; window.__ewLayout0212 = 1;
   var st = document.createElement('style');
-  st.textContent = '.ew-cintos-box{margin-top:8px}.ew-cintos-box .ew-cintos-txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.4;outline:none;min-height:1.2em}' +
+  st.textContent = '.panel .status-col{width:clamp(170px,14vw,260px)!important;flex:0 0 auto!important}' +
+    '.ew-cintos-box{margin-top:8px}.ew-cintos-box .ew-cintos-txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.4;outline:none;min-height:1.2em}' +
     '.ew-cintos-box .ew-cintos-txt:empty:before{content:"—";opacity:.6}.ew-equipe-chip .chip-value{line-height:1.45}';
   document.head.appendChild(st);
   function parque(pn) { try { return (DATA.parques || []).filter(function (x) { return x.ParkID === pn.dataset.parkid; })[0]; } catch (e) { return null; } }
