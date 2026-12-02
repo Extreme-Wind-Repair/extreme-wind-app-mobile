@@ -437,6 +437,16 @@
       var w = x.n.split(' ');
       return t.every(function (tk) { return w.some(function (p) { return p.indexOf(tk) === 0; }); });
     });
+    /* 02/12/2026 (Robson): tecnico que esta na VAGAS (nomes oficiais) mas nao veio na lista de tecnicos tambem aparece */
+    try {
+      var ofi = window.__ewOfiLista || [], tem = {}; TEC.forEach(function (x) { tem[x.mat] = 1; });
+      ofi.forEach(function (o) {
+        if (tem[String(o[0])]) return;
+        var n = norm(o[1]), w = n.split(' ');
+        var ok = somenteNum ? String(o[0]).indexOf(dig) === 0 : t.every(function (tk) { return w.some(function (p) { return p.indexOf(tk) === 0; }); });
+        if (ok) r.push({ mat: String(o[0]), nome: String(o[1]), nivel: '', uf: '', sit: 'VAGAS', certs: [], n: n });
+      });
+    } catch (e9) { }
     r.sort(function (a, b) { var pa = /^Dispon|Reserva/.test(a.sit) ? 0 : 1, pb = /^Dispon|Reserva/.test(b.sit) ? 0 : 1; return pa - pb || a.nome.localeCompare(b.nome); });
     return r.slice(0, 8);
   }
@@ -640,7 +650,7 @@
       var o = {}, l = [];
       j.nomes.forEach(function (x) { var k = norm(x[1]); if (k) { o[k] = String(x[0]); l.push([String(x[0]), String(x[1])]); } });
       l.sort(function (a, b) { return a[1] < b[1] ? -1 : 1; });
-      OFI = o; LISTA = l;
+      OFI = o; LISTA = l; window.__ewOfiLista = l;
       try { if (typeof NOMES_OFICIAIS !== 'undefined' && NOMES_OFICIAIS) Object.keys(o).forEach(function (k) { NOMES_OFICIAIS[k] = o[k]; }); } catch (e) { }
     }).catch(function () { });
   }
@@ -695,6 +705,14 @@
     if (!ehTitular(td)) return;
     setTimeout(fecharSug, 150);
     if (valido(td.innerText)) return;
+    /* 02/12/2026 (Robson): nome digitado incompleto ("FRANCISCO WESLEY") que bate com UM unico tecnico da VAGAS
+       -> completa com o nome oficial e deixa a pagina gravar (antes era recusado e voltava o nome anterior). */
+    try {
+      var q0 = norm(String(td.innerText).split('=')[0].replace(/^\s*\d+\s*[·-]\s*/, '').split(/\s[—–-]\s|\s\(/)[0]);
+      var ws0 = q0.split(' ').filter(Boolean);
+      var un = ws0.length >= 2 ? LISTA.filter(function (x) { var w = norm(x[1]).split(' '); return ws0.every(function (t) { return w.some(function (p) { return p.indexOf(t) === 0; }); }); }) : [];
+      if (un.length === 1 && String(td.innerText).indexOf('=') < 0) { td.innerText = un[0][1]; return; }
+    } catch (e0) { }
     e.stopImmediatePropagation(); // nao deixa a pagina gravar
     td.innerText = antes.has(td) ? antes.get(td) : '';
     aviso('Titular só pode ser técnico da VAGAS (com matrícula): escolha um nome da lista. Segundo nome ou alternativa: escreva no campo Observação.');
