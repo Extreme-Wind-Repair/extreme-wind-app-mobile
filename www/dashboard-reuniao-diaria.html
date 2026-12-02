@@ -4331,7 +4331,7 @@
       ];
       const itens = [];
       BLOCOS.forEach(function(b){
-        const view = document.getElementById(b.id);
+        const view = document.getElementById((window.RD_HIST && window.RD_HIST.ativo ? 'rdh-' : '') + b.id); /* RD-HISTORICO: no modo historico, o PDF sai da reuniao aberta */
         Array.prototype.slice.call(view ? view.children : []).forEach(function(el){ if (el.offsetHeight > 0) itens.push({ bloco: b.nome, el: el }); });
       });
       const cs = getComputedStyle(document.body);
@@ -4344,7 +4344,7 @@
       const corTexto = paraHex(cs.color, '#ffffff');
       const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
       const W = 297, H = 210, M = 8, TOPO = 16;
-      const hoje = new Date();
+      const hoje = (window.RD_HIST && window.RD_HIST.ativo && window.RD_HIST.dataObj) ? window.RD_HIST.dataObj : new Date(); /* RD-HISTORICO: data da reuniao aberta */
       const dataBR = String(hoje.getDate()).padStart(2,'0') + '/' + String(hoje.getMonth()+1).padStart(2,'0') + '/' + hoje.getFullYear();
       let y = H, blocoAtual = null, primeira = true;
       function novaPagina(bloco){
@@ -4433,6 +4433,532 @@
 
   boot();
 </script>
+<!-- RD-HISTORICO:INICIO (02/12/2026): Histórico da Reunião Diária. Botão "💾 Guardar Reunião" (manual), cópia automática às 12h (seg-sex)
+     e "🕘 Reuniões Anteriores" (calendário + busca; abre o dia guardado no mesmo visual, SOMENTE LEITURA).
+     Grava num Apps Script PRÓPRIO (planilha "Histórico Reunião Diária"), nunca nas abas RD_* nem no Apps Script da Reunião Diária.
+     Para remover: apagar daqui até RD-HISTORICO:FIM e as 2 linhas marcadas "RD-HISTORICO" em baixarPdfReuniao(). -->
+<style id="rdHistCss">
+  .rdh-btn{position:fixed; right:16px; z-index:200; background:var(--panel); border:1px solid var(--line); color:var(--text);
+    border-radius:20px; padding:9px 18px; font-size:14px; font-weight:700; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,.25);}
+  .rdh-btn:disabled{opacity:.7; cursor:progress;}
+  #rdhGuardarBtn{top:160px;} #rdhAnterioresBtn{top:208px;}
+  @media (min-width: 641px){ .rdh-btn{width:150px; text-align:center; white-space:nowrap;} }
+  @media (max-width: 640px){ #rdhGuardarBtn{top:auto; bottom:112px;} #rdhAnterioresBtn{top:auto; bottom:160px;} }
+  body.focus-mode .rdh-btn, body.embedded .rdh-btn{display:none;}
+
+  /* modo histórico: o conteúdo de hoje some (continua carregado por baixo) e entra o retrato do dia */
+  #rdhWrap{display:none;}
+  body.rd-hist-ativo #rdhWrap{display:block;}
+  body.rd-hist-ativo #kpisBox, body.rd-hist-ativo #blockNav, body.rd-hist-ativo #b3Toolbar, body.rd-hist-ativo #footNote{display:none !important;}
+  body.rd-hist-ativo .block-view#b1, body.rd-hist-ativo .block-view#b2, body.rd-hist-ativo .block-view#b3,
+  body.rd-hist-ativo .block-view#b4, body.rd-hist-ativo .block-view#b5{display:none !important;}
+  body.pdf-gerando .hist-view{display:block !important;}
+  .rdh-faixa{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 14px;
+    padding:10px 14px; border-radius:12px; background:var(--panel); border:2px solid var(--warn); color:var(--text);}
+  .rdh-faixa .rdh-tit{font-weight:800; font-size:16px;}
+  .rdh-faixa .rdh-sub{font-size:12.5px; color:var(--muted);}
+  .rdh-faixa .rdh-acoes{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;}
+  .rdh-acao{background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:7px 12px; font-weight:700; font-size:13px; cursor:pointer;}
+  .rdh-acao:disabled{opacity:.45; cursor:default;}
+  .rdh-acao.pri{background:var(--brand); border-color:var(--brand); color:#fff;}
+  .rdh-aviso{margin:0 0 14px; padding:10px 14px; border-radius:10px; border:1px dashed var(--warn); color:var(--text); font-size:13.5px;}
+  .hist-view button, .hist-view .panel-footer{display:none !important;}
+  .hist-view [data-vazio]:empty::before{content:attr(data-vazio);}
+  .hist-view .rdh-alvo{outline:3px solid var(--warn); outline-offset:4px; border-radius:10px;}
+  .rdh-simples{padding:12px 16px; margin-bottom:12px;}
+  .rdh-simples h2{margin:0 0 4px; font-size:18px;}
+  .rdh-simples .rdh-meta{font-size:12.5px; color:var(--muted); margin-bottom:8px;}
+  .rdh-simples pre{white-space:pre-wrap; font:13px/1.45 inherit; font-family:inherit; margin:0;}
+
+  /* janela "Reuniões Anteriores" */
+  #rdhModal{position:fixed; inset:0; z-index:400; background:rgba(2,10,18,.65); display:none; align-items:flex-start; justify-content:center; padding:24px 16px; overflow:auto;}
+  #rdhModal.aberto{display:flex;}
+  .rdh-caixa{background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:14px; width:100%; max-width:1000px; padding:18px; box-shadow:0 12px 40px rgba(0,0,0,.45);}
+  .rdh-topo{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+  .rdh-topo h3{margin:0; font-size:18px;}
+  .rdh-fechar{margin-left:auto; background:none; border:none; color:var(--text); font-size:20px; cursor:pointer;}
+  .rdh-grade{display:grid; grid-template-columns:300px 1fr; gap:18px;}
+  @media (max-width: 760px){ .rdh-grade{grid-template-columns:1fr;} }
+  .rdh-cal{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px;}
+  .rdh-cal-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-weight:800; text-transform:capitalize;}
+  .rdh-cal-nav button{background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:6px; padding:3px 10px; cursor:pointer;}
+  .rdh-cal-dias{display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; font-size:13px;}
+  .rdh-cal-dias .sem{font-size:11px; color:var(--muted); font-weight:700; padding:2px 0;}
+  .rdh-dia{padding:6px 0; border-radius:6px; color:var(--muted);}
+  .rdh-dia.tem{background:var(--ok); color:#fff; font-weight:800; cursor:pointer;}
+  .rdh-dia.tem.parcial{background:var(--warn);}
+  .rdh-dia.hoje{box-shadow:inset 0 0 0 2px var(--brand);}
+  .rdh-legenda{display:flex; gap:12px; font-size:11.5px; color:var(--muted); margin-top:8px; flex-wrap:wrap;}
+  .rdh-legenda i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:-1px;}
+  .rdh-ultimas{margin-top:12px; font-size:13px;}
+  .rdh-ultimas div{padding:5px 6px; border-radius:6px; cursor:pointer;}
+  .rdh-ultimas div:hover{background:var(--panel2);}
+  .rdh-filtros{display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:10px;}
+  .rdh-filtros .linha{display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:var(--muted);}
+  .rdh-filtros input, .rdh-filtros select{background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:14px; font-family:inherit;}
+  .rdh-filtros input[type=search]{width:100%; box-sizing:border-box;}
+  .rdh-res{max-height:60vh; overflow:auto;}
+  .rdh-item{padding:10px 12px; border:1px solid var(--line); background:var(--panel); border-radius:10px; margin-bottom:8px; cursor:pointer;}
+  .rdh-item:hover{border-color:var(--brand);}
+  .rdh-item .l1{font-weight:800; font-size:14px;}
+  .rdh-item .l1 span{font-weight:600; color:var(--muted); font-size:12.5px;}
+  .rdh-item .l2{font-size:13px; color:var(--muted); margin-top:4px;}
+  .rdh-item mark{background:var(--warn); color:#000; border-radius:3px; padding:0 2px;}
+  .rdh-vazio{color:var(--muted); font-size:13.5px; padding:10px 2px;}
+  #rdhToast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:500; background:var(--panel); color:var(--text);
+    border:1px solid var(--line); border-radius:10px; padding:10px 16px; font-weight:600; font-size:14px; box-shadow:0 8px 24px rgba(0,0,0,.4); display:none; max-width:92vw;}
+  #rdhToast.err{border-color:var(--nok);}
+</style>
+<script id="rdHistJs">
+(function(){
+  /* URL do App da Web do Apps Script do HISTÓRICO (planilha "Histórico Reunião Diária"). Vazia = histórico desligado. */
+  const HIST_API_URL = 'https://script.google.com/macros/s/AKfycbzm6RVck4-DkVMueSK9XvhAZdJyjmlPJmNXRFw4R-FpgYdCxAgDM6AYf4Ap9PL5V8zO/exec';
+  const HORA_AUTO = 12;                 /* cópia automática da tela: a partir das 12h, seg-sex */
+  const BLOCOS = [
+    { id:'b1', nome:'Parques Ativos' }, { id:'b2', nome:'Mobilização' }, { id:'b3', nome:'Aprovação de Documentações' },
+    { id:'b4', nome:'Novas Demandas' }, { id:'b5', nome:'Temas Diversos' }
+  ];
+  const ORIGEM_NOME = { 'manual':'guardada manualmente', 'auto-tela':'cópia automática (12h)', 'auto-servidor':'cópia automática do servidor (sem quadros)' };
+  const RD_HIST = window.RD_HIST = { ativo:false, data:null, dataObj:null, dias:null };
+
+  /* ---------------- utilidades ---------------- */
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function chaveData(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function dataDeChave(k){ const m = String(k).split('-'); return new Date(+m[0], +m[1]-1, +m[2]); }
+  function dataBR(k){ const m = String(k).split('-'); return m[2] + '/' + m[1] + '/' + m[0]; }
+  function diaSemana(k){ return dataDeChave(k).toLocaleDateString('pt-BR', { weekday:'long' }); }
+  function norm(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); }
+  function quemSou(){ try{ const i = window.EWAuth && window.EWAuth.info(); if (i && i.nome) return i.nome; }catch(e){} return 'Não identificado'; }
+  let toastT = null;
+  function toast(msg, erro, ms){
+    const t = document.getElementById('rdhToast'); if (!t) return;
+    t.textContent = msg; t.classList.toggle('err', !!erro); t.style.display = 'block';
+    clearTimeout(toastT); if (ms !== 0) toastT = setTimeout(function(){ t.style.display = 'none'; }, ms || 4500);
+  }
+  function configurado(){
+    if (HIST_API_URL) return true;
+    toast('Histórico ainda não configurado (falta a URL do Apps Script do histórico).', true);
+    return false;
+  }
+  async function histGet(params){
+    const qs = Object.keys(params).map(function(k){ return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+    const r = await fetch(HIST_API_URL + '?' + qs + '&_=' + Date.now(), { cache:'no-store' });
+    return r.json();
+  }
+  async function histPost(corpo){
+    const r = await fetch(HIST_API_URL, { method:'POST', body: JSON.stringify(corpo) }); /* text/plain: sem preflight */
+    return r.json();
+  }
+
+  /* ---------------- captura (retrato do dia) ---------------- */
+  function quadrosCarregando(){
+    return ['b1','b2','b3'].some(function(id){ const v = document.getElementById(id); return v && /Carregando/.test(v.textContent); });
+  }
+  function telaPronta(){
+    const b1 = document.getElementById('b1');
+    return typeof DATA !== 'undefined' && DATA && (DATA.parques || []).length > 0 && b1 && !b1.querySelector('.loading');
+  }
+  /* copia o HTML como está na tela, levando junto o valor ATUAL dos seletores/campos (o innerHTML não leva) */
+  function serializa(el){
+    if (!el) return '';
+    const clone = el.cloneNode(true);
+    const orig = el.querySelectorAll('select,input,textarea'), cop = clone.querySelectorAll('select,input,textarea');
+    orig.forEach(function(o, i){
+      const c = cop[i]; if (!c) return;
+      if (o.tagName === 'SELECT'){
+        Array.prototype.forEach.call(c.options, function(op, j){ if (j === o.selectedIndex) op.setAttribute('selected', ''); else op.removeAttribute('selected'); });
+      } else if (o.type === 'checkbox' || o.type === 'radio'){
+        if (o.checked) c.setAttribute('checked', ''); else c.removeAttribute('checked');
+      } else if (o.tagName === 'TEXTAREA'){ c.textContent = o.value; }
+      else { c.setAttribute('value', o.value); }
+    });
+    clone.querySelectorAll('script').forEach(function(n){ n.remove(); });
+    clone.querySelectorAll('[data-tm-on]').forEach(function(n){ n.removeAttribute('data-tm-on'); });
+    return clone.innerHTML;
+  }
+  /* texto do card para a busca: só o que aparece (no seletor, só a opção escolhida) */
+  function textoDe(el){
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('select').forEach(function(s, i){
+      const o = el.querySelectorAll('select')[i];
+      const txt = o && o.selectedIndex >= 0 ? o.options[o.selectedIndex].text : '';
+      s.replaceWith(document.createTextNode(txt));
+    });
+    clone.querySelectorAll('script,style,button,.panel-footer').forEach(function(n){ n.remove(); });
+    const partes = [];
+    const w = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()){ const t = w.currentNode.nodeValue.replace(/\s+/g, ' ').trim(); if (t) partes.push(t); }
+    return partes.join(' · ');
+  }
+  function projetosDaTela(){
+    const out = [];
+    ['b1','b2','b3'].forEach(function(b){
+      document.querySelectorAll('#' + b + ' .panel[data-parkid]').forEach(function(panel){
+        if (panel.classList.contains('blank-panel')) return;
+        const id = panel.getAttribute('data-parkid');
+        const p = (DATA.parques || []).find(function(x){ return String(x.ParkID) === String(id); }) || {};
+        const h2 = panel.querySelector('[data-field="NomeParque"]');
+        const sel = panel.querySelector('select[data-field="Status"]');
+        let equipe = '';
+        try{
+          const cols = colunasEquipe(p);
+          const iNome = cols.findIndex(function(h){ return /^nome/i.test(String(h).trim()); });
+          const k = 'Val' + (iNome >= 0 ? iNome + 1 : 1);
+          equipe = (DATA.equipe || []).filter(function(r){ return String(r.ParkID) === String(id); })
+            .map(function(r){ return String(r[k] || '').trim(); }).filter(Boolean).join(', ');
+        }catch(e){}
+        let estado = p.Estado || '';
+        try{ if (typeof estadoDe === 'function') estado = estadoDe(p) || estado; }catch(e){}
+        out.push({
+          bloco: b, parkId: id, parque: (h2 ? h2.textContent.trim() : '') || p.NomeParque || '',
+          fabricante: p.Fabricante || '', status: sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : (p.Status || ''),
+          cliente: p.Cliente || '', supervisor: p.Supervisor || '', estado: estado, equipe: equipe, texto: textoDe(panel)
+        });
+      });
+    });
+    ['b4','b5'].forEach(function(b){
+      document.querySelectorAll('#' + b + ' .note-item').forEach(function(li){
+        if (li.classList.contains('blank-item')) return;
+        const t = ((li.querySelector('.txt') || li).textContent || '').trim();
+        if (!t) return;
+        const n = li.querySelector('.num');
+        out.push({ bloco: b, parkId: '', parque: 'Nota ' + (n ? n.textContent.trim() : ''), texto: t });
+      });
+    });
+    return out;
+  }
+  function montaRetrato(origem){
+    const html = { kpis: serializa(document.getElementById('kpisBox')), contagem: {} };
+    BLOCOS.forEach(function(b){
+      html[b.id] = serializa(document.getElementById(b.id));
+      const c = document.getElementById('count' + b.id.toUpperCase());
+      html.contagem[b.id] = c ? c.textContent : '';
+    });
+    const copia = function(a){ return JSON.parse(JSON.stringify(a || [])); };
+    return {
+      data: chaveData(new Date()), origem: origem, completa: true, por: origem === 'manual' ? quemSou() : ('Automático (tela) — ' + quemSou()),
+      html: html,
+      dados: { parques: copia(DATA.parques), equipe: copia(DATA.equipe), aprovados: copia(DATA.aprovados), notas: copia(DATA.notas), tecnicos: copia(DATA.tecnicos) },
+      projetos: projetosDaTela()
+    };
+  }
+  async function guardar(origem){
+    const r = await histPost({ acao:'guardar', retrato: montaRetrato(origem) });
+    if (!r || !r.ok) throw new Error((r && r.erro) || 'resposta inválida do servidor');
+    RD_HIST.dias = null; /* força recarregar o calendário */
+    return r;
+  }
+
+  /* botão manual */
+  let guardando = false;
+  async function guardarManual(){
+    if (!configurado() || guardando) return;
+    if (RD_HIST.ativo){ toast('Você está vendo uma reunião antiga. Clique em "Voltar para hoje" para guardar a de hoje.', true); return; }
+    if (!telaPronta()){ toast('A Reunião Diária ainda está carregando. Tente de novo em instantes.', true); return; }
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* salva a célula em edição */
+    guardando = true; textoBotaoGuardar('⏳ Guardando…');
+    try{
+      const hoje = chaveData(new Date());
+      let st = null;
+      try{ st = await histGet({ acao:'status', data: hoje }); }catch(e){}
+      if (st && st.dia && !confirm('Já existe um retrato da reunião de ' + dataBR(hoje) + ' (' + (ORIGEM_NOME[st.dia.origem] || st.dia.origem) + ', ' + st.dia.guardadoEm + ').\n\nSubstituir pelo que está na tela agora?')) return;
+      if (quadrosCarregando() && !confirm('Alguns quadros (RDO, EHS, Frota, Envios…) ainda estão carregando e vão ficar assim no retrato.\n\nGuardar mesmo assim?')) return;
+      const r = await guardar('manual');
+      toast('✅ Reunião de ' + dataBR(hoje) + ' guardada (' + ((r.dia && r.dia.projetos) || 0) + ' itens)' + (r.substituido ? ' — retrato anterior substituído.' : '.'));
+      autoFeitoEm = hoje;
+    }catch(err){
+      console.error('[Histórico] falha ao guardar', err);
+      toast('Não foi possível guardar: ' + (err && err.message ? err.message : err), true, 8000);
+    }finally{
+      guardando = false; textoBotaoGuardar('💾 Guardar Reunião');
+    }
+  }
+  function textoBotaoGuardar(t){
+    const b = document.getElementById('rdhGuardarBtn'); if (b){ b.textContent = t; b.disabled = /⏳/.test(t); }
+    if (window.__rdTopGuardar) window.__rdTopGuardar.textContent = t;
+  }
+
+  /* cópia automática da tela: seg-sex a partir das 12h, só se ninguém guardou o dia */
+  let autoFeitoEm = null, autoRodando = false;
+  async function tentarAuto(){
+    if (!HIST_API_URL || autoRodando || guardando) return;
+    const agora = new Date(), hoje = chaveData(agora);
+    if (autoFeitoEm === hoje || agora.getHours() < HORA_AUTO || agora.getDay() === 0 || agora.getDay() === 6) return;
+    if (!telaPronta()) return;
+    autoRodando = true;
+    try{
+      const st = await histGet({ acao:'status', data: hoje });
+      if (!st || !st.ok) return;
+      if (st.dia){ autoFeitoEm = hoje; return; }
+      for (let i = 0; i < 60 && quadrosCarregando(); i++) await new Promise(function(r){ setTimeout(r, 2000); }); /* até 2 min p/ os quadros */
+      const r = await guardar('auto-tela');
+      autoFeitoEm = hoje;
+      if (!r.ignorado) toast('💾 Reunião de ' + dataBR(hoje) + ' guardada automaticamente (12h).');
+    }catch(err){
+      console.warn('[Histórico] cópia automática falhou, tenta de novo em 10 min', err);
+    }finally{ autoRodando = false; }
+  }
+  setTimeout(tentarAuto, 30000 + Math.random() * 90000);   /* abriu depois das 12h: tenta logo (com folga p/ carregar) */
+  setInterval(tentarAuto, 10 * 60 * 1000 + Math.floor(Math.random() * 60000)); /* tela aberta: confere a cada ~10 min */
+
+  /* ---------------- modo histórico (somente leitura) ---------------- */
+  /* transforma o HTML guardado em conteúdo inerte: sem eventos, sem edição, sem ids repetidos */
+  function inerte(html){
+    const t = document.createElement('template');
+    t.innerHTML = html || '';
+    const f = t.content;
+    f.querySelectorAll('script,iframe,object,embed').forEach(function(n){ n.remove(); });
+    f.querySelectorAll('*').forEach(function(n){
+      Array.prototype.slice.call(n.attributes).forEach(function(a){
+        const nm = a.name.toLowerCase();
+        if (nm.indexOf('on') === 0 || nm === 'id' || nm === 'contenteditable' || nm === 'draggable') n.removeAttribute(a.name);
+        else if ((nm === 'href' || nm === 'src') && /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name);
+      });
+      if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(n.tagName)) n.disabled = true;
+    });
+    return f;
+  }
+  function cardsSimples(ret, bloco){
+    const itens = (ret.projetos || []).filter(function(p){ return p.bloco === bloco; });
+    if (!itens.length) return '<div class="rdh-vazio">Nada registrado neste bloco.</div>';
+    return itens.map(function(p){
+      return '<div class="panel rdh-simples" data-parkid="' + esc(p.parkId) + '"><h2>' + esc(p.parque) + '</h2>' +
+        '<div class="rdh-meta">' + esc([p.status, p.fabricante, p.supervisor && ('Supervisor: ' + p.supervisor), p.cliente && ('Cliente: ' + p.cliente)].filter(Boolean).join(' · ')) + '</div>' +
+        '<pre>' + esc(p.texto) + '</pre></div>';
+    }).join('');
+  }
+  function garanteWrap(){
+    let w = document.getElementById('rdhWrap');
+    if (!w){
+      w = document.createElement('div'); w.id = 'rdhWrap';
+      const k = document.getElementById('kpisBox');
+      k.parentNode.insertBefore(w, k);
+    }
+    return w;
+  }
+  async function abrirDia(data, parkId){
+    if (!configurado()) return;
+    fecharModal();
+    toast('⏳ Abrindo a reunião de ' + dataBR(data) + '…', false, 0);
+    let r;
+    try{ r = await histGet({ acao:'abrir', data: data }); }
+    catch(err){ toast('Não foi possível abrir: ' + (err && err.message ? err.message : err), true, 8000); return; }
+    if (!r || !r.ok || !r.retrato){ toast((r && r.erro) || 'Reunião não encontrada.', true, 8000); return; }
+    const ret = r.retrato;
+    await carregarDias();
+    const w = garanteWrap();
+    const dias = (RD_HIST.dias || []).map(function(d){ return d.data; }).sort();
+    const i = dias.indexOf(data);
+    const ant = i > 0 ? dias[i-1] : null, prox = i >= 0 && i < dias.length - 1 ? dias[i+1] : null;
+    const cont = (ret.html && ret.html.contagem) || {};
+    const contaSimples = function(b){ const n = (ret.projetos || []).filter(function(p){ return p.bloco === b; }).length; return n ? n : ''; };
+    w.innerHTML =
+      '<div class="rdh-faixa">' +
+        '<div><div class="rdh-tit">📅 Reunião de ' + esc(dataBR(data)) + ' (' + esc(diaSemana(data)) + ') — somente leitura</div>' +
+        '<div class="rdh-sub">' + esc(ORIGEM_NOME[ret.origem] || ret.origem) + ' · ' + esc(ret.por || '') + (ret.guardadoEm ? ' · ' + esc(ret.guardadoEm.replace('T', ' ').slice(0, 16)) : '') + '</div></div>' +
+        '<div class="rdh-acoes">' +
+          '<button type="button" class="rdh-acao" data-ir="' + esc(ant || '') + '"' + (ant ? '' : ' disabled') + '>◀ Anterior</button>' +
+          '<button type="button" class="rdh-acao" data-ir="' + esc(prox || '') + '"' + (prox ? '' : ' disabled') + '>Próxima ▶</button>' +
+          '<button type="button" class="rdh-acao" data-rdh-buscar>🔎 Buscar</button>' +
+          '<button type="button" class="rdh-acao pri" data-rdh-voltar>Voltar para hoje</button>' +
+        '</div>' +
+      '</div>' +
+      (ret.html ? '' : '<div class="rdh-aviso">Neste dia ninguém guardou a reunião pela tela: a cópia automática do servidor guardou só os dados da planilha. Os quadros calculados (RDO, EHS, Frota, Envios, Evidências, Horas, Gantt) não estão disponíveis.</div>') +
+      (ret.html ? '<div class="kpis" data-rdh-kpis></div>' : '') +
+      '<div class="block-nav" data-rdh-nav>' + BLOCOS.map(function(b, j){
+        const n = ret.html ? (cont[b.id] || '') : contaSimples(b.id);
+        return '<button type="button" class="block-btn' + (j === 0 ? ' active' : '') + '" data-hb="' + b.id + '">' + esc(b.nome) + ' <span class="count">' + esc(n) + '</span></button>';
+      }).join('') + '</div>' +
+      BLOCOS.map(function(b, j){ return '<div class="block-view hist-view' + (j === 0 ? ' active' : '') + '" id="rdh-' + b.id + '"></div>'; }).join('');
+    if (ret.html){
+      w.querySelector('[data-rdh-kpis]').appendChild(inerte(ret.html.kpis));
+      BLOCOS.forEach(function(b){ document.getElementById('rdh-' + b.id).appendChild(inerte(ret.html[b.id])); });
+    } else {
+      BLOCOS.forEach(function(b){ document.getElementById('rdh-' + b.id).innerHTML = cardsSimples(ret, b.id); });
+    }
+    /* os botões da faixa e das abas são criados aqui, depois da limpeza, então funcionam */
+    w.querySelectorAll('[data-hb]').forEach(function(btn){ btn.addEventListener('click', function(){ mostraBloco(btn.getAttribute('data-hb')); }); });
+    w.querySelectorAll('[data-ir]').forEach(function(btn){ btn.addEventListener('click', function(){ const d = btn.getAttribute('data-ir'); if (d) abrirDia(d); }); });
+    w.querySelector('[data-rdh-voltar]').addEventListener('click', voltarHoje);
+    w.querySelector('[data-rdh-buscar]').addEventListener('click', abrirModal);
+    RD_HIST.ativo = true; RD_HIST.data = data; RD_HIST.dataObj = dataDeChave(data);
+    document.body.classList.add('rd-hist-ativo');
+    document.getElementById('rdhToast').style.display = 'none';
+    let alvo = null;
+    if (parkId){
+      alvo = w.querySelector('.hist-view [data-parkid="' + (window.CSS && CSS.escape ? CSS.escape(parkId) : parkId) + '"]');
+    }
+    if (alvo){
+      const view = alvo.closest('.hist-view');
+      mostraBloco(view.id.replace('rdh-', ''));
+      alvo.classList.add('rdh-alvo');
+      setTimeout(function(){ alvo.scrollIntoView({ behavior:'smooth', block:'start' }); }, 60);
+    } else {
+      window.scrollTo({ top: 0 });
+    }
+  }
+  function mostraBloco(id){
+    const w = document.getElementById('rdhWrap'); if (!w) return;
+    w.querySelectorAll('[data-hb]').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-hb') === id); });
+    w.querySelectorAll('.hist-view').forEach(function(v){ v.classList.toggle('active', v.id === 'rdh-' + id); });
+  }
+  function voltarHoje(){
+    RD_HIST.ativo = false; RD_HIST.data = null; RD_HIST.dataObj = null;
+    document.body.classList.remove('rd-hist-ativo');
+    const w = document.getElementById('rdhWrap'); if (w) w.innerHTML = '';
+    window.scrollTo({ top: 0 });
+  }
+
+  /* ---------------- janela "Reuniões Anteriores": calendário + busca ---------------- */
+  let mesCal = null;
+  async function carregarDias(forcar){
+    if (RD_HIST.dias && !forcar) return RD_HIST.dias;
+    const r = await histGet({ acao:'dias' });
+    RD_HIST.dias = (r && r.ok && r.dias) || [];
+    return RD_HIST.dias;
+  }
+  function garanteModal(){
+    let m = document.getElementById('rdhModal');
+    if (m) return m;
+    m = document.createElement('div'); m.id = 'rdhModal';
+    m.innerHTML =
+      '<div class="rdh-caixa" role="dialog" aria-label="Reuniões Anteriores">' +
+        '<div class="rdh-topo"><h3>🕘 Reuniões Anteriores</h3><button type="button" class="rdh-fechar" aria-label="Fechar" data-rdh-fechar>✕</button></div>' +
+        '<div class="rdh-grade">' +
+          '<div><div class="rdh-cal" data-rdh-cal></div>' +
+            '<div class="rdh-legenda"><span><i style="background:var(--ok)"></i>completa</span><span><i style="background:var(--warn)"></i>só dados da planilha</span></div>' +
+            '<div class="rdh-ultimas" data-rdh-ultimas></div></div>' +
+          '<div>' +
+            '<div class="rdh-filtros">' +
+              '<input type="search" data-rdh-q placeholder="Buscar em todas as reuniões: parque, técnico, assunto… (ex.: guindaste, Gameleira)">' +
+              '<div class="linha">De <input type="date" data-rdh-de> até <input type="date" data-rdh-ate>' +
+                '<select data-rdh-bloco><option value="">Todos os blocos</option>' + BLOCOS.map(function(b){ return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('') + '</select>' +
+                '<button type="button" class="rdh-acao pri" data-rdh-ir>Buscar</button></div>' +
+            '</div>' +
+            '<div class="rdh-res" data-rdh-res><div class="rdh-vazio">Digite um termo e clique em Buscar, ou escolha um dia no calendário.</div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function(e){ if (e.target === m) fecharModal(); });
+    m.querySelector('[data-rdh-fechar]').addEventListener('click', fecharModal);
+    m.querySelector('[data-rdh-ir]').addEventListener('click', buscar);
+    m.querySelector('[data-rdh-q]').addEventListener('keydown', function(e){ if (e.key === 'Enter') buscar(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && m.classList.contains('aberto')) fecharModal(); });
+    return m;
+  }
+  async function abrirModal(){
+    if (!configurado()) return;
+    const m = garanteModal();
+    m.classList.add('aberto');
+    if (!mesCal){ const h = new Date(); mesCal = new Date(h.getFullYear(), h.getMonth(), 1); }
+    m.querySelector('[data-rdh-cal]').innerHTML = '<div class="rdh-vazio">Carregando…</div>';
+    try{ await carregarDias(true); }
+    catch(err){ m.querySelector('[data-rdh-cal]').innerHTML = '<div class="rdh-vazio">Não foi possível carregar: ' + esc(err.message || err) + '</div>'; return; }
+    desenhaCalendario();
+    const ult = (RD_HIST.dias || []).slice(0, 8);
+    m.querySelector('[data-rdh-ultimas]').innerHTML = ult.length
+      ? '<div style="cursor:default;font-weight:800;color:var(--muted)">Últimas guardadas</div>' + ult.map(function(d){
+          return '<div data-dia="' + esc(d.data) + '">' + (d.completa ? '🟢' : '🟡') + ' ' + esc(dataBR(d.data)) + ' · ' + esc(diaSemana(d.data)) + ' <span style="color:var(--muted)">(' + d.projetos + ')</span></div>';
+        }).join('')
+      : '<div class="rdh-vazio" style="cursor:default">Nenhuma reunião guardada ainda.</div>';
+    m.querySelectorAll('[data-rdh-ultimas] [data-dia]').forEach(function(el){ el.addEventListener('click', function(){ abrirDia(el.getAttribute('data-dia')); }); });
+    setTimeout(function(){ const q = m.querySelector('[data-rdh-q]'); if (q) q.focus(); }, 30);
+  }
+  function fecharModal(){ const m = document.getElementById('rdhModal'); if (m) m.classList.remove('aberto'); }
+  function desenhaCalendario(){
+    const m = document.getElementById('rdhModal'); if (!m) return;
+    const porData = {}; (RD_HIST.dias || []).forEach(function(d){ porData[d.data] = d; });
+    const ano = mesCal.getFullYear(), mes = mesCal.getMonth();
+    const primeiroDia = new Date(ano, mes, 1).getDay(), nDias = new Date(ano, mes + 1, 0).getDate();
+    const hoje = chaveData(new Date());
+    let h = '<div class="rdh-cal-nav"><button type="button" data-mes="-1">◀</button><span>' +
+      esc(mesCal.toLocaleDateString('pt-BR', { month:'long', year:'numeric' })) + '</span><button type="button" data-mes="1">▶</button></div><div class="rdh-cal-dias">' +
+      ['D','S','T','Q','Q','S','S'].map(function(s){ return '<div class="sem">' + s + '</div>'; }).join('');
+    for (let i = 0; i < primeiroDia; i++) h += '<div></div>';
+    for (let d = 1; d <= nDias; d++){
+      const k = chaveData(new Date(ano, mes, d)), reg = porData[k];
+      h += '<div class="rdh-dia' + (reg ? ' tem' + (reg.completa ? '' : ' parcial') : '') + (k === hoje ? ' hoje' : '') + '"' +
+        (reg ? ' data-dia="' + k + '" title="' + esc((reg.completa ? 'Completa' : 'Só dados da planilha') + ' · ' + reg.projetos + ' itens · ' + reg.por) + '"' : '') + '>' + d + '</div>';
+    }
+    h += '</div>';
+    const cal = m.querySelector('[data-rdh-cal]');
+    cal.innerHTML = h;
+    cal.querySelectorAll('[data-mes]').forEach(function(b){ b.addEventListener('click', function(){ mesCal = new Date(ano, mes + Number(b.getAttribute('data-mes')), 1); desenhaCalendario(); }); });
+    cal.querySelectorAll('[data-dia]').forEach(function(el){ el.addEventListener('click', function(){ abrirDia(el.getAttribute('data-dia')); }); });
+  }
+  function destaca(trecho, palavras){
+    let h = esc(trecho);
+    const n = norm(h);
+    /* marca no texto original as posições achadas no texto sem acento (mesmo tamanho) */
+    const marcas = [];
+    palavras.forEach(function(p){ const pe = norm(esc(p)); let i = n.indexOf(pe); while (i >= 0 && pe){ if (i === 0 || !/[a-z0-9]/.test(n.charAt(i - 1))) marcas.push([i, i + pe.length]); i = n.indexOf(pe, i + pe.length); } }); /* so inicio de palavra, igual a busca */
+    if (!marcas.length) return h;
+    marcas.sort(function(a,b){ return a[0] - b[0]; });
+    let out = '', pos = 0;
+    marcas.forEach(function(m){ if (m[0] < pos) return; out += h.slice(pos, m[0]) + '<mark>' + h.slice(m[0], m[1]) + '</mark>'; pos = m[1]; });
+    return out + h.slice(pos);
+  }
+  async function buscar(){
+    const m = document.getElementById('rdhModal'); if (!m) return;
+    const q = m.querySelector('[data-rdh-q]').value.trim();
+    const de = m.querySelector('[data-rdh-de]').value, ate = m.querySelector('[data-rdh-ate]').value, bloco = m.querySelector('[data-rdh-bloco]').value;
+    const res = m.querySelector('[data-rdh-res]');
+    if (!q && !de && !ate && !bloco){ res.innerHTML = '<div class="rdh-vazio">Digite um termo ou escolha um período/bloco.</div>'; return; }
+    res.innerHTML = '<div class="rdh-vazio">Buscando…</div>';
+    try{
+      const r = await histGet({ acao:'buscar', q: q, de: de, ate: ate, bloco: bloco });
+      if (!r || !r.ok) throw new Error((r && r.erro) || 'resposta inválida');
+      const lista = r.resultados || [];
+      if (!lista.length){ res.innerHTML = '<div class="rdh-vazio">Nada encontrado.</div>'; return; }
+      const palavras = q.split(/\s+/).filter(function(w){ return w.length >= 2; });
+      res.innerHTML = '<div class="rdh-vazio">' + lista.length + (lista.length >= 200 ? '+' : '') + ' resultado(s)</div>' + lista.map(function(it, i){
+        return '<div class="rdh-item" data-i="' + i + '"><div class="l1">' + esc(dataBR(it.data)) + ' · ' + esc(it.parque) +
+          ' <span>· ' + esc(it.blocoNome) + (it.status ? ' · ' + esc(it.status) : '') + (it.supervisor ? ' · ' + esc(it.supervisor) : '') + '</span></div>' +
+          '<div class="l2">' + destaca(it.trecho || '', palavras) + '</div></div>';
+      }).join('');
+      res.querySelectorAll('[data-i]').forEach(function(el){
+        el.addEventListener('click', function(){ const it = lista[Number(el.getAttribute('data-i'))]; abrirDia(it.data, it.parkId); });
+      });
+    }catch(err){
+      res.innerHTML = '<div class="rdh-vazio">Falha na busca: ' + esc(err.message || err) + '</div>';
+    }
+  }
+
+  /* ---------------- botões ---------------- */
+  function criaBotoes(){
+    const pdf = document.getElementById('pdfBtn');
+    const g = document.createElement('button');
+    g.type = 'button'; g.className = 'rdh-btn'; g.id = 'rdhGuardarBtn'; g.textContent = '💾 Guardar Reunião';
+    g.addEventListener('click', guardarManual);
+    const a = document.createElement('button');
+    a.type = 'button'; a.className = 'rdh-btn'; a.id = 'rdhAnterioresBtn'; a.textContent = '🕘 Reuniões Anteriores';
+    a.addEventListener('click', abrirModal);
+    const ref = pdf ? pdf.nextSibling : document.body.firstChild;
+    document.body.insertBefore(g, ref); document.body.insertBefore(a, g.nextSibling);
+    const t = document.createElement('div'); t.id = 'rdhToast'; t.setAttribute('role', 'status'); document.body.appendChild(t);
+    /* modo embutido (dentro do index.html): os mesmos 2 botões na barra do topo, ao lado do "Baixar PDF" */
+    try{
+      if (window.parent === window) return;
+      const pd = window.parent.document, wrap = pd.getElementById('rdTopActions');
+      if (!wrap) return;
+      function mk(txt, fn){
+        const b = pd.createElement('button');
+        b.type = 'button'; b.className = 'badge'; b.textContent = txt;
+        b.style.cssText = 'cursor:pointer;font-weight:700;color:var(--text);font-family:inherit;white-space:nowrap;';
+        b.addEventListener('click', fn);
+        wrap.appendChild(b);
+        return b;
+      }
+      window.__rdTopGuardar = mk('💾 Guardar Reunião', guardarManual);
+      window.__rdTopAnteriores = mk('🕘 Reuniões Anteriores', abrirModal);
+    }catch(e){}
+  }
+  criaBotoes();
+})();
+</script>
+<!-- RD-HISTORICO:FIM -->
+
      <script src="ew-auth.js"></script>
      <script>window.RDO_EQUIPES_CONFIG = { fonte: '' };</script>
      <script src="rdo-equipes.js"></script>
