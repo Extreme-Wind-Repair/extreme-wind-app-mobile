@@ -153,7 +153,7 @@
   var CINTOS = null, cintosPedido = false;
   var UF_RE = /\s(al|ba|ce|ma|pe|pi|rn|rs|mx|pb|se|sp|rj|es|mg|pr|sc|go|mt|ms|df|to|pa|am|ap|ac|ro|rr)$/;
   function partes(txt) {
-    var s = String(txt || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/^parques?\s+/, '');
+    var s = String(txt || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/^parques?\s+/, '').replace(/\s*[-–]\s*([a-z]{2})$/, ' $1'); // 02/12: "Chuí-RS" = "Chuí RS"
     var m = s.match(UF_RE);
     return { full: s, base: m ? s.replace(UF_RE, '') : s, uf: m ? m[1] : '' };
   }
@@ -189,14 +189,25 @@
      (13 projetos, de 20/10). Agora vem da Lista de Cintos por Parque (ao vivo), pelo nome do parque. O que alguém digitar
      na caixa (coluna Cintos da RD_Parques) continua mandando; os 13 valores antigos ficam como estavam.
      Apelidos confirmados pelo Robson: VSM1 = VSM I, VAM/VPA = Vila Amazonas e Vila Pará, VDB = Ventos da Bahia, LDV = Lagoa dos Ventos. */
-  var APELIDO_PARQUE = [[/^vsm ?1\b/, 'vsm i'], [/^vam ?\/? ?vpa\b/, 'vila amazonas e vila para'], [/^vdb\b/, 'ventos da bahia'], [/^ldv\b/, 'lagoa dos ventos']];
+  var APELIDO_PARQUE = [[/^vsm ?1\b/, 'vsm i'], [/^vam ?\/? ?vpa\b/, 'vila amazonas e vila para'], [/^vdb\b/, 'ventos da bahia'], [/^ldv\b/, 'lagoa dos ventos'], [/^udv\b/, 'uniao dos ventos']];   // 02/12: UDV = União dos Ventos
   function chaveParque(nome) {
     var s = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
       .replace(/\s*-\s*eq\.?\s*\d+.*$/, '').replace(/[^a-z0-9\/ ]/g, ' ').replace(/\s+/g, ' ').trim();
     APELIDO_PARQUE.forEach(function (a) { if (a[0].test(s)) s = a[1]; });
     return s.replace(/\//g, ' ').replace(/\s+/g, ' ').trim();
   }
-  function cintosDoParque(nome) {
+  /* 02/12/2026 (Robson): mesmo parque com cinto diferente por fabricante (ex.: Lagoa dos Ventos NORDEX x Lagoa dos Ventos III GE):
+     usa a linha do mesmo fabricante do card quando existir. */
+  function cintosDoParque(nome, fab) {
+    var r = cintosDoParque0(nome);
+    var f = String(fab || '').trim().toLowerCase(); if (!f || !CINTOS) return r;
+    var doFab = function (e) { return String(e.cli || '').trim().toLowerCase() === f; };
+    var rf = r.filter(doFab); if (rf.length) return rf;
+    var k = chaveParque(nome);
+    var fam = CINTOS.filter(function (e) { return doFab(e) && e.base && e.base.indexOf(k + ' ') === 0; });
+    return fam.length ? fam : r;
+  }
+  function cintosDoParque0(nome) {
     if (!CINTOS) return [];
     var k = chaveParque(nome); if (k.length < 3) return [];
     var ex = CINTOS.filter(function (e) { return e.base === k || e.full === k; });
@@ -218,7 +229,7 @@
       var mudou = false;
       DATA.parques.forEach(function (p) {
         if (!p || !p.ParkID || p.Placeholder || CINTOS_PADRAO[p.ParkID]) return;
-        var ach = cintosDoParque(p.NomeParque); if (!ach.length) return;
+        var ach = cintosDoParque(p.NomeParque, p.Fabricante); if (!ach.length) return;
         var vistos = {}, linhas = [];
         ach.forEach(function (e) { var l = linhaCinto(e); if (l && !vistos[l]) { vistos[l] = 1; linhas.push(l); } });
         if (linhas.length) { CINTOS_PADRAO[p.ParkID] = linhas.join('\n'); mudou = true; }
