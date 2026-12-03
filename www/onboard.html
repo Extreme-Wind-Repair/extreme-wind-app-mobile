@@ -1046,6 +1046,13 @@ const CHICO={
   blocos.sort((a,b)=>(b.fim?+b.fim:0)-(a.fim?+a.fim:0));r.tempo_total_meses=CHICO.uniao(blocos)||'';
   r.experiencia_detalhe=blocos.map(b=>b.txt.join(' / ')+' | '+b.per+' | '+b.m+' meses').join('\n');
   r.ultima_empresa=blocos[0]?blocos[0].txt[0]||'':'';
+  /* currículo SEM datas: empresa em título (MAIÚSCULAS) + "Cargo:" ou "função de X" + "N anos". A 1ª empresa listada é tratada como a mais recente: confira */
+  if(!blocos.length&&ex.length){const emp=l=>{l=l.trim();return l.length>=3&&l.length<=40&&!/^[•\-*·]/.test(l)&&!/[:.;,]$/.test(l)&&!/:/.test(l)&&l===l.toUpperCase()&&/[A-ZÀ-Ú]{3}/.test(l)};
+   const sem=[];ex.forEach((l,i)=>{if(!emp(l))return;let f=i+1;while(f<ex.length&&!emp(ex[f]))f++;const tx=ex.slice(i+1,f);let cg='';
+    const c1=tx.map(x=>/^cargo\s*:\s*(.{2,60})/i.exec(x)).find(Boolean);if(c1)cg=c1[1].split(/\s+[–—-]\s+/)[0].trim();
+    else{const j=tx.join(' ');const re=/(?:fun[cç][aã]o de|como)\s+((?:[A-ZÀ-Ú][a-zà-ú]+)(?:\s+(?:de|da|do|dos|das|e|[A-ZÀ-Ú][a-zà-ú]+))*)/g;let m,u='';while((m=re.exec(j)))u=m[1];cg=u.replace(/\s+(?:de|da|do|dos|das|e)$/,'').trim()}
+    const an=/(\d{1,2})\s+anos?/i.exec(tx.join(' '));if(cg||an)sem.push({e:l.trim(),c:cg,a:an?+an[1]:0})});
+   if(sem.length){r.ultima_empresa=sem[0].e;r.fb_cargo=sem[0].c;r.fb_topo=(sem[0].e+' '+sem[0].c).toLowerCase();r.experiencia_detalhe=sem.map(s=>s.e+(s.c?' / '+s.c:'')+(s.a?' | aprox. '+s.a+' anos':'')).join('\n')}}
   r.tempo_parque_meses=blocos.filter(b=>/e[oó]lic|parque|aerogerador|wind|\bp[aá]s?\b/i.test(b.full)).reduce((s,b)=>s+b.m,0)||'';r.exp_parque=r.tempo_parque_meses?'Sim':(/e[oó]lic|aerogerador|wind/i.test(T)?'Sim':'Não');
   if(!r.tempo_parque_meses){const am=/aproximadamente\s+(\d{1,2})\s+anos?\s+de\s+experi[eê]ncia/i.exec(T);if(am&&/e[oó]lic|aerogerador|p[aá]s\b|parque/i.test(T)){r.tempo_parque_meses=+am[1]*12;r.exp_parque='Sim'}} /* "aproximadamente N anos" sem datas: confira */
   const meses=blocos.reduce((s,b)=>s+b.m,0);r.experiencias=blocos.length?blocos.length+' experiência(s), cerca de '+(meses>=12?Math.round(meses/12*10)/10+' ano(s)':meses+' mês(es)'):'';
@@ -1061,8 +1068,8 @@ const CHICO={
   o.nome=String(r.nome||'').toUpperCase();
   const f=String(r.fone||'').replace(/\D/g,'').slice(-11);o.fone=f.length===11?'0'+f.slice(0,2)+' '+f.slice(2,7)+'-'+f.slice(7):f.length===10?'0'+f.slice(0,2)+' '+f.slice(2,6)+'-'+f.slice(6):f;
   o.cidade=String(r.cidade||'').replace('/',' - ').toUpperCase();
-  const topo=blocos[0]?blocos[0].txt.join(' ').toLowerCase():'';const ROL=[[/reparad|reparo|blade/,'REPARADOR'],[/auxiliar|aux\./,'AUXILIAR'],[/supervisor|encarregado|l[ií]der/,'SUPERVISOR'],[/pintor|pintura/,'PINTOR'],[/composit|compósit|laminad/,'TEC EM COMPÓSITOS'],[/qualidade|inspet/,'QUALIDADE'],[/soldador/,'SOLDADOR'],[/eletricist/,'ELETRICISTA'],[/mec[aâ]nic/,'MECÂNICO'],[/montador/,'MONTADOR'],[/operador/,'OPERADOR'],[/t[eé]cnico em seguran/,'TEC EM SEG DO TRABALHO']];
-  const rl=ROL.find(x=>x[0].test(topo));o.experiencias=rl?rl[1]:(blocos[0]&&blocos[0].txt[1]?blocos[0].txt[1].toUpperCase().slice(0,40):'');
+  const topo=blocos[0]?blocos[0].txt.join(' ').toLowerCase():(r.fb_topo||'');const ROL=[[/reparad|reparo|blade/,'REPARADOR'],[/auxiliar|aux\./,'AUXILIAR'],[/supervisor|encarregado|l[ií]der/,'SUPERVISOR'],[/pintor|pintura/,'PINTOR'],[/composit|compósit|laminad/,'TEC EM COMPÓSITOS'],[/qualidade|inspet/,'QUALIDADE'],[/soldador/,'SOLDADOR'],[/eletricist/,'ELETRICISTA'],[/mec[aâ]nic/,'MECÂNICO'],[/montador/,'MONTADOR'],[/operador/,'OPERADOR'],[/t[eé]cnico em seguran/,'TEC EM SEG DO TRABALHO']];
+  const rl=ROL.find(x=>x[0].test(topo));o.experiencias=rl?rl[1]:(blocos[0]&&blocos[0].txt[1]?blocos[0].txt[1].toUpperCase().slice(0,40):String(r.fb_cargo||'').toUpperCase().slice(0,40));
   const soma=re=>CHICO.uniao(blocos.filter(b=>re.test(b.full)))||'';
   o.tempo_parque_meses=soma(/e[oó]lic|parque|aerogerador|wind|nacelle/i)||(blocos.length?'':r.tempo_parque_meses||'');o.tempo_reparo_meses=soma(/reparo|repara|blade|infus|lamina|comp[oó]sit/i);o.tempo_cordas_meses=soma(/corda|rapel|irata|alpinista/i);
   o.exp_parque=(o.tempo_parque_meses||/e[oó]lic|aerogerador|wind/i.test(T))?'SIM':'NÃO';o.nivel_cordas=r.nivel_cordas||'';
