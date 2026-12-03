@@ -1047,6 +1047,7 @@ const CHICO={
   r.experiencia_detalhe=blocos.map(b=>b.txt.join(' / ')+' | '+b.per+' | '+b.m+' meses').join('\n');
   r.ultima_empresa=blocos[0]?blocos[0].txt[0]||'':'';
   r.tempo_parque_meses=blocos.filter(b=>/e[oó]lic|parque|aerogerador|wind|\bp[aá]s?\b/i.test(b.full)).reduce((s,b)=>s+b.m,0)||'';r.exp_parque=r.tempo_parque_meses?'Sim':(/e[oó]lic|aerogerador|wind/i.test(T)?'Sim':'Não');
+  if(!r.tempo_parque_meses){const am=/aproximadamente\s+(\d{1,2})\s+anos?\s+de\s+experi[eê]ncia/i.exec(T);if(am&&/e[oó]lic|aerogerador|p[aá]s\b|parque/i.test(T)){r.tempo_parque_meses=+am[1]*12;r.exp_parque='Sim'}} /* "aproximadamente N anos" sem datas: confira */
   const meses=blocos.reduce((s,b)=>s+b.m,0);r.experiencias=blocos.length?blocos.length+' experiência(s), cerca de '+(meses>=12?Math.round(meses/12*10)/10+' ano(s)':meses+' mês(es)'):'';
   const cu=CHICO.secao(L,/^(cursos?|treinamentos?|capacita[cç][oõ]es|qualifica[cç][oõ]es|certifica[cç][oõ]es)(?:\s+(?:e|\/|&)\s+\S+)?\s*:?\s*$/i,/^(experi|forma[cç][aã]o|educa[cç][aã]o|idiomas?|objetivo|refer|dados pessoais|habilidades|informa[cç][oõ]es)/i).filter(l=>l&&l.length>3&&l.length<120).slice(0,12);
   r.cursos_extras=cu.map(x=>x.replace(/^[-•·*]\s*/,'')).join('; ');
@@ -1063,7 +1064,7 @@ const CHICO={
   const topo=blocos[0]?blocos[0].txt.join(' ').toLowerCase():'';const ROL=[[/reparad|reparo|blade/,'REPARADOR'],[/auxiliar|aux\./,'AUXILIAR'],[/supervisor|encarregado|l[ií]der/,'SUPERVISOR'],[/pintor|pintura/,'PINTOR'],[/composit|compósit|laminad/,'TEC EM COMPÓSITOS'],[/qualidade|inspet/,'QUALIDADE'],[/soldador/,'SOLDADOR'],[/eletricist/,'ELETRICISTA'],[/mec[aâ]nic/,'MECÂNICO'],[/montador/,'MONTADOR'],[/operador/,'OPERADOR'],[/t[eé]cnico em seguran/,'TEC EM SEG DO TRABALHO']];
   const rl=ROL.find(x=>x[0].test(topo));o.experiencias=rl?rl[1]:(blocos[0]&&blocos[0].txt[1]?blocos[0].txt[1].toUpperCase().slice(0,40):'');
   const soma=re=>CHICO.uniao(blocos.filter(b=>re.test(b.full)))||'';
-  o.tempo_parque_meses=soma(/e[oó]lic|parque|aerogerador|wind|nacelle/i);o.tempo_reparo_meses=soma(/reparo|repara|blade|infus|lamina|comp[oó]sit/i);o.tempo_cordas_meses=soma(/corda|rapel|irata|alpinista/i);
+  o.tempo_parque_meses=soma(/e[oó]lic|parque|aerogerador|wind|nacelle/i)||(blocos.length?'':r.tempo_parque_meses||'');o.tempo_reparo_meses=soma(/reparo|repara|blade|infus|lamina|comp[oó]sit/i);o.tempo_cordas_meses=soma(/corda|rapel|irata|alpinista/i);
   o.exp_parque=(o.tempo_parque_meses||/e[oó]lic|aerogerador|wind/i.test(T))?'SIM':'NÃO';o.nivel_cordas=r.nivel_cordas||'';
   o.ultima_empresa=String(r.ultima_empresa||'').toUpperCase();
   delete o.experiencias_resumo;return o}
@@ -1085,7 +1086,12 @@ async function chicoOcr(img){await ldJs('https://cdn.jsdelivr.net/npm/tesseract.
  try{await w.setParameters({tessedit_pageseg_mode:'3',preserve_interword_spaces:'1'});let t=(await w.recognize(pre)).data.text||'';
   /* 2ª leitura em modo "texto esparso" quando faltou telefone ou e-mail (currículos de Canva/colunas) */
   if(!/\d{4,5}[\s.-]?\d{4}/.test(t)||!/@/.test(t)){await w.setParameters({tessedit_pageseg_mode:'11'});const t2=(await w.recognize(pre)).data.text||'';t=t+'\n'+t2}
+  /* faixa escura com letra clara (cabeçalho de currículo): o OCR não lê. Lê de novo com as cores invertidas e junta */
+  if(!/@/.test(t)){const inv=await chicoInverte(pre);if(inv){await w.setParameters({tessedit_pageseg_mode:'6'});t=t+'\n'+((await w.recognize(inv)).data.text||'')}}
   return t}finally{try{await w.terminate()}catch(e){}}}
+async function chicoInverte(img){try{let s=img;if(img instanceof Blob){s=await new Promise(ok=>{const im=new Image(),u=URL.createObjectURL(img);im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>ok(null);im.src=u});if(!s)return null}
+ const w=s.naturalWidth||s.width,h=s.naturalHeight||s.height;if(!w||!h)return null;const k=Math.min(1,3000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.drawImage(s,0,0,c.width,c.height);
+ const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const g=255-Math.round(p[i]*.299+p[i+1]*.587+p[i+2]*.114);p[i]=p[i+1]=p[i+2]=g}x.putImageData(d,0,0);return c}catch(e){return null}}
 /* Word (.docx) = ZIP com word/document.xml; .doc antigo não dá para ler no navegador */
 async function chicoDocx(f){await ldJs('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
  const z=await JSZip.loadAsync(await f.arrayBuffer()),n=Object.keys(z.files).filter(k=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)).sort((a,b)=>a==='word/document.xml'?-1:b==='word/document.xml'?1:a.localeCompare(b));
