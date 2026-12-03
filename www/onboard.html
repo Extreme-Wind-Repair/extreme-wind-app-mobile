@@ -643,7 +643,7 @@ function ajModo(m){document.getElementById('ajT').value=m;document.getElementByI
 function srvVaga(d){return EWAuth.post(Object.assign({action:'onboardVagaSalvar'},d)).catch(()=>null)}
 function salvarNovaVaga(){const B=document.getElementById('nvB'),M=document.getElementById('nvM'),say=(t,er)=>{M.style.color=er?'#ff6b6b':'';M.textContent=t};
  let cg=document.getElementById('nvC').value;if(/^Outro/.test(cg))return say('Escolha um cargo da lista.',1);const nv=document.getElementById('nvN').value;if(nv!=='Não se aplica'&&!/ N[123]$/.test(cg))cg+=' '+nv;
- const q=parseInt(document.getElementById('nvQ').value,10),ex=parseInt(document.getElementById('nvE').value,10)||0;if(!(q>=1))return say('Informe a quantidade (mínimo 1).',1);
+ const q=parseInt(document.getElementById('nvQ').value,10);let ex=parseInt(document.getElementById('nvE').value,10)||0;if(!SEM_EXP.test(cg))ex=Math.max(1,ex);if(!(q>=1))return say('Informe a quantidade (mínimo 1).',1);
  const req=[...new Set([...document.querySelectorAll('.xc')].filter(b=>b.dataset.s==='o').map(b=>b.dataset.v).map(x=>x==='N1'?'N1 ou N2':x))];
  B.disabled=true;say('Salvando…');
  srvVaga({cargo:cg,qtd:q,exp:ex,req:req}).then(r=>{B.disabled=false;
@@ -789,8 +789,12 @@ vagas:()=>`<div class="vh"><div>${head('1 · Seleção','Vagas e requisitos','De
 novavaga:()=>`<div class="row" style="margin-bottom:10px"><button class="btn sm sec" onclick="go('vagas')">← Voltar para Vagas</button></div>`
  +head('1 · Seleção','Abrir nova vaga','Preencha o que foi autorizado. A seleção começa assim que a vaga for aberta.')
  +`<div class="grid2 keep" style="align-items:start"><div>
+ <div class="card" style="margin-bottom:14px;border-color:var(--ceu)"><div class="lab">Atalho: enviar a vaga (imagem, PDF ou Word)</div>
+  <div style="font-size:12px;color:var(--cinza);margin:6px 0">Informe a <b>quantidade</b> no campo "Quantidade autorizada" abaixo, envie o arquivo da vaga e clique em "Chico, ler a vaga". Ele preenche cargo, nível, experiência, exigências e região. Você confere e clica em <b>Abrir vaga</b>.</div>
+  <div class="row"><input type="file" id="vgF" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="vagaPrev()"><button class="btn" id="vgB" onclick="vagaLer()">Chico, ler a vaga</button></div>
+  <div id="vgM" class="note" style="margin-top:8px;display:none"></div><div id="vgP"></div></div>
  <div class="card" style="margin-bottom:14px"><div class="lab">1 · Cargo e quantidade</div><div class="form" style="margin-top:10px">
-  <div><label>Cargo</label><select id="nvC">${[...new Set(['Técnico de Acesso','Técnico de Reparo','Auxiliar de Reparo','Supervisor / Líder de Equipe','Técnico em Compósitos','Inspetor de Qualidade'].concat(VAGAS.map(v=>v.cargo.replace(/ N[123]$/,''))))].map(c=>`<option>${c}</option>`).join('')}<option>Outro (lista de cargos)</option></select></div>
+  <div><label>Cargo</label><select id="nvC" onchange="const e=document.getElementById('nvE');if(SEM_EXP.test(this.value))e.value=0;else if(!(+e.value>=1))e.value=1">${[...new Set(['Técnico de Acesso','Técnico de Reparo','Auxiliar de Reparo','Supervisor / Líder de Equipe','Técnico em Compósitos','Inspetor de Qualidade','Auxiliar de Produção','Ajudante','Estagiário'].concat(VAGAS.map(v=>v.cargo.replace(/ N[123]$/,''))))].map(c=>`<option>${c}</option>`).join('')}<option>Outro (lista de cargos)</option></select></div>
   <div><label>Nível</label><select id="nvN"><option>Não se aplica</option><option>N1</option><option>N2</option><option>N3</option></select></div>
   <div><label>Quantidade autorizada</label><input id="nvQ" type="number" min="1" value="1"></div>
   <div><label>Modalidade</label><select><option>Intermitente</option><option>Indeterminado</option><option>Estágio</option></select></div>
@@ -965,7 +969,7 @@ function carregarOnb(){document.body.classList.add('checando');gMsg('Você já e
 function carregarVagas(){return EWAuth.post({action:'onboardVagasLer'}).then(r=>{if(r&&r.ok){VAGAS.length=0;r.vagas.forEach(x=>{if(x&&typeof x.aberta==='string'&&/GMT|\d{4}-\d{2}-\d{2}T/.test(x.aberta)){const d=new Date(x.aberta);if(!isNaN(d))x.aberta=d.toLocaleDateString('pt-BR')}VAGAS.push(x)});try{MODS.find(m=>m.id==='vagas').badge=VAGAS.length}catch(e){}}}).catch(()=>{})}
 function aplicarPerm(ed){
  document.body.classList.toggle('leitor',!ed);
- var N=['chicoLer','chicoSalvar','fb','confFb','confRetirar','encerrar','confEncerrar','reprovar','confReprovar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar','selecionar','finalizar','cancelarVaga','confCancelarVaga','waLer','waDescarta'];
+ var N=['chicoLer','chicoSalvar','fb','confFb','confRetirar','encerrar','confEncerrar','reprovar','confReprovar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar','selecionar','finalizar','cancelarVaga','confCancelarVaga','waLer','waDescarta','vagaLer'];
  if(!window.__orig)window.__orig={};
  N.forEach(function(n){if(typeof window[n]!=='function')return;if(!window.__orig[n])window.__orig[n]=window[n];
   window[n]=ed?window.__orig[n]:function(){alert('Você tem acesso somente leitura ao Extreme Onboard.')}});
@@ -1128,6 +1132,39 @@ async function chicoTexto(f){
  if(/\.docx$/i.test(f.name)||/wordprocessingml/.test(f.type))return chicoDocx(f);
  if(/\.doc$/i.test(f.name)||f.type==='application/msword')throw new Error('Word antigo (.doc) não é lido. Salve como .docx ou PDF e envie de novo.');
  return chicoOcr(f)}
+/* ---------- Chico lê a VAGA (imagem/PDF/Word) e preenche o formulário "Abrir nova vaga" (por regras, sem IA) ---------- */
+const SEM_EXP=/est[aá]gi|ajudante|auxiliar de produ[cç][aã]o/i; /* sem exigência de experiência; qualquer outra vaga: mínimo 1 ano */
+const VG_CARGO=[['Supervisor / Líder de Equipe',/supervisor|l[ií]der|encarregado/],['Estagiário',/est[aá]gi/],['Ajudante',/ajudante/],['Auxiliar de Produção',/auxiliar de produ[cç][aã]o/],['Auxiliar de Reparo',/auxiliar/],['Técnico de Acesso',/acesso|alpinista|cordas|escalador/],['Técnico em Compósitos',/comp[oó]sit/],['Técnico de Reparo',/repar/],['Inspetor de Qualidade',/qualidade|inspetor/]];
+const VG_REQ=[['BTT-E',/\bbtt[\s-]?e\b/],['BST',/\bbst\b|basic safety/],['BTT',/\bbtt\b(?![\s-]?e\b)|basic technical/],['BRT',/\bbrt\b|basic rescue/],['ART',/\bart\b|advanced rescue/],['Lift User',/\blift\b/],['LOTO autorizado GE',/loto\s+autorizado/],['LOTO GE (teórico)',/loto(?!\s+autorizado)/],['Passaporte válido',/passaporte/],['Visto México',/visto\s+(do\s+)?m[eé]xico/],['Visto EUA / outros',/visto\s+(dos?\s+)?(eua|estados unidos|americano)/],['Formação: Eletrotécnica',/eletrot[eé]cnic/],['Formação: Eletromecânica',/eletromec[aâ]nic/],['Formação: Mecânica',/forma[cç][aã]o\s+(em\s+)?mec[aâ]nic|t[eé]cnico\s+em\s+mec[aâ]nic/],['Pacote Office',/pacote\s+office|\boffice\b/],['Inspeção de qualidade',/inspe[cç][aã]o\s+de\s+qualidade/]];
+function vagaDados(txt){
+ const L=String(txt||'').split(/\n+/).map(s=>s.trim()).filter(Boolean),T=L.join('\n').toLowerCase(),head=L.slice(0,5).join(' ').toLowerCase(),d={req:{}};
+ const cg=VG_CARGO.find(x=>x[1].test(head))||VG_CARGO.find(x=>x[1].test(T));d.cargo=cg?cg[0]:'';
+ const NV=/\bn\s?([123])\b|n[ií]vel\s*([123])\b/,nv=NV.exec(head)||NV.exec(T);d.nivel=nv?'N'+(nv[1]||nv[2]):'';
+ const ex=/(\d{1,2})\s*\+?\s*anos?\s+de\s+experi|experi[eê]ncia[^.\n]{0,40}?(\d{1,2})\s*anos?|m[ií]nimo\s+(?:de\s+)?(\d{1,2})\s*anos?/.exec(T);d.exp=ex?+(ex[1]||ex[2]||ex[3]):null;
+ if(SEM_EXP.test(d.cargo))d.exp=0;else if(!d.exp||d.exp<1){d.exp=1;d.expPadrao=true}
+ let st='o';L.forEach(l=>{const x=l.toLowerCase(),ds=/desej[aá]vel|diferencial|opcional/.test(x);
+  if(ds&&x.length<30)st='d';else if(/^(requisitos?|exig[eê]ncias?|obrigat|pr[eé]-requisitos?|necess)/.test(x))st='o';
+  VG_REQ.forEach(([n,re])=>{if(re.test(x)){const s=ds?'d':st;if(!d.req[n]||s==='o')d.req[n]=s}})});
+ const cid=[],re=/([A-ZÀ-Ú][A-Za-zÀ-ú' ]{2,28}?)\s*[\/\-–]\s*(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/g;let m;
+ while((m=re.exec(String(txt||'')))){const c=m[1].trim().replace(/^(em|de|na|no)\s+/i,'')+'/'+m[2];if(!cid.includes(c)&&cid.length<3)cid.push(c)}
+ d.local=cid.join(', ');return d}
+function vagaPrev(){const f=document.getElementById('vgF').files[0],p=document.getElementById('vgP');if(!p)return;p.innerHTML=f&&/^image\//.test(f.type)?`<details style="margin-top:8px"><summary style="cursor:pointer">Ver a imagem enviada</summary><img src="${URL.createObjectURL(f)}" alt="" style="max-width:100%;max-height:420px;margin-top:6px;border-radius:8px"></details>`:''}
+async function vagaLer(){const M=document.getElementById('vgM'),f=document.getElementById('vgF').files[0],say=(t,er)=>{M.style.display='';M.style.color=er?'#ff6b6b':'';M.innerHTML=t};
+ if(!f)return say('Escolha o arquivo da vaga primeiro.',1);
+ if(!/\.(pdf|jpe?g|png|webp|docx)$/i.test(f.name)&&!/^(application\/pdf|image\/)/.test(f.type))return say('Só PDF, Word (.docx), JPG, PNG ou WebP.',1);
+ say('Chico lendo a vaga… (imagem demora mais)');
+ let t='';try{t=await chicoTexto(f)}catch(e){return say('Não consegui ler: '+escH(e.message||'erro')+'. Preencha à mão.',1)}
+ const d=vagaDados(t),falta=[];
+ const sel=document.getElementById('nvC');if(d.cargo&&[...sel.options].some(o=>o.value===d.cargo))sel.value=d.cargo;else falta.push('cargo');
+ const nvN=document.getElementById('nvN');if(d.nivel)nvN.value=d.nivel;else falta.push('nível');
+ document.getElementById('nvE').value=d.exp;
+ document.querySelectorAll('.xc:not(.lc)').forEach(b=>{if(!b.dataset.idm)b.dataset.s=''});
+ const set=(v,s)=>{const b=[...document.querySelectorAll('.xc:not(.lc)')].find(x=>x.dataset.v===v);if(b)b.dataset.s=s};
+ if(d.nivel)set(d.nivel,'o');Object.entries(d.req).forEach(([n,s])=>set(n,s));
+ if(d.local){document.getElementById('locC').value=d.local;document.getElementById('locM').value='Preferência'}else falta.push('região/cidade');
+ resumoExig();
+ const o=Object.entries(d.req).filter(x=>x[1]==='o').map(x=>x[0]).concat(d.nivel?[d.nivel]:[]),ds=Object.entries(d.req).filter(x=>x[1]==='d').map(x=>x[0]),q=document.getElementById('nvQ').value;
+ say(`<b>Chico preencheu o formulário.</b> Cargo: <b>${escH(d.cargo||'—')}</b> · Nível: <b>${d.nivel||'—'}</b> · Experiência mínima: <b>${d.exp?d.exp+' ano(s)'+(d.expPadrao?' (padrão, não estava no arquivo)':''):'sem exigência'}</b> · Obrigatórias: ${escH(o.join(', ')||'—')} · Desejáveis: ${escH(ds.join(', ')||'—')} · Região: ${escH(d.local||'—')}.<br><b>Quantidade: ${escH(q)}</b> (confira).${falta.length?`<br>Não achei: ${falta.join(', ')}. Complete à mão.`:''}<br>Confira tudo e clique em <b>Abrir vaga</b>.<details style="margin-top:6px"><summary style="cursor:pointer">Ver o texto que o Chico leu</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:220px;overflow:auto">${escH(t)}</pre></details>`)}
 const CH_BASE=[['nome','NOME'],['cidade','CIDADE'],['certificacoes','CERTIFICAÇÕES'],['experiencias','EXPERIÊNCIAS (função)'],['exp_parque','EXPERIÊNCIA EM PARQUE'],['tempo_parque_meses','TEMPO EXP. EM PARQUE (MESES)'],['tempo_reparo_meses','TEMPO EXP. EM REPARO (MESES)'],['tempo_cordas_meses','TEMPO EXP. EM ACESSO CORDAS (MESES)'],['nivel_cordas','NÍVEL ACESSO CORDAS'],['fone','FONE'],['ultima_empresa','ÚLTIMA EMPRESA']];
 const CH_COMP=[['email','E-mail'],['data_nascimento','Nascimento (dd/mm/aaaa)'],['cursos_extras','Cursos extras'],['idiomas','Idiomas'],['especialidades','Especialidades']];
 const CH_CAMPOS=CH_BASE.concat(CH_COMP);
