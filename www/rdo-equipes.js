@@ -1551,3 +1551,40 @@
   new MutationObserver(function () { if (ag) return; ag = setTimeout(function () { ag = 0; try { decorar(); } catch (e) { } }, 300); }).observe(document.body, { childList: true, subtree: true });
   setInterval(function () { try { decorar(); } catch (e) { } }, 5000);
 })();
+
+/* 02/12/2026 (Robson): REGRA DE INICIO nos quadros "Ultimo RDO" e "Seguranca / EHS".
+ * Antes da DataIntegracaoCliente do projeto (inicio do servico) os dias do Report EHS ficam cinza (–), nao vermelho,
+ * e o "Ultimo RDO" mostra "Aguardando inicio" em vez de "Nao Enviado". Dia ja enviado (verde) nao e alterado.
+ * Sem data de integracao no card: nada muda. Do dia da integracao em diante vale o comportamento normal. */
+(function () {
+  if (window.__ewRegraInicio) return; window.__ewRegraInicio = 1;
+  function dt(s) { var m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (!m) return null; var y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1]); }
+  function parque(pn) { try { return (DATA.parques || []).filter(function (x) { return x.ParkID === pn.dataset.parkid; })[0]; } catch (e) { return null; } }
+  function fmt(d) { return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function aplicar() {
+    var h = new Date(), hoje = new Date(h.getFullYear(), h.getMonth(), h.getDate());
+    Array.prototype.forEach.call(document.querySelectorAll('.panel[data-parkid]'), function (pn) {
+      var p = parque(pn); if (!p) return;
+      var ini = dt(p.DataIntegracaoCliente), pre = !!ini && hoje < ini;
+      Array.prototype.forEach.call(pn.querySelectorAll('.ehsr-dia'), function (ch) {
+        if (!ini || ch.classList.contains('ok') || ch.classList.contains('neutro')) return;
+        var b = ch.querySelector('b'); if (!b) return;
+        var m = b.textContent.match(/(\d{1,2})\/(\d{1,2})/); if (!m) return;
+        var d = new Date(hoje.getFullYear(), +m[2] - 1, +m[1]); if (d - hoje > 2 * 864e5) d = new Date(hoje.getFullYear() - 1, +m[2] - 1, +m[1]);
+        if (d < ini) { ch.className = 'ehsr-dia neutro'; ch.title = 'Antes do início do projeto (integração ' + fmt(ini) + ')'; ch.innerHTML = '<b>' + b.textContent + '</b>–'; }
+      });
+      var box = pn.querySelector('.rdo-resumo-box'); if (!box) return;
+      var ns = box.querySelector('.ab-not-sent');
+      if (pre && ns) {
+        box.classList.remove('ab-alert'); ns.textContent = 'Aguardando início · integração ' + fmt(ini);
+        ns.style.color = 'var(--muted,#9fb0c0)'; ns.style.fontSize = '13px'; box.dataset.ewPre = '1';
+      } else if (box.dataset.ewPre === '1' && !pre) {
+        if (ns && /^Aguardando in/.test(ns.textContent)) { ns.textContent = 'Não Enviado'; ns.style.color = ''; ns.style.fontSize = ''; box.classList.add('ab-alert'); }
+        delete box.dataset.ewPre;
+      }
+    });
+  }
+  var ag = 0;
+  new MutationObserver(function () { if (ag) return; ag = requestAnimationFrame(function () { ag = 0; try { aplicar(); } catch (e) { } }); }).observe(document.body, { childList: true, subtree: true });
+  setInterval(function () { try { aplicar(); } catch (e) { } }, 3000);
+})();
