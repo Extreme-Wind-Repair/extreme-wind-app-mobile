@@ -1,13 +1,13 @@
 {
-  "generated_at": "03/12/2026 às 08:10",
+  "generated_at": "03/12/2026 às 08:20",
   "total": 161,
   "counts": {
-    "OK": 80,
-    "VENCE": 68,
+    "OK": 84,
+    "VENCE": 64,
     "VENCIDO": 13,
     "SEM": 0
   },
-  "due_soon": 68,
+  "due_soon": 64,
   "rows": [
     {
       "codigo": "DEG-001",
@@ -851,35 +851,35 @@
     },
     {
       "codigo": "TRE-004",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "12/12/2025",
-      "proximaCalibracao": "12/12/2026",
-      "certificado": "0781/25",
-      "diasRaw": "9"
+      "status": "OK",
+      "dataCalibracao": "02/12/2026",
+      "proximaCalibracao": "02/12/2027",
+      "certificado": "2830/26",
+      "diasRaw": "364"
     },
     {
       "codigo": "TRE-006",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "12/12/2025",
-      "proximaCalibracao": "12/12/2026",
-      "certificado": "0782/25",
-      "diasRaw": "9"
+      "status": "OK",
+      "dataCalibracao": "02/12/2026",
+      "proximaCalibracao": "02/12/2027",
+      "certificado": "2831/26",
+      "diasRaw": "364"
     },
     {
       "codigo": "TRE-007",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "12/12/2025",
-      "proximaCalibracao": "12/12/2026",
-      "certificado": "0779/25",
-      "diasRaw": "9"
+      "status": "OK",
+      "dataCalibracao": "02/12/2026",
+      "proximaCalibracao": "02/12/2027",
+      "certificado": "2832/26",
+      "diasRaw": "364"
     },
     {
       "codigo": "TRE-008",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "12/12/2025",
-      "proximaCalibracao": "12/12/2026",
-      "certificado": "0780/25",
-      "diasRaw": "9"
+      "status": "OK",
+      "dataCalibracao": "02/12/2026",
+      "proximaCalibracao": "02/12/2027",
+      "certificado": "2833/26",
+      "diasRaw": "364"
     },
     {
       "codigo": "TRE-009",
