@@ -370,7 +370,7 @@ const passaPerfil=c=>{
  return true};
 const certTog=i=>{bv.soRec=false;const k=bv.certs.indexOf(i);if(k<0)bv.certs.push(i);else bv.certs.splice(k,1);go('banco')};
 const verIndicados=id=>{bv.vaga=id;bv.hab='';bv.org='';bv.fn='';bv.certs=[];bv.nivel='';bv.parque='';bv.expMin='';bv.cid='';bv.indp='';bv.canal='';bv.ver='ativos';bv.soRec=true;go('banco')};
-const bLimpa=()=>{bv.soRec=false;bv.hab='';bv.org='';bv.fn='';bv.certs=[];bv.nivel='';bv.parque='';bv.expMin='';bv.cid='';bv.indp='';bv.canal='';bv.ver='ativos';go('banco')};
+const bLimpa=()=>{bv.soRec=false;bv.hoje=false;bv.hab='';bv.org='';bv.fn='';bv.certs=[];bv.nivel='';bv.parque='';bv.expMin='';bv.cid='';bv.indp='';bv.canal='';bv.ver='ativos';go('banco')};
 const bNomeTopo=()=>{const q=document.getElementById('q').value;bv.hab=q;bv.ver='todos';if(canMod('banco'))go('banco')};
 const bfil=(k,x)=>{bv[k]=x;bv.soRec=false;go('banco')};
 const setY=y=>{iy=y;go('indic')};
@@ -809,7 +809,7 @@ novavaga:()=>`<div class="row" style="margin-bottom:10px"><button class="btn sm 
  <div class="row"><button class="btn" id="nvB" onclick="salvarNovaVaga()">Abrir vaga</button><button class="btn sec" onclick="go('vagas')">Cancelar</button><span id="nvM" style="font-size:12px"></span></div>
  </div><div style="position:sticky;top:76px"><div class="card" style="margin-bottom:14px"><div class="lab">Como a vaga vai aparecer</div><div id="resExig" style="font-size:13px;margin-top:6px"><div><b>Obrigatórias:</b> N1 + BST</div><div style="margin-top:6px"><b>Desejáveis:</b> —</div><div style="margin-top:6px"><b>Região / cidade:</b> sem preferência</div></div></div><div class="card" style="margin-bottom:14px"><div class="say" style="margin-top:0"><img src="${A.combinado}" alt=""><div class="bubble">Confira cargo, quantidade e exigências. Elas definem o ranking do banco de currículos.</div></div></div>${fnCard('vagas')}</div></div>`,
 banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim());
- let L=CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&(!bv.org||c.org===bv.org)&&(!h||c.blob.includes(h))&&passaPerfil(c));
+ let L=CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&(!bv.org||c.org===bv.org)&&(!h||c.blob.includes(h))&&(!bv.hoje||c.hoje)&&passaPerfil(c));
  L=L.map(c=>({c,sc:score(c,v)}));
  L.sort((a,b)=>(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||((b.c.marc||[]).includes(v?v.id:'')?1:0)-((a.c.marc||[]).includes(v?v.id:'')?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
  const {fal,emProc,alvo,need,rec,pool,empates}=indicados(v);if(bv.soRec&&v)L=rec.map(x=>({c:x.c,sc:x.sc}));
@@ -826,7 +826,7 @@ banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim());
   <input placeholder="Cidade" value="${escH(bv.cid)}" onchange="bfil('cid',this.value)">
   <select onchange="bfil('canal',this.value)"><option value="">Origem do currículo: qualquer</option>${CANAIS.map((n,i)=>`<option value="${i}" ${String(i)===String(bv.canal)?'selected':''}>${n} (${CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&(c.canais||[]).includes(i)).length})</option>`).join('')}</select>
   <select onchange="bfil('indp',this.value)">${(()=>{const m={};CURR.filter(c=>bv.ver==='todos'||!bloq(c)).forEach(c=>(c.indl||[]).forEach(n=>m[n]=(m[n]||0)+1));const tot=CURR.filter(c=>(bv.ver==='todos'||!bloq(c))&&c.indl&&c.indl.length).length;return `<option value="">Indicação: qualquer</option><option value="ANY" ${bv.indp==='ANY'?'selected':''}>Só indicados (${tot})</option>`+Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([n,q])=>`<option value="${escH(n)}" ${bv.indp===n?'selected':''}>Indicado por ${escH(n)} (${q})</option>`).join('')})()}</select></div>
-  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small style="color:var(--cinza)">Certificações (exige todas as marcadas):</small>${CERTS.map((c,i)=>`<button type="button" class="btn sm ${bv.certs.includes(i)?'':'sec'}" onclick="certTog(${i})">${bv.certs.includes(i)?'✔ ':''}${c[0]}</button>`).join('')}<button type="button" class="btn sm sec" style="margin-left:auto" onclick="bLimpa()">Limpar filtros</button></div></div>
+  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small style="color:var(--cinza)">Certificações (exige todas as marcadas):</small>${CERTS.map((c,i)=>`<button type="button" class="btn sm ${bv.certs.includes(i)?'':'sec'}" onclick="certTog(${i})">${bv.certs.includes(i)?'✔ ':''}${c[0]}</button>`).join('')}<button type="button" class="btn sm ${bv.hoje?'':'sec'}" onclick="bv.hoje=!bv.hoje;bv.soRec=false;go('banco')">${bv.hoje?'✔ ':''}Enviados hoje (${CURR.filter(c=>c.hoje).length})</button><button type="button" class="btn sm sec" style="margin-left:auto" onclick="bLimpa()">Limpar filtros</button></div></div>
  ${v?`<div class="say"><img src="${A.combinado}" alt=""><div class="bubble">${rec.length?`<b>Chico recomenda para ${v.cargo}</b><br>Meu objetivo é ter <b>3 candidatos por vaga</b> no processo. ${rec.length<need?`Só encontrei <b>${rec.length}</b> disponível(is) que atende(m) à vaga.`:`Indico agora <b>${rec.length}</b>.`} Exigência da vaga: ${v.req.join(' + ')} (${v.exp}+ ano(s)).`:fal?`Faltam <b>${fal}</b> posição(ões) em ${v.cargo}, mas não há candidato disponível. Sugiro subir novos currículos.`:`A vaga <b>${v.cargo}</b> está completa. Nada a recomendar.`}${empates>1?`<br><small>${empates} candidatos empataram na nota máxima. Desempatei por experiência e por currículo mais recente.</small>`:''}</div></div>
 <div class="kpis" style="margin-bottom:14px">${kp(fal,'Vagas abertas')}${kp(alvo,'Meta: 3 por vaga','w')}${kp(emProc,'Já em processo')}${kp(rec.length,'Indicados agora','a')}</div>
  ${rec.length<need?`<div class="note" style="margin:0 0 14px">Faltam <b>${need-rec.length}</b> para chegar à meta. Não há mais candidatos <b>disponíveis</b> que atendam esta vaga (nível, nota mínima e região). Sugiro subir novos currículos ou abrir o filtro de reconsiderados.</div>`:''}
@@ -861,7 +861,7 @@ cv:()=>{
  <label id="ecvZ" for="ecvF" ondragover="event.preventDefault();this.style.borderColor='#2FCB8C'" ondragleave="this.style.borderColor=''" ondrop="event.preventDefault();this.style.borderColor='';ecvDrop(event)" style="display:block;border:2px dashed #7fa8c4;border-radius:14px;padding:46px 20px;text-align:center;font-size:15px;cursor:pointer;min-height:150px">
   <b style="font-size:17px">Arraste os arquivos aqui</b><br><span style="color:var(--cinza)">ou clique para escolher · PDF, JPG, PNG ou WebP · até 10 por vez</span>
   <div id="ecvL" style="margin-top:12px;font-size:13px"></div></label>
- <input type="file" id="ecvF" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" style="position:absolute;left:-9999px" onchange="ecvLista()">
+ <input type="file" id="ecvF" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="position:absolute;left:-9999px" onchange="ecvLista()">
  <div class="form" style="grid-template-columns:1fr 1fr;margin-top:12px"><div><label>Origem do currículo</label><select id="ecvC" onchange="document.getElementById('ecvIW').style.display=this.value==='INDICACAO'?'':'none'"><option value="">Escolha…</option><option value="EMAIL">E-mail</option><option value="WHATSAPP">WhatsApp</option><option value="INDICACAO">Indicação</option><option value="INDEED">Indeed</option><option value="LINKEDIN">LinkedIn</option><option value="SEL_EXTERNA">Seleção externa</option><option value="OUTRO">Outro</option></select></div>
  <div id="ecvIW" style="display:none"><label>Indicado por (nome)</label><input id="ecvI"></div>
  <div style="grid-column:1/-1"><label>Observação (opcional)</label><input id="ecvO"></div></div>
@@ -947,8 +947,9 @@ function indPor(ind,origem){const out=new Set(),add=t=>{t=String(t||'').toUpperC
 function mapOnb(cols,rows){return rows.map((r,i)=>{const o={};cols.forEach((c,k)=>o[c]=r[k]);
  const hab=String(o.certificacoes||'').split(/[\/,;]/).map(x=>x.trim()).filter(x=>x&&x!=='-');if(o.nivel_cordas&&o.nivel_cordas!=='-'&&!hab.includes(o.nivel_cordas))hab.push(o.nivel_cordas);
  const m=parseFloat(o.tempo_parque_meses),exp=m?Math.round(m/12*10)/10:0;
- const dm=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(o.data_inscricao||''),dias=dm?Math.max(0,Math.round((new Date(2026,10,30)-new Date(+dm[3],+dm[2]-1,+dm[1]))/864e5)):null;
- const p={id:Number(o.id)||i+1,n:escH(o.nome),cid:escH(o.cidade),f:escH(o.experiencias)||'Não informado',exp,hab:hab.map(escH),dias,org:escH(o.origem)||'Sem origem',v:null,e:-1,marc:[],
+ const dm=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(o.data_inscricao||''),dias=dm?Math.max(0,Math.round((new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-new Date(+dm[3],+dm[2]-1,+dm[1]))/864e5)):null,
+ hj=(()=>{const t=new Date(),q=n=>String(n).padStart(2,'0'),s=q(t.getDate())+'/'+q(t.getMonth()+1)+'/'+t.getFullYear(),x=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(o.recebido_em||o.data_inscricao||'');return !!x&&q(x[1])+'/'+q(x[2])+'/'+x[3]===s})();
+ const p={id:Number(o.id)||i+1,n:escH(o.nome),cid:escH(o.cidade),f:escH(o.experiencias)||'Não informado',exp,hab:hab.map(escH),dias,hoje:hj,org:escH(o.origem)||'Sem origem',v:null,e:-1,marc:[],
   ind:escH(o.indicacao)||null,fone:escH(o.fone),st:/^\s*reprovad/i.test(o.status||'')?'Sem status':escH(o.status)||'Sem status',obs:escH(o.obs),obs2:escH(o.obs2),ult:escH(o.ultima_empresa),ent:escH(o.entrevistador_tec),rt:escH(o.resultado_tec),rm:/^\s*reprovad/i.test(o.status||'')?'':escH(o.motivo_reprovacao),cobs:escH(o.obs_curriculo),parque:escH(o.exp_parque),nivel:escH(o.nivel_cordas),cert:escH(o.certificacoes),rh:escH(o.entrevista_rh),tec:escH(o.entrevista_tec),dtri:escH(o.triagem),email:escH(o.email),nasc:escH(o.data_nascimento),expd:escH(o.experiencia_detalhe),cursos:escH(o.cursos_extras),idi:escH(o.idiomas),espec:escH(o.especialidades),tpq:escH(o.tempo_parque_meses),trep:escH(o.tempo_reparo_meses),tcor:escH(o.tempo_cordas_meses),insc:escH(o.data_inscricao),rec:escH(o.recebido_em),bpend:escH(o.base_pendente),bexp:escH(o.base_exportado_em)};
  if(o.bloqueio==='JA')p.ja=escH(o.bloqueio_motivo||'Já contratado');else if(o.bloqueio==='EX')p.ja=escH(o.bloqueio_motivo||'Ex-funcionário');else if(o.bloqueio){p.d=true;p.motivo=escH(o.bloqueio_motivo||'Bloqueado')}
  p.blob=nrm([o.nome,o.fone,o.cidade,o.experiencias,o.certificacoes,o.nivel_cordas,o.status,o.obs,o.obs2,o.ultima_empresa,o.entrevistador_tec,o.motivo_reprovacao,o.obs_curriculo,o.origem,o.bloqueio_motivo].join(' '));
@@ -1067,7 +1068,29 @@ const CHICO={
 
 let chicoIt=[];
 const ldJs=u=>new Promise((ok,no)=>{if(document.querySelector('script[src="'+u+'"]'))return ok();const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error('Não consegui carregar a biblioteca de leitura (sem internet?)'));document.head.appendChild(e)});
-async function chicoOcr(img){await ldJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js');const r=await Tesseract.recognize(img,'por');return r.data.text||''}
+/* pré-processa foto/print pequena: amplia (OCR erra letra pequena) */
+async function chicoPrep(img){
+ let src=img;
+ if(img instanceof Blob){src=await new Promise(ok=>{const im=new Image(),u=URL.createObjectURL(img);im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);ok(null)};im.src=u});if(!src)return img}
+ const w0=src.naturalWidth||src.width,h0=src.naturalHeight||src.height,m=Math.max(w0,h0);if(!w0||!h0)return img;
+ if(m>=1600)return img; /* já tem resolução boa: não mexe */
+ const k=Math.min(2.5,2000/m),c=document.createElement('canvas');c.width=Math.round(w0*k);c.height=Math.round(h0*k);
+ const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);
+ return c}
+async function chicoOcr(img){await ldJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js');
+ const pre=await chicoPrep(img),w=await Tesseract.createWorker('por');
+ try{await w.setParameters({tessedit_pageseg_mode:'3',preserve_interword_spaces:'1'});let t=(await w.recognize(pre)).data.text||'';
+  /* 2ª leitura em modo "texto esparso" quando faltou telefone ou e-mail (currículos de Canva/colunas) */
+  if(!/\d{4,5}[\s.-]?\d{4}/.test(t)||!/@/.test(t)){await w.setParameters({tessedit_pageseg_mode:'11'});const t2=(await w.recognize(pre)).data.text||'';t=t+'\n'+t2}
+  return t}finally{try{await w.terminate()}catch(e){}}}
+/* Word (.docx) = ZIP com word/document.xml; .doc antigo não dá para ler no navegador */
+async function chicoDocx(f){await ldJs('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+ const z=await JSZip.loadAsync(await f.arrayBuffer()),n=Object.keys(z.files).filter(k=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(k)).sort((a,b)=>a==='word/document.xml'?-1:b==='word/document.xml'?1:a.localeCompare(b));
+ if(!n.length)throw new Error('Arquivo Word inválido');let out='';
+ for(const k of n){let s=await z.files[k].async('string');
+  s=s.replace(/<w:tab\/>/g,'\t').replace(/<w:(br|cr)\/>/g,'\n').replace(/<\/w:p>/g,'\n').replace(/<w:t[^>]*>([^<]*)<\/w:t>/g,'$1').replace(/<[^>]+>/g,'')
+   .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');out+=s+'\n'}
+ return out}
 /* leitura por colunas: currículos em 2 colunas (Canva etc.) não podem ter as linhas misturadas */
 function chicoColunas(its,W){
  const lin=a=>{const ln=[];a.slice().sort((p,q)=>q.y-p.y||p.x-q.x).forEach(i=>{const l=ln.find(z=>Math.abs(z.y-i.y)<=2.5);if(l)l.a.push(i);else ln.push({y:i.y,a:[i]})});
@@ -1086,6 +1109,8 @@ async function chicoTexto(f){
    out+=chicoColunas(tc.items.filter(it=>it.str&&it.str.trim()).map(it=>({x:it.transform[4],y:it.transform[5],w:it.width||0,t:it.str})),W)+'\n'}
   if(out.replace(/\s/g,'').length<80){out='';for(let n=1;n<=Math.min(doc.numPages,3);n++){const pg=await doc.getPage(n),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out+=await chicoOcr(c)+'\n'}}
   return out}
+ if(/\.docx$/i.test(f.name)||/wordprocessingml/.test(f.type))return chicoDocx(f);
+ if(/\.doc$/i.test(f.name)||f.type==='application/msword')throw new Error('Word antigo (.doc) não é lido. Salve como .docx ou PDF e envie de novo.');
  return chicoOcr(f)}
 const CH_BASE=[['nome','NOME'],['cidade','CIDADE'],['certificacoes','CERTIFICAÇÕES'],['experiencias','EXPERIÊNCIAS (função)'],['exp_parque','EXPERIÊNCIA EM PARQUE'],['tempo_parque_meses','TEMPO EXP. EM PARQUE (MESES)'],['tempo_reparo_meses','TEMPO EXP. EM REPARO (MESES)'],['tempo_cordas_meses','TEMPO EXP. EM ACESSO CORDAS (MESES)'],['nivel_cordas','NÍVEL ACESSO CORDAS'],['fone','FONE'],['ultima_empresa','ÚLTIMA EMPRESA']];
 const CH_COMP=[['email','E-mail'],['data_nascimento','Nascimento (dd/mm/aaaa)'],['cursos_extras','Cursos extras'],['idiomas','Idiomas'],['especialidades','Especialidades']];
@@ -1102,7 +1127,7 @@ function chicoCard(i){const it=chicoIt[i],r=it.d,nz=nzn(r.nome),fd=ult9(r.fone);
  const chip=it.salvo?'<span class="chip ok">Salvo no banco</span> <small>Pode apagar o arquivo do currículo. A cópia na planilha base do Dropbox sai em até 1 hora útil (veja na ficha).</small>':bq?`<span class="chip rs">${bq.t==='hard'?'Bloqueado':'Reprovado/bloqueado'}</span> ${escH(bq.x||bq.r)}`:ex?'<span class="chip at">Já está no banco: salvar atualiza o cadastro</span>':'<span class="chip ok">Candidato novo</span>';
  const inp=([k,l])=>{const t=/^tempo_/.test(k);return `<div><label>${l}</label><input id="ch${i}_${k}" value="${escH(r[k]==null?'':r[k]).replace(/"/g,'&quot;')}"${t?` oninput="this.nextElementSibling.textContent=fmtAnos(this.value)?'= '+fmtAnos(this.value):''"`:''}>${t?`<small class="note" style="display:block;margin-top:2px">${fmtAnos(r[k])?'= '+fmtAnos(r[k]):''}</small>`:''}</div>`};
  return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>📄 ${escH(it.nome)}</b><span>${chip}</span></div>
- ${avisoPar}<div class="lab" style="margin:10px 0 4px">Planilha base (BD VAGAS)</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_BASE.map(inp).join('')}</div>
+ ${avisoPar}${it.url?`<details style="margin-top:8px"><summary style="cursor:pointer">Ver a imagem enviada (para completar à mão o que o Chico não leu)</summary><a href="${it.url}" target="_blank" rel="noopener"><img src="${it.url}" alt="" style="max-width:100%;max-height:480px;margin-top:6px;border-radius:8px"></a></details>`:''}${it.t?`<details style="margin-top:6px"><summary style="cursor:pointer">Ver o texto que o Chico leu</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto">${escH(it.t)}</pre></details>`:''}<div class="lab" style="margin:10px 0 4px">Planilha base (BD VAGAS)</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_BASE.map(inp).join('')}</div>
  <div class="lab" style="margin:12px 0 4px">Complemento (campos novos, ainda não existem na planilha base)</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_COMP.map(inp).join('')}
  ${r.tempo_total_meses?`<div class="note" style="grid-column:1/-1">Tempo total de experiência: <b>${fmtAnos(r.tempo_total_meses)}</b> (${r.tempo_total_meses} meses; períodos que se sobrepõem contam uma vez)</div>`:''}<div style="grid-column:1/-1"><label>Experiências (empresa / função | período | meses), uma por linha</label><textarea id="ch${i}_experiencia_detalhe" rows="4" style="width:100%">${escH(r.experiencia_detalhe||'')}</textarea></div></div>
  ${it.salvo?`<div class="row" style="margin-top:10px"><button class="btn sec" onclick="chicoCopia(${i})">Copiar linha para a planilha base</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`:`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="chicoSalvar(${i})">Salvar no banco</button><button class="btn sec" onclick="chicoDescarta(${i})">Descartar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`}</div>`}
@@ -1120,8 +1145,8 @@ async function chicoLer(){const m=document.getElementById('ecvM'),B=document.get
  if(fs.some(f=>!/^application\/pdf$|^image\/(jpeg|png|webp)$/.test(f.type)&&!/\.(pdf|jpe?g|png|webp)$/i.test(f.name)))return say('Só PDF, JPG, PNG ou WebP.',1);
  B.disabled=true;chicoIt=[];let k=0;
  for(const f of fs){k++;say('Chico lendo '+k+' de '+fs.length+': '+f.name+'… (foto ou PDF escaneado demora mais)');
-  try{const t=await chicoTexto(f),d=CHICO.ler(t,f.name);if(!d.nome&&!d.email&&!d.fone)throw new Error('não achei dados');chicoIt.push({nome:f.name,d})}
-  catch(e){chicoIt.push({nome:f.name+' (não consegui ler: '+(e.message||'erro')+')',d:{nome:'',fone:'',email:''}})}}
+  try{const t=await chicoTexto(f),d=CHICO.ler(t,f.name);if(!d.nome&&!d.email&&!d.fone)throw new Error('não achei dados');chicoIt.push({nome:f.name,d,t,url:/^image\//.test(f.type)?URL.createObjectURL(f):''})}
+  catch(e){chicoIt.push({nome:f.name+' (não consegui ler: '+(e.message||'erro')+')',d:{nome:'',fone:'',email:''},t:'',url:/^image\//.test(f.type)?URL.createObjectURL(f):''})}}
  B.disabled=false;say(fs.length+' arquivo(s) lido(s). Confira os campos abaixo e salve.');document.getElementById('ecvF').value='';ecvLista();chicoDesenha()}
 const MC={EMAIL:'E-mail',WHATSAPP:'WhatsApp',INDICACAO:'Indicação',INDEED:'Indeed',LINKEDIN:'LinkedIn',SEL_EXTERNA:'Seleção externa',OUTRO:'Outro'};
 function chicoSalvar(i){const it=chicoIt[i],g=k=>(document.getElementById('ch'+i+'_'+k)||{}).value||'',M=document.getElementById('ch'+i+'_m'),say=(t,er)=>{M.style.display='';M.style.color=er?'#ff6b6b':'';M.textContent=t};
