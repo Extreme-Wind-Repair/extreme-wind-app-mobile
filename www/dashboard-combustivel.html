@@ -428,12 +428,12 @@ html.imp #rktab>table>thead>tr>:nth-child(3),html.imp #rktab>table>tbody>tr.row>
     <a href="#dados" class="so-completo">Dados e método</a>
   </nav>
 
-  <div class="bar" id="bar" role="group" aria-label="Filtros e metas"></div>
-
   <section id="resumo" aria-labelledby="h-resumo">
     <div class="sec-h"><h2 id="h-resumo">Resumo da frota</h2><span class="per" id="per-resumo"></span></div>
     <div class="kpis" id="kpis"></div>
   </section>
+
+  <div class="bar" id="bar" role="group" aria-label="Filtros e metas"></div>
 
   <section id="mudou" aria-labelledby="h-mudou">
     <div class="sec-h"><h2 id="h-mudou">O que mudou</h2><span class="per" id="per-mudou"></span></div>
@@ -884,7 +884,13 @@ function buildBar() {
 function kpi(label, value, delta, sub, cls) {
   return h('div', { class: 'card kpi ' + (cls || '') }, h('div', { class: 'l' }, label), h('div', { class: 'v' }, value), delta ? h('div', { class: 'd' }, delta) : null, sub ? h('div', { class: 's' }, sub) : null);
 }
+/* Quadro fixo no topo: sempre o mês corrente dos dados (mês da última transação), frota ativa; vira sozinho quando entra o mês seguinte. Não segue o filtro de período. */
 function renderKpis() {
+  const sv = { per: S.per, mes: S.mes, escopo: S.escopo };
+  S.per = 'mes'; S.mes = MESNOW; S.escopo = 'ativa';
+  try { renderKpis0(); } finally { S.per = sv.per; S.mes = sv.mes; S.escopo = sv.escopo; }
+}
+function renderKpis0() {
   const base = scoped(), ano = S.per === 'ano', mes = S.per === 'mes', ant = mes ? mesAnterior(S.mes) : null;
   const y = agg(ano ? base : base.filter(naPer));                                                          // números do período da barra
   const w = ano ? agg(base.filter(naJanela)) : mes ? (ant ? agg(base.filter(r => r.mes === ant)) : null) : agg(base);   // linha de baixo: WK38 → hoje (ano), mês anterior (mês) ou o ano (WK38 → hoje)
