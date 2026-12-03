@@ -1014,7 +1014,7 @@ const CHICO={
   const T=String(texto||'').replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/\b([JFMASOND])\s(an|ev|ar|br|ai|un|ul|go|et|ut|ov|ez)\b/g,'$1$2');const L=T.split('\n').map(x=>x.trim());const Lv=L.filter(Boolean);const r={};
   const em=/[\w.+-]+@[\w-]+(\.[\w-]+)+/.exec(T);r.email=em?em[0].toLowerCase():'';
   r.fone=CHICO.fone(L);r.fones9=CHICO.fonesTodos(L);
-  const nm=/(?:nasc(?:imento|\.)?|data de nascimento)[^\d\n]{0,12}(\d{1,2}\/\d{1,2}\/\d{4})/i.exec(T)||/\b(\d{2}\/\d{2}\/(?:19[4-9]\d|200[0-8]))\b/.exec(T);r.data_nascimento=nm?nm[1]:'';
+  const nm=/(?:nasc(?:imento|\.)?|data de nascimento)[^\d\n]{0,12}(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4})/i.exec(T)||/\b(\d{2}\/\d{2}\/(?:19[4-9]\d|200[0-8]))\b/.exec(T);r.data_nascimento=nm?nm[1].replace(/[.\-]/g,'/'):'';
   let nome='';const lab=/(?:^|\n)\s*nome(?: completo)?\s*[:\-]\s*([^\n]{4,60})/i.exec(T);if(lab)nome=lab[1].trim();
   if(!nome)nome=CHICO.nome(Lv,nomeArq);
   r.nome=nome.replace(/\s+/g,' ').trim().replace(/\b([a-zà-ÿ])([a-zà-ÿ]*)/gi,(m,a,b)=>(/^(da|de|do|das|dos|e)$/i.test(m)?m.toLowerCase():a.toUpperCase()+b.toLowerCase()));
@@ -1025,11 +1025,14 @@ const CHICO={
   if(/IRATA/i.test(T))cert.push(ir?'IRATA N'+ir[1]:'IRATA');r.certificacoes=cert.join('; ');
   const esp=[];CHICO.ESPEC.forEach(([n,re])=>{if(re.test(T))esp.push(n)});r.especialidades=esp.join('; ');
   const idi=new Set();let im;CHICO.IDIOMAS.lastIndex=0;while((im=CHICO.IDIOMAS.exec(T))){const s=im[0].trim().replace(/\s+/g,' ');if(s.length>3)idi.add(s)}r.idiomas=[...idi].slice(0,4).join('; ');
-  const FIM=/^(forma[cç][aã]o|educa[cç][aã]o|escolaridade|cursos?|treinamentos?|certifica|idiomas?|qualifica|habilidades|compet[eê]ncias|objetivo|refer[eê]ncias|dados pessoais|informa[cç][oõ]es)/i;
+  const FIM=/^(?!(?:qualifica[cç][aã]o|certifica\w*|cursos?|habilidades|compet[eê]ncias)\s*:\s*\S)(forma[cç][aã]o|educa[cç][aã]o|escolaridade|cursos?|treinamentos?|certifica|idiomas?|qualifica|habilidades|compet[eê]ncias|objetivo|experi[eê]ncias?\s+extras?|refer[eê]ncias|dados pessoais|informa[cç][oõ]es)/i;
   const ex=CHICO.secao(L,/^(experi[eê]ncias?|hist[oó]rico profissional|atua[cç][aã]o profissional)/i,FIM).filter(Boolean);
   const DR=/((?:\d{1,2}\s*[\/\-.]\s*\d{4})|(?:[A-Za-zçÇ]{3,9}\.?\s*(?:de\s*)?[\/\-.]?\s*\d{4}))\s*(?:a|à|até|ate|-|–|—|\/)\s*((?:\d{1,2}\s*[\/\-.]\s*\d{4})|(?:[A-Za-zçÇ]{3,9}\.?\s*(?:de\s*)?[\/\-.]?\s*\d{4})|atual(?:mente)?|presente|hoje|momento atual)/i;
   const idx=[];ex.forEach((l,i)=>{if(DR.test(l))idx.push(i)});const curto=l=>l&&l.length<70&&!/[.;]$/.test(l)&&!DR.test(l);
   const blocos=idx.map((i,k)=>{const d=DR.exec(ex[i]),prev=k?idx[k-1]:-1,nxt=k+1<idx.length?idx[k+1]:ex.length;
+   let ej=-1;for(let j=i;j>prev;j--){if(/^empresa\s*:/i.test(ex[j])){ej=j;break}}
+   if(ej>=0){const emp=ex[ej].replace(DR,'').replace(/^empresa\s*:\s*/i,'').trim();let cg='';for(let j=ej;j<nxt;j++){const mc=/^cargo\s*:\s*(.{2,60})/i.exec(ex[j]);if(mc){cg=mc[1].split('/')[0].trim();break}}
+    return {txt:[emp].concat(cg?[cg]:[]),per:d[1].trim()+' a '+d[2].trim(),m:CHICO.mesesEntre(d[1],d[2]),ini:CHICO.dt(d[1]),fim:CHICO.dt(d[2]),full:ex.slice(ej,nxt).join(' ')}}
    const ant=ex[i].slice(0,d.index).replace(/^[\s()\-–|:,•·]+|[\s()\-–|:,•·]+$/g,'').trim();let head=[],full;
    if(ant.length>=3&&!/^(cargo|fun[cç][aã]o|posi[cç][aã]o)\s*[:\-]/i.test(ant)){head=[ant];
     for(let j=i+1;j<nxt;j++){const cg=/^(?:cargo|fun[cç][aã]o|posi[cç][aã]o)\s*[:\-]\s*(.{2,60})/i.exec(ex[j]);if(cg){head.push(cg[1].trim());break}}
