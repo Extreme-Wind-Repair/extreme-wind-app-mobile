@@ -859,7 +859,7 @@ cv:()=>{
  <div class="lab" style="margin:14px 0 6px">2 · Envie os currículos (PDF, foto ou print)</div>
  <div class="envcv">
  <label id="ecvZ" for="ecvF" ondragover="event.preventDefault();this.style.borderColor='#2FCB8C'" ondragleave="this.style.borderColor=''" ondrop="event.preventDefault();this.style.borderColor='';ecvDrop(event)" style="display:block;border:2px dashed #7fa8c4;border-radius:14px;padding:46px 20px;text-align:center;font-size:15px;cursor:pointer;min-height:150px">
-  <b style="font-size:17px">Arraste os arquivos aqui</b><br><span style="color:var(--cinza)">ou clique para escolher · PDF, JPG, PNG ou WebP · até 10 por vez</span>
+  <b style="font-size:17px">Arraste os arquivos aqui</b><br><span style="color:var(--cinza)">ou clique para escolher · PDF, Word (.docx), JPG, PNG ou WebP · até 10 por vez</span>
   <div id="ecvL" style="margin-top:12px;font-size:13px"></div></label>
  <input type="file" id="ecvF" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="position:absolute;left:-9999px" onchange="ecvLista()">
  <div class="form" style="grid-template-columns:1fr 1fr;margin-top:12px"><div><label>Origem do currículo</label><select id="ecvC" onchange="document.getElementById('ecvIW').style.display=this.value==='INDICACAO'?'':'none'"><option value="">Escolha…</option><option value="EMAIL">E-mail</option><option value="WHATSAPP">WhatsApp</option><option value="INDICACAO">Indicação</option><option value="INDEED">Indeed</option><option value="LINKEDIN">LinkedIn</option><option value="SEL_EXTERNA">Seleção externa</option><option value="OUTRO">Outro</option></select></div>
@@ -1142,7 +1142,7 @@ async function chicoLer(){const m=document.getElementById('ecvM'),B=document.get
  const fs=[...document.getElementById('ecvF').files],c=document.getElementById('ecvC').value,ind=document.getElementById('ecvI').value.trim();
  if(!fs.length)return say('Escolha pelo menos um arquivo.',1);if(fs.length>10)return say('Máximo de 10 arquivos por vez.',1);
  if(!c)return say('Escolha a origem do currículo.',1);if(c==='INDICACAO'&&!ind)return say('Informe quem indicou.',1);
- if(fs.some(f=>!/^application\/pdf$|^image\/(jpeg|png|webp)$/.test(f.type)&&!/\.(pdf|jpe?g|png|webp)$/i.test(f.name)))return say('Só PDF, JPG, PNG ou WebP.',1);
+ if(fs.some(f=>!/^application\/pdf$|^image\/(jpeg|png|webp)$/.test(f.type)&&!/\.(pdf|jpe?g|png|webp|docx)$/i.test(f.name)))return say('Só PDF, Word (.docx), JPG, PNG ou WebP.',1);
  B.disabled=true;chicoIt=[];let k=0;
  for(const f of fs){k++;say('Chico lendo '+k+' de '+fs.length+': '+f.name+'… (foto ou PDF escaneado demora mais)');
   try{const t=await chicoTexto(f),d=CHICO.ler(t,f.name);if(!d.nome&&!d.email&&!d.fone)throw new Error('não achei dados');chicoIt.push({nome:f.name,d,t,url:/^image\//.test(f.type)?URL.createObjectURL(f):''})}
