@@ -108,17 +108,17 @@ nav a{border-radius:999px}.btn{border-radius:999px}.search,.filters select,.filt
 .hn.main{background:var(--degrade);color:#fff;box-shadow:0 8px 24px rgba(5,83,132,.3)}.hn.sub{background:var(--panel);border:3px solid var(--extreme);color:var(--noite)}.hn.dash{background:var(--panel);border:3px dashed var(--ardosia);color:var(--ardosia)}
 .hn:hover{transform:scale(1.05)}.hn.off,.lbl.off{opacity:.35;pointer-events:none}.ar{flex:none}
 /* fluxo maior sem estourar a página: o tamanho respeita a largura E a altura da janela; o Chico tem uma coluna própria à direita */
-:root{--cw:clamp(170px,16vw,330px);--nw:clamp(130px,min(13.2vw,40vh),270px)}
-.hz{gap:clamp(8px,1vw,20px);margin:clamp(14px,5vh,60px) auto 0;padding-right:var(--cw);box-sizing:border-box;max-width:100%}
+:root{--cw:clamp(150px,14vw,290px);--nw:clamp(130px,min(13.2vw,40vh),270px)}
+.hz{gap:clamp(8px,1vw,20px);margin:clamp(14px,5vh,60px) auto 0;padding:0 0 0 clamp(0px,2vw,60px);box-sizing:border-box;max-width:100%}
 .hgrp{gap:clamp(8px,1vw,20px);padding:clamp(36px,4.5vh,56px) clamp(20px,2vw,36px) clamp(22px,3vh,38px)}
-.hn{width:var(--nw);height:calc(var(--nw) / 1.65);aspect-ratio:auto;box-sizing:border-box;overflow:hidden}
+.hn{width:var(--nw);height:calc(var(--nw) / 1.65);aspect-ratio:auto;box-sizing:border-box;overflow:hidden;padding:0 calc(var(--nw) * .09)}
 .hn b{font:800 clamp(13px,1.3vw,22px) Montserrat}.hn small{font:600 clamp(10px,.95vw,15px) 'Open Sans';margin-top:4px}
 .lbl{font:800 clamp(15px,1.2vw,20px) Montserrat;padding:10px 38px}
 .ar{width:clamp(34px,3.2vw,64px);height:auto;flex:none}
 /* Chico no canto inferior direito, com o balão saindo dele (futuro chat) */
 .cfx{position:fixed;right:18px;bottom:12px;z-index:40;width:var(--cw);display:flex;flex-direction:column;align-items:flex-end;gap:14px}
-.cfx img{height:min(calc(var(--cw) * 1.05),32vh);width:auto;max-width:100%}
-.cfx .bubble{font-size:clamp(13px,1.15vw,19px);padding:12px 16px;font-weight:600;width:100%;box-sizing:border-box}
+.cfx img{height:min(calc(var(--cw) * 1),26vh);width:auto;max-width:100%}
+.cfx .bubble{font-size:clamp(12px,1vw,17px);padding:10px 14px;font-weight:600;width:100%;box-sizing:border-box}
 .cfx .bubble::after{left:auto;right:46px;width:16px;height:16px;bottom:-10px;top:auto;border-left:0;border-bottom:2px solid var(--nevoa);border-right:2px solid var(--nevoa)}
 @media(max-width:900px){:root{--cw:150px}.cfx .bubble{font-size:12px}.cfx img{height:90px}}
 .hz2{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;max-width:980px;margin:6vh auto 0}
