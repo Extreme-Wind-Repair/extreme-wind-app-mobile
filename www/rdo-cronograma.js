@@ -75,14 +75,14 @@ function montarEstado(p){
   const D=DATAx();let J={};try{J=JSON.parse(p.Cronograma||'{}')||{};}catch(e){J={};}
   const ge=/^ge$/i.test(String(p.Fabricante||'').trim());
   const hoje=hojeISO();
-  const S={p,ge,J,jaSalvo:!!(J&&J.tec),abertura:J.abertura||idData(p.ParkID)||null,semAbertura:false,abEst:!!J.abEst,obs:String(J.obs||''),obsEm:J.obsEm||null,ret:J.ret||[],integOrig:J.integOrig||null,imp:J.imp||[],vis:0,
+  const S={p,ge,J,jaSalvo:!!(J&&J.tec),abertura:J.abertura||idData(p.ParkID)||null,semAbertura:false,abEst:!!J.abEst,obs:String(J.obs||''),obsEm:J.obsEm||null,obsLog:Array.isArray(J.ol)?J.ol:[],ret:J.ret||[],integOrig:J.integOrig||null,imp:J.imp||[],vis:0,
     eq:(D.equipe||[]).filter(r=>r.ParkID===p.ParkID).sort((a,b)=>a.Ordem-b.Ordem),
     ap:(D.aprovados||[]).filter(r=>r.ParkID===p.ParkID&&!r.Placeholder&&String(r.Nome||'').trim()).sort((a,b)=>a.Ordem-b.Ordem),tit:[],bkp:[]};
   if(!S.abertura){S.abertura=hoje;S.semAbertura=true;}
   const esc0=ms(adda(S.abertura,2))<ms(hoje)?adda(S.abertura,2):hoje;
   const tecDe=nome=>{const k=norm(nome);const sv=(J.tec||{})[k];const t=sv&&sv.et?{nome:nomeLimpo(nome),esc:sv.esc||esc0,open:false,sub:sv.sub||{},et:sv.et}:novoTec(nomeLimpo(nome),esc0,ge);t.nome=nomeLimpo(nome);reordenar(t,ge);return t;};
   for(let i=0;i<3;i++){const r=S.eq[i];const n=r&&nomeLimpo(r.Val1);S.tit[i]=n?tecDe(n):null;}
-  const backs=S.ap.filter(r=>{try{const f=G('backupAlocadoEm');return !(f&&f(r.Nome,p.ParkID));}catch(e){return true;}});
+  const backs=S.ap.filter(r=>{if(window.RDC_PDF)return true;try{const f=G('backupAlocadoEm');return !(f&&f(r.Nome,p.ParkID));}catch(e){return true;}});
   S.apv=backs;
   for(let j=0;j<3;j++){const r=backs[j];S.bkp[j]=r?tecDe(r.Nome):null;}
   if(!S.jaSalvo){S.imp=importarTexto(S,p);}
@@ -91,7 +91,7 @@ function montarEstado(p){
 }
 let tSave={};
 function salvar(S){
-  const p=S.p,J={v:1,abEst:S.abEst?1:0,abertura:S.abertura,tec:{},ret:S.ret,integOrig:S.integOrig,imp:S.imp,obs:S.obs||'',obsEm:S.obsEm||null};
+  const p=S.p,J={v:1,abEst:S.abEst?1:0,abertura:S.abertura,tec:{},ret:S.ret,integOrig:S.integOrig,imp:S.imp,obs:S.obs||'',obsEm:S.obsEm||null,ol:S.obsLog||[]};
   [...S.tit,...S.bkp].forEach(t=>{if(t)J.tec[norm(t.nome)]={esc:t.esc,sub:t.sub,et:t.et};});
   p.Cronograma=JSON.stringify(J);S.jaSalvo=true;
   clearTimeout(tSave[p.ParkID]);
@@ -232,7 +232,7 @@ function html(S){
     t.et.forEach((e,k)=>{
       if(!t.open&&k!==cur)return;const d=ETAPAS[e.k],r=cs[k];let bars='';
       if(e.st==='rep'){
-        if(e.prazo)bars+='<div class="bar l" style="'+L(r.ini,e.prazo)+'"></div><span class="lb l" style="left:'+pos(idx(e.prazo)+1)+'%">reprovada · prazo antigo '+fmt(e.prazo).slice(0,5)+'</span>';
+        if(e.prazo)bars+='<div class="bar l" style="'+L(r.ini,e.prazo)+'"></div><span class="lb l" style="left:'+pos(idx(e.prazo)+1)+'%">reprovada'+(window.RDC_PDF?(()=>{const n=t.et[k+1];return n&&n.ini?' em '+fmt(n.ini).slice(0,5)+' (devolvida p/ '+n.id+')':'';})():'')+' · prazo antigo '+fmt(e.prazo).slice(0,5)+'</span>';
       }else if(d.final){
         const dt=(e.feito&&e.feito!=='sd')?e.feito:e.prazo;if(dt)bars+='<span class="mile'+(e.feito?' ok':'')+'" style="left:'+pos(idx(dt)+.5)+'%"></span><span class="lb '+(e.feito?'v':'')+'" style="left:'+pos(idx(dt)+1)+'%;margin-left:6px">'+(e.feito?'liberado ':'')+fmt(dt).slice(0,5)+'</span>';
       }else if(e.feito==='sd'){
@@ -267,6 +267,7 @@ function html(S){
     let hist='';
     if(x.open&&x.snap){hist='<table><tr><th>Etapa</th><th>Prazo</th><th>Feito</th><th>Situação</th></tr>'+x.snap.et.map(e=>'<tr><td>'+e.id+' '+esc(ETAPAS[e.k].t)+'</td><td>'+fmt(e.prazo)+'</td><td>'+(e.feito?(e.feito==='sd'?'sem data':fmt(e.feito)):'—')+'</td><td'+(e.st==='rep'?' class="rpx"':'')+'>'+(e.st==='rep'?'reprovada':e.st==='rw'?'retrabalho':e.feito?'concluída':'não concluída')+'</td></tr>').join('')+'</table><div style="margin:0 0 4px 32px;font-size:11px">Escolhido em '+fmt(x.snap.esc)+' · retirado em '+fmt(x.quando)+'</div>';}
     return '<div class="rh"><div class="ri"><button class="tgr" data-rtg="'+xi+'" title="'+(x.open?'Ocultar':'Ver')+' histórico">'+(x.open?'−':'+')+'</button><b>'+esc(curto(x.nome))+'</b><span class="mt">'+esc(x.mot)+'</span><span>'+fmt(x.quando)+' · estava na etapa '+esc(x.etapa)+'</span></div>'+hist+'</div>';}).join('')+'</div>';
+  if(window.RDC_PDF){const OL=(S.obsLog&&S.obsLog.length)?S.obsLog:(S.obs?[{em:S.obsEm||hoje,txt:S.obs}]:[]);if(OL.length)h+='<div class="ret"><h4>Histórico de observações ('+OL.length+')</h4><table style="margin:4px 0 4px 8px;width:calc(100% - 16px)"><tr><th style="width:90px">Data</th><th>Relato</th></tr>'+OL.slice().sort((a,b)=>ms(a.em)-ms(b.em)).map(o=>'<tr><td><b>'+fmt(o.em)+'</b></td><td style="white-space:normal">'+esc(o.txt)+'</td></tr>').join('')+'</table></div>';}
   return h+'</div>';
 }
 function render(S){
@@ -337,7 +338,7 @@ function ligar(S){
   });
   host.addEventListener('input',ev=>{
     const el=ev.target;if(!el.dataset||!el.dataset.obs)return;
-    P=S;S.obs=el.value;S.obsEm=hojeISO();host.querySelectorAll('textarea[data-obs]').forEach(t=>{if(t!==el)t.value=el.value;});salvar(S);
+    P=S;S.obs=el.value;S.obsEm=hojeISO();{const L=S.obsLog=S.obsLog||[];const i=L.findIndex(x=>x.em===S.obsEm);if(!S.obs.trim()){if(i>=0)L.splice(i,1);}else if(i>=0)L[i].txt=S.obs;else L.push({em:S.obsEm,txt:S.obs});}host.querySelectorAll('textarea[data-obs]').forEach(t=>{if(t!==el)t.value=el.value;});salvar(S);
   });
   host.addEventListener('change',ev=>{
     P=S;const el=ev.target;
