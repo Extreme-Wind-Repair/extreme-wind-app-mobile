@@ -812,7 +812,8 @@ novavaga:()=>`<div class="row" style="margin-bottom:10px"><button class="btn sm 
   <div class="row" style="margin-top:10px"><button class="btn" id="vgB" onclick="vagaLer()">Chico, ler a vaga</button></div>
   <div id="vgM" class="note" style="margin-top:8px;display:none"></div><div id="vgP"></div></div>
  <div class="card" style="margin-bottom:14px"><div class="lab">1 · Cargo e quantidade</div><div class="form" style="margin-top:10px">
-  <div><label>Cargo</label><select id="nvC" onchange="const e=document.getElementById('nvE');if(SEM_EXP.test(this.value))e.value=0;else if(!(+e.value>=1))e.value=1">${[...new Set(['Técnico de Acesso','Técnico de Reparo','Auxiliar de Reparo','Supervisor / Líder de Equipe','Técnico em Compósitos','Inspetor de Qualidade','Auxiliar de Produção','Ajudante','Estagiário'].concat(VAGAS.map(v=>v.cargo.replace(/ N[123]$/,''))))].map(c=>`<option>${c}</option>`).join('')}<option>Outro (lista de cargos)</option></select></div>
+  <div><label>Setor</label><select id="nvS" onchange="cargoOpts()"><option>Operacional</option><option>Administrativo</option></select></div>
+  <div><label>Cargo</label><select id="nvC" onchange="const e=document.getElementById('nvE');if(SEM_EXP.test(this.value))e.value=0;else if(!(+e.value>=1))e.value=1">${cargoHtml('Operacional')}</select></div>
   <div><label>Nível</label><select id="nvN"><option>Não se aplica</option><option>N1</option><option>N2</option><option>N3</option></select></div>
   <div><label>Quantidade autorizada</label><input id="nvQ" type="number" min="1" value="1"></div>
   <div><label>Modalidade</label><select><option>Intermitente</option><option>Indeterminado</option><option>Estágio</option></select></div>
@@ -1151,12 +1152,34 @@ async function chicoTexto(f){
  if(/\.doc$/i.test(f.name)||f.type==='application/msword')throw new Error('Word antigo (.doc) não é lido. Salve como .docx ou PDF e envie de novo.');
  return chicoOcr(f)}
 /* ---------- Chico lê a VAGA (imagem/PDF/Word) e preenche o formulário "Abrir nova vaga" (por regras, sem IA) ---------- */
+/* ---------- Cargos por setor (fonte: PGR 2026 e PCMSO 2026-2027; GHE 01 Administrativo e GHE 02 Operacional) ---------- */
+const CARGOS=[
+ ['Operacional','Campo e reparo',['Auxiliar de Reparo','Reparador','Técnico em Compósitos','Especialista de Reparos']],
+ ['Operacional','Liderança de campo',['Líder Especialista em Compósitos','Líder de Produção','Líder de Hub','Encarregado de Obras','Supervisor Operacional','Coordenador Operacional','Coordenador Técnico']],
+ ['Operacional','Engenharia, qualidade e almoxarifado',['Engenheiro Eletricista','Inspetor de Qualidade','Auxiliar de Qualidade','Auxiliar de Almoxarife']],
+ ['Operacional','EHS',['Técnico em Segurança do Trabalho','Coordenador de EHS','Gerente de EHS']],
+ ['Operacional','Em uso no portal (fora do PGR/PCMSO; confirmar com o EHS)',['Técnico de Acesso','Técnico de Reparo','Supervisor / Líder de Equipe','Auxiliar de Produção','Ajudante']],
+ ['Administrativo','RH',['Analista de RH','Assistente de RH','Supervisor de RH','Coordenador de RH']],
+ ['Administrativo','Financeiro',['Analista Financeiro','Assistente Financeiro']],
+ ['Administrativo','Logística, compras e almoxarifado',['Analista de Logística','Assistente de Logística','Auxiliar de Logística','Assistente de Compras','Assistente de Almoxarifado','Auxiliar de Almoxarifado']],
+ ['Administrativo','Qualidade',['Analista de Qualidade','Auxiliar de Qualidade']],
+ ['Administrativo','Gestão documental',['Analista de Gestão Documental','Assistente de Gestão Documental','Auxiliar de Gestão Documental']],
+ ['Administrativo','Administrativo geral e direção',['Analista Administrativo','Assistente Administrativo','Auxiliar Administrativo','Estagiário','Diretor']]
+];
+function cargoExtras(){const conh=new Set(CARGOS.flatMap(x=>x[2]));return [...new Set((typeof VAGAS!=='undefined'?VAGAS:[]).map(v=>String(v.cargo||'').replace(/ N[123]$/,'')))].filter(c=>c&&!conh.has(c)&&!/ ou |\+/.test(c))}
+function cargoLista(st){const g=CARGOS.filter(x=>x[0]===st).map(x=>[x[1],x[2]]),extra=cargoExtras();
+ if(extra.length)g.push(['Já usados em vagas',extra]);return g}
+function cargoHtml(st){return cargoLista(st).map(([g,a])=>`<optgroup label="${g}">${a.map(c=>`<option>${c}</option>`).join('')}</optgroup>`).join('')}
+function cargoOpts(){const s=document.getElementById('nvS').value,c=document.getElementById('nvC'),old=c.value;c.innerHTML=cargoHtml(s);if([...c.options].some(o=>o.value===old))c.value=old;if(c.onchange)c.onchange()}
+function cargoSetor(cg){const r=CARGOS.find(x=>x[2].includes(cg));return r?r[0]:''}
+const nrmTxt=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function cargoNoTexto(head){const h=nrmTxt(head),todos=[...new Set([...CARGOS.flatMap(x=>x[2]),...cargoExtras()])].filter(c=>c!=='Supervisor / Líder de Equipe').sort((a,b)=>b.length-a.length);return todos.find(c=>h.includes(nrmTxt(c)))||''}
 const SEM_EXP=/est[aá]gi|ajudante|auxiliar de produ[cç][aã]o/i; /* sem exigência de experiência; qualquer outra vaga: mínimo 1 ano */
 const VG_CARGO=[['Supervisor / Líder de Equipe',/supervisor|l[ií]der|encarregado/],['Estagiário',/est[aá]gi/],['Ajudante',/ajudante/],['Auxiliar de Produção',/auxiliar de produ[cç][aã]o/],['Auxiliar de Reparo',/auxiliar/],['Técnico de Acesso',/acesso|alpinista|cordas|escalador/],['Técnico em Compósitos',/comp[oó]sit/],['Técnico de Reparo',/repar/],['Inspetor de Qualidade',/qualidade|inspetor/]];
 const VG_REQ=[['BTT-E',/\bbtt[\s-]?e\b/],['BST',/\bbst\b|basic safety/],['BTT',/\bbtt\b(?![\s-]?e\b)|basic technical/],['BRT',/\bbrt\b|basic rescue/],['ART',/\bart\b|advanced rescue/],['Lift User',/\blift\b/],['LOTO autorizado GE',/loto\s+autorizado/],['LOTO GE (teórico)',/loto(?!\s+autorizado)/],['Passaporte válido',/passaporte/],['Visto México',/visto\s+(do\s+)?m[eé]xico/],['Visto EUA / outros',/visto\s+(dos?\s+)?(eua|estados unidos|americano)/],['Formação: Eletrotécnica',/eletrot[eé]cnic/],['Formação: Eletromecânica',/eletromec[aâ]nic/],['Formação: Mecânica',/forma[cç][aã]o\s+(em\s+)?mec[aâ]nic|t[eé]cnico\s+em\s+mec[aâ]nic/],['Pacote Office',/pacote\s+office|\boffice\b/],['Inspeção de qualidade',/inspe[cç][aã]o\s+de\s+qualidade/]];
 function vagaDados(txt){
  const L=String(txt||'').split(/\n+/).map(s=>s.trim()).filter(Boolean),T=L.join('\n').toLowerCase(),head=L.slice(0,5).join(' ').toLowerCase(),d={req:{}};
- const cg=VG_CARGO.find(x=>x[1].test(head))||VG_CARGO.find(x=>x[1].test(T));d.cargo=cg?cg[0]:'';
+ const cg=VG_CARGO.find(x=>x[1].test(head))||VG_CARGO.find(x=>x[1].test(T)),pg=cargoNoTexto(head);d.cargo=pg||(cg?cg[0]:'');
  const NV=/\bn\s?([123])\b|n[ií]vel\s*([123])\b/,nv=NV.exec(head)||NV.exec(T);d.nivel=nv?'N'+(nv[1]||nv[2]):'';
  const ex=/(\d{1,2})\s*\+?\s*anos?\s+de\s+experi|experi[eê]ncia[^.\n]{0,40}?(\d{1,2})\s*anos?|m[ií]nimo\s+(?:de\s+)?(\d{1,2})\s*anos?/.exec(T);d.exp=ex?+(ex[1]||ex[2]||ex[3]):null;
  if(SEM_EXP.test(d.cargo))d.exp=0;else if(!d.exp||d.exp<1){d.exp=1;d.expPadrao=true}
@@ -1174,7 +1197,7 @@ async function vagaLer(){const M=document.getElementById('vgM'),f=document.getEl
  say('Chico lendo a vaga… (imagem demora mais)');
  let t='';try{t=await chicoTexto(f)}catch(e){return say('Não consegui ler: '+escH(e.message||'erro')+'. Preencha à mão.',1)}
  const d=vagaDados(t),falta=[];
- const sel=document.getElementById('nvC');if(d.cargo&&[...sel.options].some(o=>o.value===d.cargo))sel.value=d.cargo;else falta.push('cargo');
+ if(d.cargo){const st=cargoSetor(d.cargo);if(st&&document.getElementById('nvS').value!==st){document.getElementById('nvS').value=st;cargoOpts()}}const sel=document.getElementById('nvC');if(d.cargo&&[...sel.options].some(o=>o.value===d.cargo))sel.value=d.cargo;else falta.push('cargo');
  const nvN=document.getElementById('nvN');if(d.nivel)nvN.value=d.nivel;else falta.push('nível');
  document.getElementById('nvE').value=d.exp;
  document.querySelectorAll('.xc:not(.lc)').forEach(b=>{if(!b.dataset.idm)b.dataset.s=''});
