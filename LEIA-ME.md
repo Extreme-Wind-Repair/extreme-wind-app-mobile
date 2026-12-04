@@ -15,6 +15,17 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.4.0 — 04/12/2026
+**Envios Logísticos (`www/dashboard-envios-logisticos.html`): assinatura validada no portal conta como recebimento assinado**
+- Uma entrega da planilha (Sheet1) com a coluna N amarela e vazia sai do quadro **"Aguardando Assinatura"** quando a assinatura da requisição já foi **validada pela Logística no Portal Administrativo**. Ela passa a contar como entregue também na lista de itens da Reunião Diária. A planilha não é alterada.
+- Fonte: os nomes dos arquivos em `05 - BD/ASSINATURAS REQUISICOES` e na subpasta `VALIDADAS LOGISTICA`, no Dropbox.
+- Casamento com a linha da planilha:
+  - a coluna A tem o número da requisição (aceita `PAINEL REQ-…`);
+  - a assinatura é do mesmo dia da requisição (coluna B) ou de depois;
+  - se a requisição aparece em mais de uma linha, o primeiro nome de quem assinou precisa estar na descrição (coluna C).
+- `tools/sync_envios.py` e `tools/stage_dropbox.py` leem essa lista pela API do Dropbox. Se não conseguirem ler, **não publicam**, para não devolver ao quadro entregas já validadas.
+- A regra fica no `gerar_dashboards.py` (`_scripts`, no Dropbox). A versão anterior foi guardada em `gerar_dashboards.py.bak_2026-12-04_validadas-portal`.
+
 ### v1.3.0 — 02/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): regras de salvamento do histórico**
 - **Cópia automática da tela:** de segunda a sexta, às 12h, 13h e 14h. Cada cópia substitui a anterior, por garantia. Com várias telas abertas, só a primeira de cada horário guarda.

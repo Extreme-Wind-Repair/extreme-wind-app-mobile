@@ -173,6 +173,25 @@ def cmd_baixar(ws):
         with open(destino, "wb") as f:
             f.write(dados)
         log("OK %s (%d KB)" % (rotulo, len(dados) // 1024))
+    # 04/12/2026: assinaturas de requisicao validadas no portal. O gerador so precisa dos NOMES dos
+    # arquivos (VALIDADAS_PORTAL no gerar_dashboards.py), entao a arvore recebe arquivos vazios com
+    # os mesmos nomes. Obrigatorio: sem a lista, o dashboard de Envios voltaria a mostrar como
+    # "Aguardando Assinatura" entregas ja validadas.
+    ass_remoto = "01 - ALMOXARIFADO/05 - BD/ASSINATURAS REQUISICOES"
+    ass_local = os.path.join(ws, "3 - SUPRIMENTOS", ass_remoto)
+    try:
+        qtd = 0
+        for sub, prefixo in (("", "assinado_"), ("/VALIDADAS LOGISTICA", "validado_")):
+            pasta = os.path.join(ass_local, sub.lstrip("/")) if sub else ass_local
+            os.makedirs(pasta, exist_ok=True)
+            for nome, _mod in listar_pasta(tok, "12772033633", ass_remoto + sub):
+                if nome.lower().startswith(prefixo):
+                    open(os.path.join(pasta, nome), "wb").close()
+                    qtd += prefixo == "validado_"
+        log("OK assinaturas validadas no portal (%d)" % qtd)
+    except Exception as e:  # noqa: BLE001
+        log("[ERRO] assinaturas validadas no portal: %s" % type(e).__name__)
+        falhou += 1
     if falhou:
         log("[FALHA] %d arquivo(s) obrigatorio(s) nao baixado(s); nao vou gerar." % falhou)
         return 1
