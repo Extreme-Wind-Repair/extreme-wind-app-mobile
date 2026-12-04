@@ -15,6 +15,16 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.5.0 — 04/12/2026
+**Envios Logísticos (`www/dashboard-envios-logisticos.html`): situação da Solicitação de Materiais do portal**
+- O gerador lê o resumo que o Portal Administrativo grava na aba **ENVIOS_PORTAL** (Apps Script `EnviosPortal.gs`, atualizado a cada 10 min) pelo endereço público `?acao=enviosPortal`, que traz só códigos, projeto, situação e datas, sem nomes.
+- **"Aguardando Assinatura"**: sai do quadro a entrega cuja requisição tem, no portal, foto do comprovante validada ou card concluído como "Entregue". A requisição precisa ser do mesmo dia ou anterior à data do portal. Se a assinatura dessa requisição estiver pendente ou recusada na validação do portal, ela continua no quadro.
+- **Seção nova "Solicitação de Materiais (portal)"**: mostra cada requisição de cards em Separação, Envio ou Em deslocamento, mais os concluídos e cancelados dos últimos 15 dias. Colunas: situação no portal, desde quando, foto, assinatura e a linha da planilha da Logística, ou "Não lançada".
+- **Contador novo "No portal, sem lançamento na planilha"**.
+- A planilha da Logística (Sheet1) continua manual: nada é escrito nela.
+- Se o portal não responder, o dashboard de Envios **não é publicado** naquela rodada, como já acontece quando a pasta de assinaturas não pode ser lida.
+- A regra fica no `gerar_dashboards.py` (`_scripts`, no Dropbox).
+
 ### v1.4.0 — 04/12/2026
 **Envios Logísticos (`www/dashboard-envios-logisticos.html`): assinatura validada no portal conta como recebimento assinado**
 - Uma entrega da planilha (Sheet1) com a coluna N amarela e vazia sai do quadro **"Aguardando Assinatura"** quando a assinatura da requisição já foi **validada pela Logística no Portal Administrativo**. Ela passa a contar como entregue também na lista de itens da Reunião Diária. A planilha não é alterada.
