@@ -1,10 +1,10 @@
 {
-  "generated_at": "04/12/2026 às 08:10",
+  "generated_at": "04/12/2026 às 17:20",
   "total": 161,
   "counts": {
-    "OK": 84,
+    "OK": 85,
     "VENCE": 64,
-    "VENCIDO": 13,
+    "VENCIDO": 12,
     "SEM": 0
   },
   "due_soon": 64,
@@ -1131,11 +1131,11 @@
     },
     {
       "codigo": "4001863",
-      "status": "VENCIDO",
-      "dataCalibracao": "28/10/2025",
-      "proximaCalibracao": "28/10/2026",
-      "certificado": "013363/2025",
-      "diasRaw": "-37"
+      "status": "OK",
+      "dataCalibracao": "01/12/2026",
+      "proximaCalibracao": "01/12/2027",
+      "certificado": "26-0426",
+      "diasRaw": "362"
     },
     {
       "codigo": "DEG-003",
