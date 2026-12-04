@@ -115,6 +115,11 @@
     position:relative; z-index:50;
   }
   .topbar-logo{display:block;}
+  .tb-logo{height:40px; width:auto; display:block; flex:none;}
+  .tb-light{display:none;}
+  body.light-mode .tb-dark{display:none;}
+  body.light-mode .tb-light{display:block;}
+
   .sidebar-backdrop{
     display:none; position:fixed; inset:0; background:rgba(2,8,14,.55); z-index:40;
   }
@@ -202,6 +207,8 @@
   <main>
     <div class="topbar">
       <div style="display:flex; align-items:center; gap:12px;">
+        <img src="assets/logo-extreme-wind-white.png" alt="Extreme Wind" class="tb-logo tb-dark">
+        <img src="assets/logo-extreme-wind-color.png" alt="Extreme Wind" class="tb-logo tb-light">
         <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">&#9776;</button>
         <img src="assets/icone-helice-color.png" alt="" class="topbar-logo" style="height:22px; width:auto; display:none;">
         <div>
