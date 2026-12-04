@@ -109,7 +109,7 @@ nav a{border-radius:999px}.btn{border-radius:999px}.search,.filters select,.filt
 .hn:hover{transform:scale(1.05)}.hn.off,.lbl.off{opacity:.35;pointer-events:none}.ar{flex:none}
 /* fluxo maior sem estourar a página: o tamanho respeita a largura E a altura da janela; o Chico tem uma coluna própria à direita */
 :root{--cw:clamp(150px,14vw,290px);--nw:clamp(130px,min(13.2vw,40vh),270px)}
-.hz{gap:clamp(8px,1vw,20px);margin:clamp(14px,5vh,60px) auto 0;padding:0 0 0 clamp(0px,2vw,60px);box-sizing:border-box;max-width:100%}
+.hz{gap:clamp(8px,1vw,20px);margin:clamp(14px,5vh,60px) auto 0 clamp(8px,7.3vw,140px);padding:0;box-sizing:border-box;max-width:calc(100% - clamp(8px,7.3vw,140px));justify-content:flex-start}
 .hgrp{gap:clamp(8px,1vw,20px);padding:clamp(36px,4.5vh,56px) clamp(20px,2vw,36px) clamp(22px,3vh,38px)}
 .hn{width:var(--nw);height:calc(var(--nw) / 1.65);aspect-ratio:auto;box-sizing:border-box;overflow:hidden;padding:0 calc(var(--nw) * .09)}
 .hn b{font:800 clamp(13px,1.3vw,22px) Montserrat}.hn small{font:600 clamp(10px,.95vw,15px) 'Open Sans';margin-top:4px}
