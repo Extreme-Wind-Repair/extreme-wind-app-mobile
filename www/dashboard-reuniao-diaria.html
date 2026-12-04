@@ -688,6 +688,12 @@
        style="display:inline-flex; align-items:center; gap:6px; background:var(--brand); color:#fff; font-weight:600; font-size:14px; padding:9px 16px; border-radius:8px; border:none; cursor:pointer;">
       <span style="font-size:16px; line-height:1;">+</span> Novo projeto
     </button>
+    <!-- 04/12/2026 (Robson): busca do histórico de cronogramas (PDFs gravados no Dropbox ao avançar/excluir projetos dos Blocos 2 e 3). -->
+    <div id="histBusca" style="margin-top:12px; max-width:760px;">
+      <input type="search" id="histQ" placeholder="Buscar histórico de cronogramas (nome do projeto, data...)" autocomplete="off"
+        style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:8px; border:1px solid var(--line, #9CC7E8); font:600 14px 'Open Sans', sans-serif; background:var(--card, #fff); color:inherit;">
+      <div id="histRes" style="margin-top:6px; font:600 13px 'Open Sans', sans-serif;"></div>
+    </div>
   </div>
   <div class="block-view" id="b3"></div>
 
@@ -2731,6 +2737,68 @@
     if (bloco === 'b2') return 'b1';
     return null;
   }
+  /* ============ Histórico de cronogramas (Blocos 2/3) -> Dropbox (PDF) ============ */
+  /* 04/12/2026 (Robson): ao AVANÇAR (Bloco 2 -> 1) ou EXCLUIR um projeto dos Blocos 2/3, envia o histórico completo
+     ao receptor; um workflow gera o PDF e grava no Dropbox. HIST_URL vazio = desligado. */
+  const HIST_URL = '';
+  const HIST_KEY = 'LHapE0tTF2zrJP2ii0493vV_';
+  /* Idade do card em dias (abertura gravada no Cronograma ou data embutida no ParkID). null = não deu pra saber. */
+  function idadeCardDias(p){
+    let ab = null;
+    try { ab = (JSON.parse(p.Cronograma || '{}') || {}).abertura || null; } catch (e) {}
+    let t = null;
+    if (ab && /^\d{4}-\d{2}-\d{2}/.test(ab)) t = Date.parse(ab.slice(0,10) + 'T12:00:00');
+    else { const m = /^[a-z0-9]+-novo-([a-z0-9]+)-/.exec(p.ParkID || ''); if (m){ const v = parseInt(m[1], 36); if (v > 1.5e12 && v < 2.5e12) t = v; } }
+    return t === null ? null : (Date.now() - t) / 864e5;
+  }
+  /* Busca do histórico (Bloco 3): lista os PDFs já gravados; o PDF abre no Dropbox (precisa estar logado com acesso à pasta). */
+  const HIST_DROPBOX = 'https://www.dropbox.com/home/02%20-%20EXTREME%20WIND/17%20-%20SITE%20E%20APP%20(DASHBOARDS)/Hist%C3%B3rico%20Cronograma%20de%20Mobiliza%C3%A7%C3%B5es';
+  (function(){
+    let tmr = null;
+    function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+    async function buscar(q){
+      const box = document.getElementById('histRes');
+      if (!box) return;
+      if (!HIST_URL){ box.textContent = 'Histórico ainda não configurado.'; return; }
+      box.textContent = 'Buscando…';
+      try {
+        const r = await fetch(HIST_URL + '?acao=buscar&chave=' + encodeURIComponent(HIST_KEY) + '&q=' + encodeURIComponent(q));
+        const j = await r.json();
+        if (!j || !j.ok){ box.textContent = 'Não consegui buscar o histórico.'; return; }
+        if (!j.itens.length){ box.textContent = 'Nenhum cronograma encontrado.'; return; }
+        box.innerHTML = j.itens.map(function(it){
+          const d = String(it.quando || '').slice(0, 10).split('-').reverse().join('/');
+          const ev = it.evento === 'avancar' ? 'foi para Parques Ativos' : 'excluído (cancelado)';
+          const pend = it.arquivo ? '' : ' <i>(PDF sendo gerado, aguarde até 30 min)</i>';
+          const link = it.arquivo ? ' · <a href="' + HIST_DROPBOX + '?preview=' + encodeURIComponent(it.arquivo) + '" target="_blank" rel="noopener">Abrir PDF</a>' : '';
+          return '<div style="padding:5px 0; border-bottom:1px solid rgba(128,150,170,.3)"><b>' + esc(d) + '</b> · ' + esc(it.nome) + ' · ' + ev + pend + link + '</div>';
+        }).join('');
+      } catch (err){ box.textContent = 'Erro ao buscar o histórico.'; }
+    }
+    document.addEventListener('input', function(ev){
+      if (!ev.target || ev.target.id !== 'histQ') return;
+      clearTimeout(tmr); const q = ev.target.value.trim();
+      tmr = setTimeout(function(){ buscar(q); }, 350);
+    });
+    document.addEventListener('focusin', function(ev){
+      if (ev.target && ev.target.id === 'histQ' && !document.getElementById('histRes').innerHTML) buscar(ev.target.value.trim());
+    });
+  })();
+  async function registrarHistorico(evento, p, origem){
+    if (!HIST_URL || p.Placeholder || (origem !== 'b2' && origem !== 'b3')) return true;
+    /* 04/12/2026 (Robson): exclusão só gera resumo se o card tinha 2 dias ou mais (evita criar resumo de card aberto por engano). */
+    if (evento === 'excluir'){ const idade = idadeCardDias(p); if (idade !== null && idade < 2) return true; }
+    try {
+      const corpo = { chave: HIST_KEY, evento: evento, parkId: p.ParkID, nome: (p.NomeParque || '').trim(), dados: {
+        origem: origem, park: Object.assign({}, p),
+        equipe: DATA.equipe.filter(function(r){ return r.ParkID === p.ParkID; }),
+        aprovados: DATA.aprovados.filter(function(r){ return r.ParkID === p.ParkID; }) } };
+      const r = await fetch(HIST_URL, { method:'POST', body: JSON.stringify(corpo) });
+      const j = await r.json();
+      return !!(j && j.ok);
+    } catch (err){ console.error('Histórico:', err); return false; }
+  }
+
   async function deletePark(p){
     const isBlank = !!p.Placeholder;
     const nome = (p.NomeParque || '').trim() || 'este projeto';
@@ -2740,6 +2808,10 @@
       : 'Excluir "' + nome + '" por completo de "' + blocoLabel + '"?\n\nEssa ação remove o painel, a equipe e a lista de aprovados desse projeto. Se for engano, dá pra desfazer logo em seguida.';
     if (!confirm(msg)) return;
     const blocoOrigem = p.Bloco;
+    if (!isBlank && (blocoOrigem === 'b2' || blocoOrigem === 'b3')){
+      const okH = await registrarHistorico('excluir', p, blocoOrigem);
+      if (!okH && !confirm('Não consegui gravar o histórico deste projeto na nuvem. Excluir mesmo assim? (o histórico será perdido)')) return;
+    }
     // Guarda uma cópia completa (parque + equipe + aprovados) antes de excluir,
     // pra permitir desfazer via a caixinha que aparece no canto inferior esquerdo.
     const snapshot = {
@@ -2840,6 +2912,10 @@
     const nome = (p.NomeParque || '').trim() || 'este projeto';
     if (!confirm('Avançar "' + nome + '" para o bloco "' + BLOCO_LABEL[destino] + '"?')) return;
     const origem = p.Bloco;
+    if (destino === 'b1' && origem === 'b2'){
+      const okH = await registrarHistorico('avancar', p, origem);
+      if (!okH) alert('Atenção: não consegui gravar o histórico deste projeto na nuvem. O card será movido mesmo assim; avise o Robson.');
+    }
     const resp = await apiPost({ action:'updateCell', sheet:'RD_Parques', row: p._row, field:'Bloco', value: destino });
     if (!resp || resp.ok === false){
       alert('Falha ao mover: ' + (resp && resp.error ? resp.error : 'erro desconhecido'));
