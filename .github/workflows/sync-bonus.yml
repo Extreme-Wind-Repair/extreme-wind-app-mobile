@@ -1,0 +1,72 @@
+name: Sync Bonus Semanal (planilha Bonus para a Reuniao Diaria)
+
+# Roda no GitHub, sem Claude, sem PC e sem tarefa agendada.
+# Le o Apps Script "Bonus Reuniao Diaria (GitHub)" (que le a planilha Google "Bonus", somente leitura)
+# e substitui SO o bloco BONUS_SEMANAL de www/dashboard-reuniao-diaria.html.
+# Segredo necessario: BONUS_URL (URL do web app, ja com ?k=<chave>).
+# Teste manual: Actions > "Sync Bonus Semanal" > Run workflow com dry_run = true.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = so testa, nao publica; false = publica se houve mudanca"
+        required: true
+        default: "true"
+  schedule:
+    - cron: "17 11-23 * * 1-6"   # a cada hora, 08h-20h Brasilia, seg-sab
+
+concurrency:
+  group: sync-bonus
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Gerar bloco do Bonus
+        id: rodar
+        env:
+          BONUS_URL: ${{ secrets.BONUS_URL }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: python tools/sync_bonus.py
+
+      - name: Commit, push e deploy
+        if: steps.rodar.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "Extreme Wind Automacao"
+          git config user.email "automacao@extremewind.local"
+          git add www/dashboard-reuniao-diaria.html
+          if git diff --cached --quiet; then
+            echo "Sem mudanca apos normalizacao."
+            exit 0
+          fi
+          git commit -m "Bonus semanal: atualizacao automatica (workflow) - $(date '+%d/%m/%Y %H:%M')"
+          ok=0
+          for i in 1 2 3; do
+            if git pull --rebase --autostash origin main && git push origin main; then
+              ok=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$ok" != "1" ]; then
+            echo "Push falhou apos 3 tentativas."
+            exit 1
+          fi
+          gh workflow run deploy-pages.yml --ref main
