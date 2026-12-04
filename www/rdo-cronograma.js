@@ -47,15 +47,28 @@ function importarTexto(S,p){
   const txt=[p.OcorrenciaRH,p.Tramitacao,p.Condicao].filter(Boolean).join(' | ');const imp=[];
   const hoje=hojeISO(),y0=+hoje.slice(0,4);
   const dmy=(d,m)=>{let y=y0,iso=y+'-'+String(+m).padStart(2,'0')+'-'+String(+d).padStart(2,'0');if(ms(iso)>ms(hoje)+30*DIA)iso=(y-1)+iso.slice(4);return iso;};
-  let m1=/ATIVIDADE\s+ABERTA\s+EM\s+(\d{1,2})\/(\d{1,2})/i.exec(txt), m3=!S.ge&&/E-?MAIL[^|]*?ENVIADO\s+EM\s+(\d{1,2})\/(\d{1,2})/i.exec(txt);
-  if(!m1&&!m3)return imp;
-  S.tit.forEach(t=>{if(!t)return;
-    const E=k=>t.et.find(e=>e.k===k&&!e.st);
-    if(m3){const e=E(3);e.feito=dmy(m3[1],m3[2]);t.et.forEach(x=>{if(x.k===1||x.k===2){if(!x.feito)x.feito='sd';}});}
-    if(m1){const e=E(1);e.feito=dmy(m1[1],m1[2]);}
-  });
-  if(m1)imp.push('1.1 Abertura no sistema do cliente: feita em '+m1[1].padStart(2,'0')+'/'+m1[2].padStart(2,'0'));
-  if(m3)imp.push('1.3 Solicitando Análise por e-mail: feita em '+m3[1].padStart(2,'0')+'/'+m3[2].padStart(2,'0')+(!m1?' (1.1 e 1.2 marcadas como feitas, sem data)':''));
+  const br=(d,m)=>String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0');
+  const E=(t,k)=>t.et.find(e=>e.k===k&&!e.st);
+  const sd=(t,n)=>{for(let i=0;i<n&&i<t.et.length;i++){if(!t.et[i].feito)t.et[i].feito='sd';}};
+  const setD=(t,k,iso)=>{const e=E(t,k);if(e&&(!e.feito||e.feito==='sd'))e.feito=iso;};
+  const tits=S.tit.map((t,i)=>({t,i})).filter(x=>x.t);
+  /* A) titular com OK em Sistema, Smart e Cliente = aprovacao do cliente concluida (etapas 1.1 a 1.5) */
+  const okIdx=tits.filter(x=>{const r=S.eq[x.i];return r&&['Val4','Val5','Val6'].every(k=>String(r[k]||'').trim().toUpperCase()==='OK');});
+  if(okIdx.length){okIdx.forEach(x=>sd(x.t,5));imp.push('1.1 a 1.5 marcadas como feitas (sem data) para '+okIdx.length+' titular(es) com OK em Sistema/Smart/Cliente: '+okIdx.map(x=>curto(x.t.nome)).join(', '));}
+  /* B) integracao agendada = etapas 1.1 a 1.6 feitas */
+  if(/INTEGRA[ÇC][ÃA]O\s+AGENDADA/i.test(txt)){tits.forEach(x=>sd(x.t,6));imp.push('1.1 a 1.6 marcadas como feitas (sem data): texto diz "integração agendada"');}
+  /* C) documentacao aprovada (Prevent) */
+  const mC=!S.ge&&/DOCUMENTA[ÇC][ÃA]O\s+APROVADA(?:\s+EM\s+(\d{1,2})\/(\d{1,2}))?/i.exec(txt);
+  if(mC){tits.forEach(x=>{sd(x.t,3);const e=E(x.t,0);if(e&&!e.feito)e.feito='sd';if(mC[1])setD(x.t,0,dmy(mC[1],mC[2]));});imp.push('1.4 Aprovação Prevent (Tdoc): feita'+(mC[1]?' em '+br(mC[1],mC[2]):' (sem data)')+' e 1.1 a 1.3 marcadas como feitas');}
+  /* D) abertura de atividade aprovada / aberta */
+  const mD=/APROVADO\s+A\s+ABERTURA\s+DE\s+ATIVIDADE\s+EM\s+(\d{1,2})\/(\d{1,2})/i.exec(txt);
+  const m1=/ATIVIDADE\s+ABERTA\s+EM\s+(\d{1,2})\/(\d{1,2})/i.exec(txt)||mD;
+  const m3=!S.ge&&/E-?MAIL[^|]*?ENVIADO\s+EM\s+(\d{1,2})\/(\d{1,2})/i.exec(txt);
+  tits.forEach(x=>{const t=x.t;
+    if(m3){setD(t,3,dmy(m3[1],m3[2]));t.et.forEach(e=>{if((e.k===1||e.k===2)&&!e.feito)e.feito='sd';});}
+    if(m1)setD(t,1,dmy(m1[1],m1[2]));});
+  if(m1)imp.push('1.1 Abertura no sistema do cliente: feita em '+br(m1[1],m1[2]));
+  if(m3)imp.push('1.3 Solicitando Análise por e-mail: feita em '+br(m3[1],m3[2])+(!m1?' (1.1 e 1.2 marcadas como feitas, sem data)':''));
   return imp;
 }
 function montarEstado(p){
@@ -102,7 +115,7 @@ function campo(S,field,val){
 function calc(tec){
   const hoje=hojeISO();let bloq=false;const out=[];let last=null;
   tec.et.forEach((e,i)=>{
-    const _ld=last&&dtOf(last),ini=e.ini||(f11(e)?adda(P.abertura,3):_ld?adda(_ld,1):tec.esc);
+    const _ld=last&&dtOf(last),ini=e.ini||(f11(e)?adda(P.abertura,3):_ld?adda(_ld,1):(last&&last.feito==='sd')?hoje:tec.esc);
     const r={ini,late:false,atraso:0,ativa:false,estado:'c'};
     if(e.st==='rep'){r.estado='x';out.push(r);return;}
     last=e;
@@ -115,10 +128,12 @@ function calc(tec){
   return out;
 }
 function sincronizar(){
-  [...P.tit,...P.bkp].forEach(t=>{if(!t)return;let lst=null;
+  [...P.tit,...P.bkp].forEach(t=>{if(!t)return;let lst=null,ref=null;
     t.et.forEach(e=>{
       if(f11(e))e.prazo=adda(P.abertura,4);
-      else if(AUTO[e.k]&&!e.st&&!e.man&&lst&&dtOf(lst))e.prazo=calcPrazo(e.k,adda(dtOf(lst),1));
+      else if(AUTO[e.k]&&!e.st&&!e.man&&lst&&(dtOf(lst)||lst.feito==='sd')){let b=lst.feito==='sd'?(ref||adda(hojeISO(),-1)):dtOf(lst);if(lst.feito==='sd'&&ms(b)<ms(adda(hojeISO(),-1)))b=adda(hojeISO(),-1);e.prazo=calcPrazo(e.k,adda(b,1));}
+      if(e.feito==='sd'&&!e.man)e.prazo=null;
+      if(e.feito&&e.feito!=='sd')ref=e.feito;else if(e.prazo&&!e.feito)ref=e.prazo;
       if(e.st!=='rep')lst=e;});
     const n=t.et.length,f=t.et[n-1],m=[...t.et].reverse().find(x=>x.k===6&&x.st!=='rep')||t.et[n-2],base=dtOf(m);
     f.prazo=base?adda(base,1):null;});
