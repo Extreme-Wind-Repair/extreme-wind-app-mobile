@@ -107,6 +107,18 @@ nav a{border-radius:999px}.btn{border-radius:999px}.search,.filters select,.filt
 .hn b{font:800 clamp(13px,1.25vw,16px) Montserrat;line-height:1.15}.hn small{font:600 clamp(10px,.85vw,12px) 'Open Sans';opacity:.92;margin-top:4px;line-height:1.3}
 .hn.main{background:var(--degrade);color:#fff;box-shadow:0 8px 24px rgba(5,83,132,.3)}.hn.sub{background:var(--panel);border:3px solid var(--extreme);color:var(--noite)}.hn.dash{background:var(--panel);border:3px dashed var(--ardosia);color:var(--ardosia)}
 .hn:hover{transform:scale(1.05)}.hn.off,.lbl.off{opacity:.35;pointer-events:none}.ar{flex:none}
+/* fluxo maior: aproveita a largura da página */
+.hz{gap:clamp(8px,1.2vw,22px);margin:10vh auto 0}
+.hgrp{gap:clamp(8px,1.2vw,22px);padding:clamp(44px,4vw,64px) clamp(26px,2.4vw,46px) clamp(28px,2.6vw,44px)}
+.hn{width:clamp(150px,16.5vw,310px)}
+.hn b{font:800 clamp(14px,1.55vw,26px) Montserrat}.hn small{font:600 clamp(11px,1.05vw,17px) 'Open Sans';margin-top:6px}
+.lbl{font:800 clamp(16px,1.4vw,22px) Montserrat;padding:12px 44px}
+.ar{width:clamp(46px,4vw,80px);height:auto}
+/* Chico no canto inferior direito, com o balão saindo dele (futuro chat) */
+.cfx{position:fixed;right:26px;bottom:14px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:16px;max-width:min(480px,86vw)}
+.cfx img{height:clamp(190px,21vw,360px);margin-right:10px}
+.cfx .bubble{font-size:clamp(16px,1.45vw,24px);padding:18px 24px;margin-right:30px;font-weight:600}
+.cfx .bubble::after{left:auto;right:56px;width:18px;height:18px;bottom:-11px;top:auto;border-left:0;border-bottom:2px solid var(--nevoa);border-right:2px solid var(--nevoa)}
 .hz2{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;max-width:980px;margin:6vh auto 0}
 .cb{display:flex;align-items:flex-end;gap:8px}.cb img{height:84px}.cb .bubble{font-size:12px;padding:8px 12px}.cb .bubble::after{display:none}
 .hz2 .nt{position:static;width:auto;max-width:340px;font-size:11px;color:var(--cinza);line-height:1.35}
@@ -780,7 +792,7 @@ inicio:()=>{
  const ar=d=>`<svg class="ar" viewBox="0 0 50 14" width="46" height="14"><path d="M0 7H40" fill="none" stroke="${d?'#4A6791':'#3477C3'}" stroke-width="3" ${d?'stroke-dasharray="6 5"':''}/><path d="M34 1L46 7L34 13" fill="none" stroke="${d?'#4A6791':'#3477C3'}" stroke-width="3"/></svg>`;
  return head('Extreme Onboard · Início','Setores','Clique em uma caixa para entrar. As setas mostram o caminho da pessoa contratada.')
  +`<div class="hz"><div class="hgrp"><div class="lbl ${ok(NS[0])}" onclick="go('vagas')">RH / DP</div>${hn(NS[1])}${ar()}${hn(NS[2])}</div>${ar()}${hn(NS[3])}${ar(1)}${hn(NS[4])}</div>
- <div class="hz2"><div class="cb"><img src="${A.padrao}" alt=""><div class="bubble">Escolha uma caixa e eu te levo até lá.</div></div><div class="nt">Posição do Documental no fluxo: a confirmar. A Janaína (RH) atua como Documental ao postar na plataforma do cliente.</div></div>
+ <div class="cfx"><div class="bubble">Escolha uma caixa e eu te levo até lá.</div><img src="${A.padrao}" alt="Chico Ventânia"></div>
  <div class="stack">${NS.map((n,i)=>st(n)+(i<NS.length-1?'<div class="dn">↓</div>':'')).join('')}</div>`},
 vagas:()=>`<div class="vh"><div>${head('1 · Seleção','Vagas e requisitos','Defina cargo e exigências mínimas. O banco de currículos usa isso para destacar os melhores.')}</div><div class="cta" onclick="novaVaga()" role="button" tabindex="0"><img src="${A.combinado}" alt=""><div><small>Precisa de gente nova?</small><b>+ Abrir nova vaga</b></div></div></div>`
  +`<div class="kpis">${kp(VAGAS.reduce((s,v)=>s+v.qtd,0),'Posições autorizadas')}${kp(VAGAS.reduce((s,v)=>s+indicados(v).rec.length+cnt(v.id,0),0),'Em seleção de currículos (Chico indicou)','w')}${kp(CURR.filter(c=>c.e===1&&!c.d).length,'Aguardando entrevista RH','w')}${kp(CURR.filter(c=>c.e===2&&!c.d).length,'Aguardando entrevista técnica','w')}${kp(CURR.filter(c=>c.e===3&&!c.d).length,'Selecionados','a')}</div>
