@@ -23,7 +23,7 @@ Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
   - a coluna A tem o número da requisição (aceita `PAINEL REQ-…`);
   - a assinatura é do mesmo dia da requisição (coluna B) ou de depois;
   - se a requisição aparece em mais de uma linha, o primeiro nome de quem assinou precisa estar na descrição (coluna C).
-- `tools/sync_envios.py` e `tools/stage_dropbox.py` leem essa lista pela API do Dropbox. Se não conseguirem ler, **não publicam**, para não devolver ao quadro entregas já validadas.
+- `tools/sync_envios.py` e `tools/stage_dropbox.py` leem essa lista pela API do Dropbox. Se não conseguirem ler, o dashboard de Envios **não é publicado** naquela rodada, para não devolver ao quadro entregas já validadas. Os outros dashboards seguem normalmente.
 - A regra fica no `gerar_dashboards.py` (`_scripts`, no Dropbox). A versão anterior foi guardada em `gerar_dashboards.py.bak_2026-12-04_validadas-portal`.
 
 ### v1.3.0 — 02/12/2026

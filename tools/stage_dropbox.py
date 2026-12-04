@@ -53,6 +53,10 @@ ITENS = [
 # arquivos do topo de www/ que o gerador NAO produz (nunca voltam para o repositorio)
 EXCLUIR = {"dashboard-reuniao-diaria.html", "dashboard-equipes-vivo.html", "mob_resumo.json", "manifest.json", "dashboard-resumo-equipes.html"}
 
+# marca (dentro de WS) de que a lista de assinaturas validadas no portal nao foi lida nesta rodada
+SEM_ASSINATURAS = "_sem_assinaturas_portal"
+ENVIOS_HTML = "dashboard-envios-logisticos.html"
+
 
 def log(msg):
     print(msg, flush=True)
@@ -175,7 +179,8 @@ def cmd_baixar(ws):
         log("OK %s (%d KB)" % (rotulo, len(dados) // 1024))
     # 04/12/2026: assinaturas de requisicao validadas no portal. O gerador so precisa dos NOMES dos
     # arquivos (VALIDADAS_PORTAL no gerar_dashboards.py), entao a arvore recebe arquivos vazios com
-    # os mesmos nomes. Obrigatorio: sem a lista, o dashboard de Envios voltaria a mostrar como
+    # os mesmos nomes. Se a lista falhar, os outros dashboards seguem normalmente, mas o de Envios
+    # NAO volta para o site (marca SEM_ASSINATURAS): sem a lista ele voltaria a mostrar como
     # "Aguardando Assinatura" entregas ja validadas.
     ass_remoto = "01 - ALMOXARIFADO/05 - BD/ASSINATURAS REQUISICOES"
     ass_local = os.path.join(ws, "3 - SUPRIMENTOS", ass_remoto)
@@ -190,8 +195,10 @@ def cmd_baixar(ws):
                     qtd += prefixo == "validado_"
         log("OK assinaturas validadas no portal (%d)" % qtd)
     except Exception as e:  # noqa: BLE001
-        log("[ERRO] assinaturas validadas no portal: %s" % type(e).__name__)
-        falhou += 1
+        log("[aviso] assinaturas validadas no portal: %s -- o dashboard de Envios nao sera publicado nesta rodada"
+            % type(e).__name__)
+        shutil.rmtree(ass_local, ignore_errors=True)
+        open(os.path.join(ws, SEM_ASSINATURAS), "w").close()
     if falhou:
         log("[FALHA] %d arquivo(s) obrigatorio(s) nao baixado(s); nao vou gerar." % falhou)
         return 1
@@ -201,9 +208,13 @@ def cmd_baixar(ws):
 def cmd_voltar(ws):
     site_ws = os.path.join(ws, SITE)
     mudou = []
+    excluir = set(EXCLUIR)
+    if os.path.exists(os.path.join(ws, SEM_ASSINATURAS)):
+        excluir.add(ENVIOS_HTML)
+        log("Envios nao publicado nesta rodada (lista de assinaturas do portal indisponivel).")
     for nome in sorted(os.listdir(site_ws)):
         origem = os.path.join(site_ws, nome)
-        if not os.path.isfile(origem) or nome in EXCLUIR:
+        if not os.path.isfile(origem) or nome in excluir:
             continue
         if not (nome == "index.html" or nome.startswith("dashboard-") or nome.endswith(".json")):
             continue
