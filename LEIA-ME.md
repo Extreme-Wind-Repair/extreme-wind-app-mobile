@@ -15,6 +15,18 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.6.0 — 04/12/2026
+**Reunião Diária (`www/rdo-equipes.js`): certificações com validade, vindas da planilha da Segurança**
+- A coluna **Certificação** dos 3 blocos mostra o nível (N1/N2/N3, tirado do texto gravado) e um selo por curso, achado pela matrícula do titular:
+  - válido "BST 03/27";
+  - vence em até 15 dias "ART VENCE 15/12", em amarelo;
+  - vencido ou vence hoje "ART VENCIDO 01/10", em vermelho;
+  - BST, ART ou ASO sem data na Segurança "ASO sem registro", tracejado.
+- A faixa de alertas acima da tabela usa essas datas. Os alertas antigos tirados de datas digitadas somem só para GWO/BST/ART/ASO/LOTO/cordas; os de NR e outros documentos continuam.
+- **Fonte:** planilha "CONTROLE DE VENC. TREINAMENTOS EXTREME rev.xlsx" (Segurança) → robô `cert_seguranca.py` → aba `EQ_CertSeguranca` → modo novo `certValidades` do servidor de login (`_scripts/equipes_fonte_unica/CertValidades.gs`). Nenhum dado de técnico fica no arquivo.
+- Só exibição: clicar na célula abre o texto gravado, como antes. Enquanto o servidor não tiver o modo novo, a tela fica igual à v1.5.0.
+- Faz parte da mudança "equipes num lugar só" (Reunião Diária = fonte única; Portal Administrativo v1.5.0).
+
 ### v1.5.0 — 04/12/2026
 **Envios Logísticos (`www/dashboard-envios-logisticos.html`): situação da Solicitação de Materiais do portal**
 - O gerador lê o resumo que o Portal Administrativo grava na aba **ENVIOS_PORTAL** (Apps Script `EnviosPortal.gs`, atualizado a cada 10 min) pelo endereço público `?acao=enviosPortal`, que traz só códigos, projeto, situação e datas, sem nomes.

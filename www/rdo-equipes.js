@@ -509,7 +509,7 @@
     var tb = document.querySelectorAll('#b3 td.cert-td'); if (!tb.length) return;   /* só Bloco 3 (Robson, 26/10/2026) */
     if (!TEC) { carregarTecnicos(); if (tecPedido) tecPedido.then(certsAuto); return; }
     Array.prototype.forEach.call(tb, function (td) {
-      var tr = td.closest('tr[data-row]'); if (!tr || td.isContentEditable || String(td.dataset.raw || '').trim()) return;
+      var tr = td.closest('tr[data-row]'); if (!tr || td.isContentEditable || td.dataset.valHtml || String(td.dataset.raw || '').trim()) return;   /* 04/12/2026: célula já desenhada com as validades da Segurança */
       var n = tr.querySelector('td[data-field="Val1"]'); if (!n) return;
       var txt = String(n.dataset.raw != null && n.dataset.raw !== '' ? n.dataset.raw : n.textContent).split('=')[0];
       var mm = /^\s*(\d+)\s*[·-]/.exec(txt), mat = mm ? mm[1] : null, k = norm(txt.replace(/^\s*\d+\s*[·-]\s*/, '').split(/\s[—–-]\s/)[0]), x = null;
@@ -1587,4 +1587,121 @@
   var ag = 0;
   new MutationObserver(function () { if (ag) return; ag = requestAnimationFrame(function () { ag = 0; try { aplicar(); } catch (e) { } }); }).observe(document.body, { childList: true, subtree: true });
   setInterval(function () { try { aplicar(); } catch (e) { } }, 3000);
+})();
+/* 04/12/2026 (Robson): CERTIFICAÇÕES COM VALIDADE, da planilha da Segurança, em TODOS os blocos da Reunião Diária.
+   Caminho do dado: "CONTROLE DE VENC. TREINAMENTOS EXTREME rev.xlsx" (Segurança) -> robô cert_seguranca.py (GitHub Actions)
+   -> aba EQ_CertSeguranca do portal de status -> modo 'certValidades' (POST logado). Nada de técnico fica embutido aqui.
+   Coluna "Certificação" = nível (N1/N2/N3/REPARADOR, tirado do texto gravado na célula) + um selo por curso, pela matrícula do titular:
+     válido "BST 03/27" | vence em até 15 dias "ART VENCE 15/12" (amarelo) | vencido ou vence hoje "ART VENCIDO 01/10" (vermelho)
+     | BST/ART/ASO sem data na Segurança "ASO sem registro" (tracejado).
+   A faixa de alerta acima da tabela passa a usar essas datas. As linhas antigas da faixa que vinham de data DIGITADA para esses
+   mesmos cursos (GWO/BST/ART/ASO/LOTO/cordas) ficam escondidas, porque a data digitada pode estar velha; as outras (NR etc.) ficam.
+   Só exibição: clicar na célula continua abrindo o texto gravado. Se o servidor não responder o modo novo, tudo fica como antes. */
+(function () {
+  'use strict';
+  var CURSOS = [['bst', 'BST'], ['art', 'ART'], ['cordas', 'CORDAS'], ['aso', 'ASO'], ['loto', 'LOTO']];
+  var OBRIG = { bst: 1, art: 1, aso: 1 };
+  var DIAS_ALERTA = 15, RECARGA = 600000;
+  var VAL = null, EM = '', pedido = null, at = 0;
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function p2(n) { return ('0' + n).slice(-2); }
+  function dataLocal(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function ddmm(d) { return p2(d.getDate()) + '/' + p2(d.getMonth() + 1); }
+  function ddmmaaaa(d) { return ddmm(d) + '/' + d.getFullYear(); }
+
+  function carregar() {
+    if (pedido || !window.EWAuth || !EWAuth.post) return;
+    pedido = EWAuth.post({ action: 'indicarEquipes', modo: 'certValidades' }).then(function (j) {
+      at = Date.now();
+      if (j && j.ok && j.certs) { VAL = j.certs; EM = String(j.atualizado_em || ''); } else if (VAL === null) VAL = false;
+    }).catch(function () { at = Date.now(); if (VAL === null) VAL = false; }).then(function () { pedido = null; roda(); });
+  }
+
+  function situacao(mat) {
+    var v = VAL && VAL[mat]; if (!v) return null;
+    var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    return CURSOS.map(function (c) {
+      var d = dataLocal(v[c[0]]);
+      if (!d) return OBRIG[c[0]] ? { rot: c[1], st: 'sem' } : null;
+      var dias = Math.round((d - hoje) / 864e5);
+      return { rot: c[1], d: d, dias: dias, st: dias <= 0 ? 'venc' : dias <= DIAS_ALERTA ? 'prox' : 'ok' };
+    }).filter(Boolean);
+  }
+  function textoNome(tr) {
+    var n = tr.querySelector('td[data-field="Val1"]'); if (!n) return '';
+    return String(n.dataset.raw != null && n.dataset.raw !== '' ? n.dataset.raw : n.textContent).split('=')[0];
+  }
+  function matDaLinha(tr) {
+    var txt = textoNome(tr), mm = /^\s*(\d+)\s*[·-]/.exec(txt); if (mm) return mm[1];
+    var k = norm(txt.split(/\s[—–-]\s|\s\(/)[0]); if (!k) return '';
+    try { if (typeof NOMES_OFICIAIS !== 'undefined' && NOMES_OFICIAIS[k]) return String(NOMES_OFICIAIS[k]); } catch (e) { }
+    return '';
+  }
+  function nomeCurto(tr) {
+    var p = norm(textoNome(tr).replace(/^\s*\d+\s*[·-]\s*/, '').split(/\s[—–-]\s|\s\(/)[0]).split(' ');
+    var sob = p.slice(1).filter(function (w) { return !/^(DA|DE|DO|DAS|DOS|E)$/.test(w); })[0];
+    return p[0] + (sob ? ' ' + sob : '');
+  }
+  function selo(x) {
+    if (x.st === 'sem') return '<span class="badge-cert cv-sem" title="Sem data de ' + x.rot + ' na planilha da Segurança">' + x.rot + ' sem registro</span>';
+    var t = x.st === 'ok' ? x.rot + ' ' + p2(x.d.getMonth() + 1) + '/' + String(x.d.getFullYear()).slice(-2)
+      : x.st === 'prox' ? x.rot + ' VENCE ' + ddmm(x.d)
+      : (x.dias === 0 ? x.rot + ' VENCE HOJE' : x.rot + ' VENCIDO ' + ddmm(x.d));
+    var tt = (x.dias < 0 ? x.rot + ' venceu em ' : x.rot + ' válido até ') + ddmmaaaa(x.d);
+    return '<span class="badge-cert cv-' + x.st + '" title="' + esc(tt) + '">' + esc(t) + '</span>';
+  }
+  function desenhar(td, sit) {
+    var nv = (String(td.dataset.raw || '').toUpperCase().match(/\b(N[123]|REPARADOR)\b/) || [])[1];
+    var h = '<span class="tech-cert-badges cv-box" title="Validades da planilha da Segurança' + (EM ? ' (atualizado em ' + esc(EM) + ')' : '') +
+      '. Clique para ver o texto gravado.">' + (nv ? '<span class="badge-cert">' + nv + '</span>' : '') + sit.map(selo).join('') + '</span>';
+    if (td.dataset.valHtml === h && td.querySelector('.cv-box')) return;
+    td.dataset.valHtml = h; td.innerHTML = h;
+  }
+  function limpar(td) {
+    if (!td.dataset.valHtml) return;
+    delete td.dataset.valHtml;
+    if (td.querySelector('.cv-box')) td.innerHTML = typeof certChipsHtml === 'function' ? certChipsHtml(td.dataset.raw || '') : esc(td.dataset.raw || '');
+  }
+  function alertas(tbl, itens) {
+    var pai = tbl.parentNode, box = null, s = tbl.previousElementSibling;
+    while (s && s.classList.contains('cert-alertas')) {
+      if (s.classList.contains('cv-alertas')) box = s;
+      else Array.prototype.forEach.call(s.children, function (a) { if (/\b(GWO|BST|ART|ASO|LOTO|CORDAS)\b/i.test(a.textContent)) a.style.display = 'none'; });
+      s = s.previousElementSibling;
+    }
+    itens.sort(function (a, b) { return a.x.dias - b.x.dias; });
+    var h = itens.map(function (i) {
+      var q = i.x.dias < 0 ? 'VENCIDO há ' + (-i.x.dias) + (i.x.dias === -1 ? ' dia' : ' dias') : i.x.dias === 0 ? 'vence HOJE' : i.x.dias === 1 ? 'vence AMANHÃ' : 'vence em ' + i.x.dias + ' dias';
+      return '<div class="cert-alerta ' + i.x.st + '">⚠ ' + esc(i.nome) + ' — ' + i.x.rot + ' ' + q + ' (' + ddmmaaaa(i.x.d) + ')</div>';
+    }).join('');
+    if (!h) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement('div'); box.className = 'cert-alertas cv-alertas'; box.title = 'Datas da planilha da Segurança'; pai.insertBefore(box, tbl); }
+    if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+  }
+  function aplicar() {
+    var tds = document.querySelectorAll('#b1 td.cert-td, #b2 td.cert-td, #b3 td.cert-td');
+    if (!tds.length) return;
+    if (VAL === null || Date.now() - at > RECARGA) carregar();
+    if (!VAL) return;
+    var tabelas = [], itensDe = [];
+    Array.prototype.forEach.call(tds, function (td) {
+      var tr = td.closest('tr[data-row]'), tbl = td.closest('table'); if (!tr || !tbl) return;
+      var i = tabelas.indexOf(tbl); if (i < 0) { tabelas.push(tbl); itensDe.push([]); i = tabelas.length - 1; }
+      var mat = matDaLinha(tr), sit = mat ? situacao(mat) : null;
+      if (!td.isContentEditable) { if (sit) desenhar(td, sit); else limpar(td); }
+      if (sit) sit.forEach(function (x) { if (x.st === 'venc' || x.st === 'prox') itensDe[i].push({ nome: nomeCurto(tr), x: x }); });
+    });
+    tabelas.forEach(function (t, i) { alertas(t, itensDe[i]); });
+  }
+  var ag = 0;
+  function roda() { if (ag) return; ag = requestAnimationFrame(function () { ag = 0; try { aplicar(); } catch (e) { } }); }
+  var css = document.createElement('style');
+  css.textContent = '.badge-cert.cv-prox{background:#ffb300;border-color:#ffb300;color:#1a1200}' +
+    '.badge-cert.cv-venc{background:#e53935;border-color:#e53935;color:#fff}' +
+    '.badge-cert.cv-sem{border-style:dashed;border-color:var(--na);color:var(--muted);font-weight:600}';
+  document.head.appendChild(css);
+  new MutationObserver(roda).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('focusout', function (e) { if (e.target && e.target.matches && e.target.matches('td[data-field="Val1"],td.cert-td')) setTimeout(roda, 250); });
+  roda();
 })();
