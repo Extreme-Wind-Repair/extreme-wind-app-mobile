@@ -75,7 +75,7 @@ function montarEstado(p){
   const D=DATAx();let J={};try{J=JSON.parse(p.Cronograma||'{}')||{};}catch(e){J={};}
   const ge=/^ge$/i.test(String(p.Fabricante||'').trim());
   const hoje=hojeISO();
-  const S={p,ge,J,jaSalvo:!!(J&&J.tec),abertura:J.abertura||idData(p.ParkID)||null,semAbertura:false,ret:J.ret||[],integOrig:J.integOrig||null,imp:J.imp||[],vis:0,
+  const S={p,ge,J,jaSalvo:!!(J&&J.tec),abertura:J.abertura||idData(p.ParkID)||null,semAbertura:false,abEst:!!J.abEst,ret:J.ret||[],integOrig:J.integOrig||null,imp:J.imp||[],vis:0,
     eq:(D.equipe||[]).filter(r=>r.ParkID===p.ParkID).sort((a,b)=>a.Ordem-b.Ordem),
     ap:(D.aprovados||[]).filter(r=>r.ParkID===p.ParkID&&!r.Placeholder&&String(r.Nome||'').trim()).sort((a,b)=>a.Ordem-b.Ordem),tit:[],bkp:[]};
   if(!S.abertura){S.abertura=hoje;S.semAbertura=true;}
@@ -91,7 +91,7 @@ function montarEstado(p){
 }
 let tSave={};
 function salvar(S){
-  const p=S.p,J={v:1,abertura:S.abertura,tec:{},ret:S.ret,integOrig:S.integOrig,imp:S.imp};
+  const p=S.p,J={v:1,abEst:S.abEst?1:0,abertura:S.abertura,tec:{},ret:S.ret,integOrig:S.integOrig,imp:S.imp};
   [...S.tit,...S.bkp].forEach(t=>{if(t)J.tec[norm(t.nome)]={esc:t.esc,sub:t.sub,et:t.et};});
   p.Cronograma=JSON.stringify(J);S.jaSalvo=true;
   clearTimeout(tSave[p.ParkID]);
@@ -127,7 +127,31 @@ function calc(tec){
   });
   return out;
 }
+function backStart(k,end){if(BIZ[k]){let x=end,c=0;for(;;){const w=new Date(ms(x)).getUTCDay();if(w!==0&&w!==6){c++;if(c===dur(k))return x;}x=adda(x,-1);}}return adda(end,-(dur(k)-1));}
+function retro(){
+  const hoje=hojeISO();let mudou=false,abMin=null;
+  [...P.tit,...P.bkp].forEach(t=>{if(!t)return;
+    if(!t.et.some(e=>e.feito==='sd'&&!e.st))return;
+    let j=t.et.findIndex(e=>e.st!=='rep'&&!e.feito);if(j<0)j=t.et.length;
+    let cur=adda(hoje,-1),prim=null;
+    for(let i=j-1;i>=0;i--){const e=t.et[i];if(e.st==='rep'||e.k===7)continue;
+      if(e.feito==='sd'){e.feito=cur;e.prazo=cur;e.est=1;e.man=true;mudou=true;cur=adda(backStart(e.k,cur),-1);prim=e;}
+      else if(e.feito){cur=adda(backStart(e.k,e.feito),-1);}
+    }
+    let pv=(!P.semAbertura&&!P.abEst)?P.abertura:null;
+    t.et.forEach(e=>{if(e.st==='rep'||e.k===7||!e.feito||e.feito==='sd')return;if(e.est&&pv&&ms(e.feito)<ms(pv)){e.feito=pv;e.prazo=pv;}pv=e.feito;});
+    const p0=t.et.find(e=>e.st!=='rep');
+    if(p0&&p0.est&&f11(p0)){const a=adda(p0.feito,-4);if(!abMin||ms(a)<ms(abMin))abMin=a;}
+  });
+  if(mudou){
+    if(P.semAbertura&&abMin){P.abertura=abMin;P.semAbertura=false;P.abEst=true;}
+    const m='Datas das etapas já concluídas estimadas retroativamente pelos prazos padrão, a partir de hoje (marcadas com ~). Edite se souber a data real.';
+    if(!P.imp.includes(m))P.imp.push(m);
+    P._retro=true;
+  }
+}
 function sincronizar(){
+  retro();
   [...P.tit,...P.bkp].forEach(t=>{if(!t)return;let lst=null,ref=null;
     t.et.forEach(e=>{
       if(f11(e))e.prazo=adda(P.abertura,4);
@@ -169,7 +193,7 @@ function html(S){
   let folga='';
   if(ini&&proj&&faltam===0){const d=dias(ini,proj);folga=d>0?'<div class="fl at">Integração projetada '+d+' d depois do início previsto do projeto</div>':'<div class="fl ok">Integração projetada '+(-d)+' d antes do início previsto do projeto</div>';}
   const nd=dias(S.abertura,hoje);
-  const kpi2='<div class="kpi k2"><small>Dias desde a abertura do card</small><b>'+(S.semAbertura?'—':nd+(nd===1?' dia':' dias'))+'</b><div class="ks">'+(S.semAbertura?'abertura não registrada · preencha a data':'card criado em '+fmt(S.abertura))+'</div></div>';
+  const kpi2='<div class="kpi k2"><small>Dias desde a abertura do card</small><b>'+(S.semAbertura?'—':nd+(nd===1?' dia':' dias'))+'</b><div class="ks">'+(S.semAbertura?'abertura não registrada · preencha a data':'card criado em '+fmt(S.abertura)+(S.abEst?' (estimada)':''))+'</div></div>';
   const ufv=p.Estado||(G('ESTADO_PADRAO')||{})[p.ParkID]||'';
   const logos=G('LOGOS')||{},logo=logos[p.Fabricante]||'';
   const cf=(String(p.Cliente||'').trim()&&norm(p.Cliente)!==norm(p.Fabricante))?String(p.Cliente).trim():'';
@@ -214,7 +238,7 @@ function html(S){
       }else if(e.feito){
         const fim=e.feito;bars+='<div class="bar v" style="'+L(r.ini,ms(fim)<ms(r.ini)?r.ini:fim)+'"></div>';
         if(e.prazo&&ms(e.feito)>ms(e.prazo)){bars+='<div class="bar tail" style="'+L(e.prazo,e.feito).replace(/left:[^;]+;/,'left:'+pos(idx(e.prazo)+1)+'%;')+'"></div>';}
-        bars+='<span class="lb v" style="left:'+pos(idx(fim)+1)+'%">feito '+fmt(fim).slice(0,5)+'</span>';
+        bars+='<span class="lb v" style="left:'+pos(idx(fim)+1)+'%">feito '+(e.est?'~':'')+fmt(fim).slice(0,5)+'</span>';
       }else if(e.prazo){
         if(r.ativa&&r.late){
           bars+='<div class="bar l" style="'+L(r.ini,e.prazo)+'"></div><div class="bar ext" style="left:'+pos(idx(e.prazo)+1)+'%;width:'+w(Math.max(1,idx(hoje)-idx(e.prazo)))+'%"></div><span class="lb l" style="left:'+pos(idx(hoje)+1)+'%">atrasada '+r.atraso+' d · prazo '+fmt(e.prazo).slice(0,5)+'</span>';
@@ -244,7 +268,7 @@ function html(S){
   return h+'</div>';
 }
 function render(S){
-  P=S;sincronizar();
+  P=S;sincronizar();if(S._retro){S._retro=false;salvar(S);}
   const host=S.host,gs0=host.querySelector('.gs'),sl=gs0?gs0.scrollLeft:null;
   host.innerHTML=html(S);
   const gs=host.querySelector('.gs');
@@ -318,10 +342,10 @@ function ligar(S){
     const t=arr(S,el.dataset.g)[+el.dataset.t],k=el.dataset.k;if(!t)return;
     if(k==='esc'){t.esc=el.value;}
     else{const e=t.et[+el.dataset.e];
-      if(k==='prazo'){e.prazo=el.value||null;e.man=true;}
+      if(k==='prazo'){e.prazo=el.value||null;e.man=true;delete e.est;}
       else{if(el.checked){el.checked=false;
         modal('<h3>Concluir '+e.id+' · '+esc(ETAPAS[e.k].t)+'</h3><p>'+esc(curto(t.nome))+' · em que data foi concluída?</p><input type="date" id="rdcFd" value="'+hojeISO()+'" style="width:100%;font:600 13px Open Sans,sans-serif;padding:5px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:10px;background:var(--panel);color:var(--text)"><button class="op okb" data-ok="1">Confirmar</button><button class="cn">Cancelar</button>',(o,m)=>{const v=m.querySelector('#rdcFd').value;if(!v)return false;P=S;e.feito=v;render(S);salvar(S);});return;}
-        e.feito=null;}}
+        e.feito=null;delete e.est;}}
     render(S);salvar(S);
   });
 }
