@@ -268,13 +268,13 @@
           <div class="card" data-view="equipes" style="position:absolute; bottom:18px; right:18px; z-index:3; width:300px; padding:18px 22px; margin:0;">
             <div class="card-title" style="font-size:22px; margin-bottom:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">&#128101; Equipes</div>
             <div class="kpirow" style="gap:10px 14px; flex-wrap:wrap;">
-              <div><div class="n" style="font-size:26px;">&#128100; 33</div><div class="l" style="font-size:14px;">Ativos</div></div>
-              <div><div class="n" style="font-size:26px;"><img src="assets/icone-torre-eolica.png" alt="" style="height:20px; vertical-align:-4px;"> 7</div><div class="l" style="font-size:14px;">Parques</div></div>
+              <div><div class="n" style="font-size:26px;">&#128100; <span id="eqAtivos">33</span></div><div class="l" style="font-size:14px;">Ativos</div></div>
+              <div><div class="n" style="font-size:26px;"><img src="assets/icone-torre-eolica.png" alt="" style="height:20px; vertical-align:-4px;"> <span id="eqParques">7</span></div><div class="l" style="font-size:14px;">Parques</div></div>
             </div>
             <div class="kpirow" style="gap:10px 14px; flex-wrap:wrap; margin-top:8px;">
-              <div><div class="n" style="color:var(--warn); font-size:26px;">0</div><div class="l" style="font-size:14px;">Desmob.</div></div>
-              <div><div class="n" style="color:var(--ok,#4caf82); font-size:26px;">0</div><div class="l" style="font-size:14px;">Mob.</div></div>
-              <div><div class="n" style="color:var(--amber,#e0a848); font-size:26px;">0</div><div class="l" style="font-size:14px;">Em Tramitação</div></div>
+              <div><div class="n" style="color:var(--warn); font-size:26px;" id="eqDesmob">0</div><div class="l" style="font-size:14px;">Desmob.</div></div>
+              <div><div class="n" style="color:var(--ok,#4caf82); font-size:26px;" id="eqMob">0</div><div class="l" style="font-size:14px;">Mob.</div></div>
+              <div><div class="n" style="color:var(--amber,#e0a848); font-size:26px;" id="eqTram">0</div><div class="l" style="font-size:14px;">Em Tramitação</div></div>
             </div>
             <div class="go" style="margin-top:10px; font-size:17px;">Ver mais →</div>
           </div>
@@ -530,6 +530,27 @@ document.addEventListener('click', function (e) {
       var st = d.createElement('style'); st.id = 'ew-largura'; st.textContent = css; d.head.appendChild(st); }catch(e){} }
     fr.addEventListener('load', inj); inj();
   });
+})();
+</script>
+<script>
+/* EQUIPES-AO-VIVO (04/12/2026): card "Equipes" do mapa lê o Controle de Equipes (modo resumoEquipes).
+   Ativos = técnicos em campo (soma de "real" dos parques do Bloco 1); Parques = parques do Bloco 1.
+   Desmob./Mob./Em Tramitação ainda não têm fonte definida: ao carregar ao vivo viram "—" (não mostra 0 falso).
+   Sem login/erro: mantém os valores que já estavam no card. */
+(function(){
+  function el(i){return document.getElementById(i);}
+  function atualiza(){
+    if(!window.EWAuth||!EWAuth.post||!EWAuth.token()) return;
+    EWAuth.post({action:'indicarEquipes',modo:'resumoEquipes'}).then(function(r){
+      if(!r||!r.ok||!Array.isArray(r.parques)) return;
+      var b1=r.parques.filter(function(p){return p.bloco===1;});
+      var n=b1.reduce(function(s,p){return s+(+p.real||0);},0);
+      if(el('eqAtivos')) el('eqAtivos').textContent=n;
+      if(el('eqParques')) el('eqParques').textContent=b1.length;
+      ['eqDesmob','eqMob','eqTram'].forEach(function(i){ if(el(i)){ el(i).textContent='\u2014'; el(i).title='Fonte ainda não definida'; } });
+    }).catch(function(){});
+  }
+  window.addEventListener('load',function(){ setTimeout(atualiza,800); setInterval(atualiza,300000); });
 })();
 </script>
 <script src="ew-tema-externo.js"></script>
