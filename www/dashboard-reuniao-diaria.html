@@ -1776,7 +1776,7 @@
     let tds = '';
     for (let i = 1; i <= colCount; i++){
       if (i === certIdx){
-        tds += '<td class="cert-td" data-field="Val' + i + '" data-raw="' + escapeHtml(row['Val' + i] || '') + '" title="Clique para editar">' + certChipsHtml(row['Val' + i]) + '</td>';
+        tds += '<td class="cert-td" data-field="Val' + i + '" data-raw="' + escapeHtml(row['Val' + i] || '') + '" title="Preenchido automaticamente (somente leitura)">' + certChipsHtml(row['Val' + i]) + '</td>';
         continue;
       }
       if (i === 1){
@@ -2684,10 +2684,7 @@
   function wireCertCells(node){
     node.querySelectorAll('td.cert-td').forEach(function(td){
       td.addEventListener('click', function(){
-        if (td.isContentEditable) return;
-        td.contentEditable = 'true';
-        td.textContent = td.dataset.raw || '';
-        td.focus();
+        return; /* 04/12/2026 (Robson): certificação SOMENTE LEITURA em todos os blocos (vem da VAGAS MESTRE e da planilha da Segurança) */
       });
       td.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); td.blur(); } });
       td.addEventListener('blur', function(){
