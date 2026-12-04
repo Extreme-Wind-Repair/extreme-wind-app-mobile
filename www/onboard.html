@@ -771,13 +771,14 @@ async function waDescarta(linha){if(!confirm('Descartar este currículo do Whats
 /* ---------- Indicadores mensais: planilha base (histórico) até o primeiro registro do portal; depois, só o que o portal registra ---------- */
 function indMes(){
  const mk=()=>({cv:Array(12).fill(0),vg:Array(12).fill(0),rh:Array(12).fill(0),tc:Array(12).fill(0),ct:Array(12).fill(0),cc:Array(12).fill(0)}),R={},g=a=>R[a]||(R[a]=mk());
+ const qv=id=>{const v=VAGAS.find(x=>x.id===id);return v&&v.qtd>0?v.qtd:1};
  const dp=s=>{const m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(s||''));return m?{a:+m[3],m:+m[2]-1,k:(+m[3])*372+(+m[2]-1)*31+(+m[1]),txt:m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3]}:null};
  const evs=EVT.map(e=>Object.assign({},e,{x:dp(e.dh)})).filter(e=>e.x),corte=evs.length?evs.reduce((a,e)=>e.x.k<a.k?e.x:a,evs[0].x):null;
- evs.forEach(e=>{const t=g(e.x.a),m=e.x.m;if(e.t==='CV_RECEBIDO')t.cv[m]++;else if(e.t==='VAGA_ABERTA')t.vg[m]++;else if(e.t==='ENTREVISTA_RH')t.rh[m]++;else if(e.t==='ENTREVISTA_TEC')t.tc[m]++;else if(e.t==='CONTRATACAO_FINALIZADA')t.ct[m]++;else if(e.t==='VAGA_CANCELADA')t.cc[m]++});
+ evs.forEach(e=>{const t=g(e.x.a),m=e.x.m;if(e.t==='CV_RECEBIDO')t.cv[m]++;else if(e.t==='VAGA_ABERTA')t.vg[m]+=qv(e.v);else if(e.t==='ENTREVISTA_RH')t.rh[m]++;else if(e.t==='ENTREVISTA_TEC')t.tc[m]++;else if(e.t==='CONTRATACAO_FINALIZADA')t.ct[m]++;else if(e.t==='VAGA_CANCELADA')t.cc[m]++});
  const hist=(s,c)=>{const d=dp(s);if(!d||(corte&&d.k>=corte.k))return;g(d.a)[c][d.m]++};
  PEOPLE.forEach(p=>{hist(p.insc,'cv');hist(p.rh,'rh');hist(p.tec,'tc')});
  const comEv=new Set(evs.filter(e=>e.t==='VAGA_ABERTA').map(e=>e.v));
- VAGAS.forEach(v=>{if(!comEv.has(v.id)){const d=dp(v.aberta);if(d)g(d.a).vg[d.m]++}});
+ VAGAS.forEach(v=>{if(!comEv.has(v.id)){const d=dp(v.aberta);if(d)g(d.a).vg[d.m]+=qv(v.id)}});
  return{R,corte:corte?corte.txt:null,comData:PEOPLE.filter(p=>dp(p.insc)).length}}
 
 const V={
