@@ -39,6 +39,9 @@ DIR_SCRIPTS = "17 - SITE E APP (DASHBOARDS)/_scripts"
 NS_XLSX = "12772033633"
 PATH_XLSX = "01 - ALMOXARIFADO/02 - ENTREGA MATERIAIS/Controle_Logistico_Requisicoes.xlsx"
 REL = "www/dashboard-envios-logisticos.html"
+# 04/12/2026: assinaturas de requisicao validadas pela Logistica no portal (mesmo namespace da planilha).
+# So os NOMES dos arquivos sao lidos; ver VALIDADAS_PORTAL no gerar_dashboards.py.
+DIR_ASSINATURAS = "01 - ALMOXARIFADO/05 - BD/ASSINATURAS REQUISICOES"
 
 
 def log(msg):
@@ -123,8 +126,9 @@ def diferenca_estrutural(antigo, novo):
 
 
 # ---------------------------------------------------------------- geracao
-def gerar(base_html, xlsx_local, pasta_scripts):
-    """Roda o gerador existente. Toda a saida dele e capturada (nada de dado vai para o log publico)."""
+def gerar(base_html, xlsx_local, pasta_scripts, assinaturas=None):
+    """Roda o gerador existente. Toda a saida dele e capturada (nada de dado vai para o log publico).
+    assinaturas = (nomes da pasta ASSINATURAS REQUISICOES, nomes de VALIDADAS LOGISTICA) ou None."""
     sys.path.insert(0, pasta_scripts)
     antes = os.getcwd()
     os.chdir(pasta_scripts)
@@ -133,6 +137,8 @@ def gerar(base_html, xlsx_local, pasta_scripts):
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
             G = importlib.import_module("gerar_dashboards")
             G.ENVIOS_XLSX = xlsx_local
+            if assinaturas is not None and hasattr(G, "montar_validadas_portal"):
+                G.VALIDADAS_PORTAL = G.montar_validadas_portal(*assinaturas)
             d = G.build_envios_data()
             novo = G.render_envios(base_html, d)
     finally:
@@ -142,6 +148,8 @@ def gerar(base_html, xlsx_local, pasta_scripts):
         log("Envios: total=%s entregues=%s canceladas=%s em_aberto=%s acoes_almox=%s acoes_log=%s" % (
             d["kpi_total"], d["kpi_entregues"], d["kpi_cancel"], aberto,
             len(d["acoes_almox"]), len(d["acoes_log"])))
+        log("Envios: aguardando_assinatura=%s (assinadas no portal: %s)" % (
+            len(d.get("aguardando_assinatura", [])), d.get("assinadas_portal", "-")))
     except Exception:
         log("Envios: gerado (resumo de contagens indisponivel).")
     return novo
@@ -191,8 +199,18 @@ def main():
         log("[ERRO] %s" % str(e)[:300])
         return 1
 
+    # Sem a lista de assinaturas, NAO publica: publicar sem ela devolveria ao quadro
+    # "Aguardando Assinatura" entregas ja validadas no portal.
     try:
-        novo = gerar(base, xlsx, pasta_scripts)
+        assinaturas = (dbx_listar(token, NS_XLSX, DIR_ASSINATURAS),
+                       dbx_listar(token, NS_XLSX, DIR_ASSINATURAS + "/VALIDADAS LOGISTICA"))
+        log("Assinaturas do portal: %d validada(s)." % sum(1 for n in assinaturas[1] if n.lower().startswith("validado_")))
+    except Exception as e:  # noqa: BLE001
+        log("[ERRO] nao consegui listar as assinaturas validadas do portal: %s" % str(e)[:160])
+        return 1
+
+    try:
+        novo = gerar(base, xlsx, pasta_scripts, assinaturas)
     except SystemExit as e:
         log("[ERRO] o gerador encerrou o programa (codigo %s). Provavel caminho de pasta do ambiente das tarefas." % e.code)
         return 1
