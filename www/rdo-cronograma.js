@@ -157,7 +157,7 @@ function sincronizar(){
   retro();
   [...P.tit,...P.bkp].forEach(t=>{if(!t)return;let lst=null,ref=null;
     t.et.forEach(e=>{
-      if(f11(e))e.prazo=adda(P.abertura,4);
+      if(f11(e))e.prazo=calcPrazo(e.k,adda(P.abertura,3));
       else if(AUTO[e.k]&&!e.st&&!e.man&&lst&&(dtOf(lst)||lst.feito==='sd')){let b=lst.feito==='sd'?(ref||adda(hojeISO(),-1)):dtOf(lst);if(lst.feito==='sd'&&ms(b)<ms(adda(hojeISO(),-1)))b=adda(hojeISO(),-1);e.prazo=calcPrazo(e.k,adda(b,1));}
       if(e.feito==='sd'&&!e.man)e.prazo=null;
       if(e.feito&&e.feito!=='sd')ref=e.feito;else if(e.prazo&&!e.feito)ref=e.prazo;
@@ -198,18 +198,20 @@ function html(S){
   const nd=dias(S.abertura,hoje);
   const kpi2='<div class="kpi k2"><small>Dias desde a abertura do card</small><b>'+(S.semAbertura?'—':nd+(nd===1?' dia':' dias'))+'</b><div class="ks">'+(S.semAbertura?'abertura não registrada · preencha a data':'card criado em '+fmt(S.abertura)+(S.abEst?' (estimada)':''))+'</div></div>';
   const ufv=p.Estado||(G('ESTADO_PADRAO')||{})[p.ParkID]||'';
+  /* 05/12/2026 (Robson): Cidade e UF viram um campo único "Cidade/UF" (guardado na coluna Cidade). */
+  const cidUf=(()=>{const c=String(p.Cidade||'').trim();return c.includes('/')?c:(c&&ufv?c+'/'+ufv:(c||ufv));})();
   const logos=G('LOGOS')||{},logo=logos[p.Fabricante]||'';
   const cf=(String(p.Cliente||'').trim()&&norm(p.Cliente)!==norm(p.Fabricante))?String(p.Cliente).trim():'';
   const cintos=String(p.Cintos||'').split('\n')[0].trim();
   const camp='<div class="info"><div class="cc"><label>Cliente<b>'+esc(p.Fabricante||'—')+'</b></label><label>Cliente final<input class="dt tx" type="text" placeholder="preencher na reunião" value="'+esc(cf)+'" data-c="Cliente" title="Dono do parque. Pode ficar em branco e ser preenchido na reunião."></label></div>'
-   +'<label>Cidade<input class="dt tx" type="text" value="'+esc(p.Cidade||'')+'" data-c="Cidade"></label><label>UF<input class="dt nm" type="text" maxlength="14" value="'+esc(ufv)+'" data-c="Estado"></label>'
+   +'<label>Cidade/UF<input class="dt tx" type="text" placeholder="ex.: João Câmara/RN" value="'+esc(cidUf)+'" data-c="Cidade"></label>'
    +'<label>Início previsto<input class="dt" type="date" value="'+esc(ini)+'" data-c="Data"></label><label>Tempo previsto<input class="dt tx" style="width:96px" type="text" value="'+esc(p.Duracao||'')+'" data-c="Duracao" placeholder="ex.: 2 meses"></label><label>Término previsto<b>'+fmt(termino)+'</b></label>'
    +'<label>Supervisor<input class="dt tx" type="text" value="'+esc(p.Supervisor||'')+'" data-c="Supervisor"></label><label>Abertura do card<input class="dt" type="date" value="'+esc(S.semAbertura?'':S.abertura)+'" data-a="1"></label></div>'+folga;
   const tnames=S.tit.map(t=>t?'<span class="tn">'+esc(curto(t.nome))+' <i>'+t.et.filter(e=>e.feito&&e.st!=='rep').length+'/'+t.et.filter(e=>e.st!=='rep').length+'</i></span>':'<span class="tn vz">vaga livre</span>').join('');
   const nPend=atrasos.length;
   const STSPAN='<span class="st '+(nPend?'at':'ok')+'" role="img" aria-label="'+(nPend?'Projeto atrasado':'Projeto dentro do prazo')+'" title="'+(nPend?'ATRASADO · '+nPend+' etapa'+(nPend>1?'s':'')+' atrasada'+(nPend>1?'s':''):'DENTRO DO PRAZO · nenhuma etapa atrasada')+'"></span>';
   let h='<div class="rdc-card'+(S.min?' min':'')+'"><div class="topo"><button class="tg ctg" data-a2="min" title="'+(S.min?'Abrir':'Esconder')+' as informações do projeto">'+(S.min?'+':'−')+'</button>'+'<div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 auto">'+(logo?'<div class="flag"><img src="'+esc(logo)+'" alt="'+esc(p.Fabricante)+'" style="max-width:100%;max-height:100%;object-fit:contain"></div>':'')+'<div class="fab" title="Cliente (fabricante)" style="font:700 10px Montserrat,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2,#5E6B7A);text-align:center;max-width:120px">'+esc(p.Fabricante||'')+'</div></div>'
-   +'<div><div class="nl"><div class="nome">'+esc(p.NomeParque)+'</div><div class="chips">'+(cf?'<span class="chip" title="Cliente final">'+esc(cf)+'</span>':'')+((p.Cidade||ufv)?'<span class="chip" title="Cidade / Estado">'+esc((p.Cidade?p.Cidade+(ufv?'/':''):'')+ufv)+'</span>':'')+(cintos?'<span class="chip" title="'+esc(p.Cintos)+'">Cintos: '+esc(cintos.length>34?cintos.slice(0,34)+'…':cintos)+'</span>':'')
+   +'<div><div class="nl"><div class="nome">'+esc(p.NomeParque)+'</div><div class="chips">'+(cf?'<span class="chip" title="Cliente final">'+esc(cf)+'</span>':'')+(cidUf?'<span class="chip" title="Cidade / UF">'+esc(cidUf)+'</span>':'')+(cintos?'<span class="chip" title="'+esc(p.Cintos)+'">Cintos: '+esc(cintos.length>34?cintos.slice(0,34)+'…':cintos)+'</span>':'')
    +(S.semAbertura?'':'<span class="chip cm" style="background:var(--turbina);color:#fff;border-color:var(--turbina)">Card aberto há '+nd+(nd===1?' dia':' dias')+'</span>')+'<span class="chip cm" style="background:var(--extreme);color:#fff;border-color:var(--extreme)">'+esc(kT.replace(' (equipe completa)',''))+': '+esc(kV)+'</span>'+(nPend?'<span class="chip cm" style="background:var(--atraso-bg);color:var(--rdatx);border-color:var(--atraso)">! '+nPend+' etapa'+(nPend>1?'s':'')+' atrasada'+(nPend>1?'s':'')+'</span>':'')+'</div></div>'
    +'<div class="cm cmt"><b>Titulares:</b> '+tnames+'</div>'
    +'<div class="obs in"><b>Obs.</b><textarea rows="2" data-obs="1" maxlength="2000" placeholder="Observações do projeto (digite aqui; salva automaticamente)">'+esc(S.obs||'')+'</textarea></div>'
@@ -347,7 +349,7 @@ function ligar(S){
     P=S;const el=ev.target;
     if(el.dataset.vis){S.vis=+el.value;S._rolar=true;render(S);return;}
     if(el.dataset.a){S.abertura=el.value||S.abertura;S.semAbertura=!el.value&&S.semAbertura;render(S);salvar(S);return;}
-    if(el.dataset.c){campo(S,el.dataset.c,el.value.trim());render(S);return;}
+    if(el.dataset.c){if(el.dataset.c==='Cidade'&&S.p.Estado)campo(S,'Estado','');campo(S,el.dataset.c,el.value.trim());render(S);return;}
     if(el.dataset.k===undefined)return;
     const t=arr(S,el.dataset.g)[+el.dataset.t],k=el.dataset.k;if(!t)return;
     if(k==='esc'){t.esc=el.value;}
