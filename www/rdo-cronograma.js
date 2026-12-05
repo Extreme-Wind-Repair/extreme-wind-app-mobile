@@ -15,7 +15,10 @@ const dias=(a,b)=>Math.round((ms(b)-ms(a))/DIA);
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const addBiz=(d,n)=>{let c=0,x=d;for(;;){const w=new Date(ms(x)).getUTCDay();if(w!==0&&w!==6){c++;if(c===n)return x;}x=adda(x,1);}};
-const dur=k=>k===3||k===5?1:k===0?2:k===4?5:k===6?3:2;
+/* 05/12/2026 (Robson): prazo de aprovação do CLIENTE FINAL (dias úteis) após a aprovação da Prevent, só nos parques Siemens/Nordex. Demais (GE/sem cliente final): 5. */
+const PRAZO_CLI=[['AUREN',3],['VOLTALIA',5],['COPEL',7],['CPFL',7],['ENGIE',5],['ELETROSUL',7],['OMEGA',5],['SERENA',5]];
+const cliDias=()=>{try{if(!P||P.ge)return 5;const c=' '+norm(P.p&&P.p.Cliente)+' ';for(const [n,d] of PRAZO_CLI)if(c.indexOf(' '+n+' ')>=0)return d;}catch(e){}return 5;};
+const dur=k=>k===3||k===5?1:k===0?2:k===4?cliDias():k===6?3:2;
 const BIZ={4:1}, AUTO={0:1,1:1,2:1,3:1,4:1,5:1,6:1};
 const calcPrazo=(k,ini)=>BIZ[k]?addBiz(ini,dur(k)):adda(ini,dur(k)-1);
 const ordC=ge=>ge?[0,1,2,3,4,5,6,7]:[1,2,3,0,4,5,6,7];
@@ -28,7 +31,7 @@ const ETAPAS=[
  {dica:'2 dias',rp:'na Abertura do portal',t:'Abertura no sistema do cliente',full:'Solicitação de Abertura do Projeto no Sistema do Cliente'},
  {dica:'2 dias',rp:'na Documentação',t:'Documentação técnico / veículo',full:'Tramitação de Documentação do Técnico / Veículo'},
  {dica:'1 dia',get rp(){return P.ge?'no E-mail do cliente':'na Solicitação de Análise por e-mail';},get t(){return P.ge?'E-mail para o cliente':'Solicitando Análise por e-mail';},get full(){return P.ge?'Envio de E-mail para o Cliente':'Solicitação de Análise (Prevent) por E-mail';}},
- {rp:'na Aprovação do cliente',t:'Aprovação do cliente',dica:'5 dias úteis',full:'Prazo de Aprovação Cliente (padrão 5 dias úteis)'},
+ {rp:'na Aprovação do cliente',t:'Aprovação do cliente',get dica(){return cliDias()+' dias úteis'},get full(){return 'Prazo de Aprovação Cliente Final ('+cliDias()+' dias úteis)';}},
  {dica:'1 dia',rp:'no Agendamento da integração',t:'Agendamento da integração',full:'Solicitação de Agendamento de Integração'},
  {t:'Mobilização (Almox., Frotas, Log.)',dica:'3 dias',full:'Mobilização dos técnicos - Almoxarifado, Frotas e Logística (padrão 3 dias corridos)'},
  {t:'Liberado para integração',dica:'1 dia após a mobilização',final:true,full:'Data Liberado para Integração'}
