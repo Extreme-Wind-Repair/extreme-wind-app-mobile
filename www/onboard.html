@@ -286,7 +286,7 @@ const img=(k,h)=>`<img src="${A[k]}" ${h?`style="height:${h}px"`:''} alt="">`;
 /* ---------- perfis e permissões (estrutura; regras reais a definir com RH/DPO) ---------- */
 const PERFIS={
  rh:{nome:'RH / DP',mods:'*',campos:['salario','cpf','banco','aso','contrato','contato']},
- ehs:{nome:'EHS e Segurança',mods:['inicio','indgeral','fichas','docs','validades','ehs','clientes','busca'],campos:['aso','contato_min']},
+ ehs:{nome:'EHS e Segurança',mods:['inicio','indgeral','indehs','inddoc','fichas','docs','validades','ehs','clientes','busca'],campos:['aso','contato_min']},
  gestor:{nome:'Gestor / Operação',mods:['inicio','indgeral','vagas','banco','funil','fichas','disp','clientes','validades','busca'],campos:['contato_min']},
  outros:{nome:'Outros setores',mods:['inicio','fichas','busca'],campos:[]},
  admin:{nome:'Administrador',mods:'*',campos:['salario','cpf','banco','aso','contrato','contato']}
@@ -305,10 +305,13 @@ const MODS=[
  {g:'1 · Seleção',id:'banco',ic:'🗂️',t:'Banco de currículos'},
  {g:'1 · Seleção',id:'cv',ic:'📥',t:'Cadastrar currículo (PDF)'},
  {g:'1 · Seleção',id:'funil',ic:'🎯',t:'Funil e entrevistas'},
- {g:'1 · Seleção',id:'indic',ic:'📊',t:'Indicadores da Seleção'},
+ {g:'1 · Seleção',id:'indic',ic:'📊',t:'Indicadores'},
  {g:'2 · Contratação',id:'contr',ic:'🧭',t:'Admissão'},
+ {g:'2 · Contratação',id:'indctr',ic:'📊',t:'Indicadores'},
  {g:'3 · EHS',id:'ehs',ic:'🦺',t:'EHS e integração'},
+ {g:'3 · EHS',id:'indehs',ic:'📊',t:'Indicadores'},
  {g:'4 · Documental',id:'docs',ic:'📄',t:'Quadro Documental'},
+ {g:'4 · Documental',id:'inddoc',ic:'📊',t:'Indicadores'},
  {g:'4 · Documental',id:'clientes',ic:'🏭',t:'Habilitações por cliente'},
  {g:'Pessoas',id:'fichas',ic:'🪪',t:'Fichas'},
  {g:'Pessoas',id:'validades',ic:'⏰',t:'Validades'},
@@ -324,6 +327,7 @@ const IND_GERAL={
  ehs:{t:'3 · EHS',ic:'🦺',itens:[]},
  doc:{t:'4 · Documental',ic:'📄',itens:[]}
 };
+const indEtapa=(k,grupo,sub)=>{const g=IND_GERAL[k];return head(grupo,'Indicadores',sub)+`<div class="card">${g.itens.length?`<div class="kpis">${g.itens.map(i=>kp(i.v,i.t)).join('')}</div>${g.itens.some(i=>i.n)?`<div class="note">${g.itens.filter(i=>i.n).map(i=>`<b>${i.t}:</b> ${i.n}`).join('<br>')}</div>`:''}`:`<div style="border:2px dashed var(--borda,#cfd8e3);border-radius:12px;padding:30px;text-align:center;color:var(--cinza)">Nenhum indicador definido ainda para esta etapa.</div>`}</div>`};
 const FN={
  cv:['Marcadores de vaga (vários por candidato, mais Outros) enviados junto com o arquivo: precisa da ponte com servidor, um link de solicitação do Dropbox sozinho não leva marcadores','Subir o PDF e ler os dados com IA (precisa de servidor; nada de chave no navegador)','Pasta nova por mês: CURRICULOS RECEBIDOS/AAAA-MM/Nome_AAAAMMDD.pdf','Apagar o PDF após 30 dias, exceto candidato em processo','Checar duplicidade e lista de bloqueio no cadastro','Gravar quem validou e quando'],
  vagas:['Abrir vaga com cargo, quantidade e exigências mínimas (substitui o e-mail + FM-01-RH)','Aprovação da solicitação e vínculo ao gestor solicitante','Fechar ou pausar vaga automaticamente ao atingir a quantidade','Habilidades e certificações em lista padronizada, para o ranking funcionar'],
@@ -921,6 +925,9 @@ indic:()=>{const X=indMes(),D=X.R[iy]||{cv:Array(12).fill(0),vg:Array(12).fill(0
 indgeral:()=>head('Principal','Indicadores','Visão de todo o fluxo: seleção, contratação, EHS e documental.')
  +Object.values(IND_GERAL).map(g=>`<div class="card" style="margin-bottom:16px"><h3 style="color:var(--noite);margin-bottom:10px">${g.ic} ${g.t}</h3>${g.itens.length?`<div class="kpis">${g.itens.map(i=>kp(i.v,i.t)).join('')}</div>${g.itens.some(i=>i.n)?`<div class="note">${g.itens.filter(i=>i.n).map(i=>`<b>${i.t}:</b> ${i.n}`).join('<br>')}</div>`:''}`:`<div style="border:2px dashed var(--borda,#cfd8e3);border-radius:12px;padding:22px;text-align:center;color:var(--cinza)">Nenhum indicador definido ainda para esta etapa.</div>`}</div>`).join('')
  +`<div class="note"><b>Indicadores mensais da Seleção</b> (currículos, vagas, entrevistas, contratações): <a href="#" onclick="go('indic');return false">abrir Indicadores da Seleção</a>.</div>`,
+indctr:()=>indEtapa('ctr','2 · Contratação','Indicadores da contratação (RH/DP).'),
+indehs:()=>indEtapa('ehs','3 · EHS','Indicadores de EHS e integração.'),
+inddoc:()=>indEtapa('doc','4 · Documental','Indicadores do quadro documental.'),
 contr:()=>board('adm'),
 fichas:()=>head('Pessoas','Fichas','Uma ficha única por pessoa. Cada setor vê só o que seu perfil permite.')
  +`<div class="filters"><select><option>Todos os status</option><option>Ativo parque</option><option>Reservas</option><option>Aguardando convocação</option><option>Indisponível</option></select><select><option>Todas as funções</option></select><select><option>Todos os clientes</option></select></div>
