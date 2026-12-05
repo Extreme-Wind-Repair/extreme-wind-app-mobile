@@ -89,7 +89,7 @@ function montarEstado(p){
   S.apv=backs;
   for(let j=0;j<3;j++){const r=backs[j];S.bkp[j]=r?tecDe(r.Nome):null;}
   if(!S.jaSalvo){S.imp=importarTexto(S,p);}
-  const mk=localStorage.getItem('rdc_min_'+p.ParkID);S.min=mk===null?true:mk==='1';
+  /* 05/12/2026 (Robson): ao abrir/atualizar o portal, os cards dos Blocos 2 e 3 começam SEMPRE recolhidos; só ficam abertos se alguém abrir na sessão (não grava entre acessos). */window.__rdcAb=window.__rdcAb||{};S.min=!window.__rdcAb[p.ParkID];
   return S;
 }
 let tSave={};
@@ -322,7 +322,7 @@ function ligar(S){
     P=S;const T=ev.target;
     const a2=T.closest('[data-a2]');
     if(a2){const k=a2.dataset.a2;
-      if(k==='min'){S.min=!S.min;try{localStorage.setItem('rdc_min_'+S.p.ParkID,S.min?'1':'0');}catch(e){}render(S);return;}
+      if(k==='min'){S.min=!S.min;window.__rdcAb=window.__rdcAb||{};window.__rdcAb[S.p.ParkID]=!S.min;render(S);return;}
       if(k==='old'){const pn=host.closest('.panel');pn.classList.toggle('rdc-old');a2.textContent=pn.classList.contains('rdc-old')?'Voltar ao novo layout':'Ver layout atual';return;}
       if(k==='exp'||k==='rec'){[...S.tit,...S.bkp].forEach(t=>{if(t)t.open=(k==='exp');});render(S);return;}}
     const rtg=T.closest('[data-rtg]');if(rtg){const x=S.ret[+rtg.dataset.rtg];x.open=!x.open;render(S);return;}
