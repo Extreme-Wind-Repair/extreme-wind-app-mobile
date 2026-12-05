@@ -634,6 +634,41 @@
 
   .foot-note{font-size:13.5px; color:var(--muted); margin-top:26px; padding-top:14px; border-top:1px solid var(--line);}
   .loading{padding:60px; text-align:center; color:var(--muted);}
+  /* ===== 05/12/2026 (Robson): revisao de contraste (texto x fundo, minimo 4,5:1) em toda a Reuniao Diaria ===== */
+  /* escuro (padrao) */
+  body:not(.light-mode) input::placeholder, body:not(.light-mode) textarea::placeholder{color:#A9BFD3 !important; opacity:1;}
+  body:not(.light-mode) .rdc{--ceu:#8FC2F5; --cinza:#B5C9DB; --muted:#B5C9DB;}
+  body:not(.light-mode) .rdc .abertura, body:not(.light-mode) .rdc .abertura b{color:#CFE3F3 !important;}
+  body:not(.light-mode) .rdc .fab{color:#C9D8E6 !important;}
+  body:not(.light-mode) .rdc .sino{color:#1B1200 !important;}
+  body:not(.light-mode) .rdc .row.vazio .num, body:not(.light-mode) .rdc .gh.bk .num{color:#0B1F33 !important;}
+  body:not(.light-mode) #rdoAval h4 b{color:#1B1200 !important;}
+  body:not(.light-mode) .badge-parque{color:#8FD0F7 !important; border-color:#8FD0F7 !important;}
+  body:not(.light-mode) .ab-not-sent, body:not(.light-mode) .ehsr-dia.nok, body:not(.light-mode) .evid-pend.nok, body:not(.light-mode) .btn-delete-park{color:#FF8A80 !important;}
+  body:not(.light-mode) .gantt-head .gantt-status{filter:brightness(1.5);}
+  body:not(.light-mode) .btn-finalizar-park{background:#0B7D58 !important; color:#fff !important;}
+  body:not(.light-mode) .status-select.st-ativa{color:#3DDC9F !important;}
+  body:not(.light-mode) .status-select.st-standby{color:#F2B84B !important;}
+  body:not(.light-mode) .rdoav-c.ok, body:not(.light-mode) .rdoav-c.ok small{color:#4EE0A8 !important;}
+  body:not(.light-mode) .rdoav-c.pe, body:not(.light-mode) .rdoav-c.pe small{color:#FFA45C !important;}
+  body:not(.light-mode) .rdc .dt:disabled{color:#C9D8E6 !important; opacity:1;}
+  /* campos de texto: fundo um pouco mais claro que o painel + borda visivel */
+  body:not(.light-mode) .modal-field input, body:not(.light-mode) .modal-field select, body:not(.light-mode) .modal-field textarea{background:#17405F !important; border-color:#2F5F86 !important;}
+  /* claro: cores semanticas mais escuras para ler sobre fundo claro */
+  body.light-mode{--ok:#0B7A55; --nok:#C0301F; --warn:#8A5A00; --orange:#A84F00; --teal:#0B7F70;}
+  body.light-mode input::placeholder, body.light-mode textarea::placeholder{color:#5E6B7A !important; opacity:1;}
+  body.light-mode .rdc .we, body.light-mode .rdc .we small, body.light-mode .rdc .ab-nav, body.light-mode .rdc .esc, body.light-mode .rdc i, body.light-mode .ab-nav{color:#4A5866 !important;}
+  body.light-mode .rdc .row.vazio .num{background:#5E6B7A !important;}
+  body.light-mode .rdc .sino, body.light-mode #rdoAval h4 b{background:#B85A00 !important; color:#fff !important;}
+  body.light-mode .gantt-head .gantt-status{filter:brightness(.5);}
+  body.light-mode .ab-not-sent, body.light-mode .ehsr-dia.nok, body.light-mode .evid-pend.nok, body.light-mode .btn-delete-park{color:#B42318 !important;}
+  body.light-mode .btn-finalizar-park{background:#0B7D58 !important; color:#fff !important;}
+  body.light-mode .bonus-chip.perda, body.light-mode .bonus-motivo{color:#B42318 !important;}
+  body.light-mode .bonus-chip.ok, body.light-mode .badge-cert, body.light-mode .ap-text, body.light-mode .frota-ok, body.light-mode .ehsr-dia.ok, body.light-mode .ehsr-ult.ok, body.light-mode .rdoav-c.ok, body.light-mode .rdoav-c.ok small, body.light-mode .status-select.st-ativa{color:#0B6B4A !important;}
+  body.light-mode .rdoav-c.pe, body.light-mode .rdoav-c.pe small, body.light-mode .ehsr-dia.sb, body.light-mode .evid-pend.sb, body.light-mode .box-texto, body.light-mode .tech-data.tech-inicio-aguardando, body.light-mode .status-select.st-standby, body.light-mode .cert-alerta.prox, body.light-mode .ab-daycol-label, body.light-mode .cert-cell-prox{color:#8A4B00 !important;}
+  body.light-mode .ab-rdo-tag, body.light-mode .rr-next, body.light-mode .btn-advance-block, body.light-mode .btn-advance-block.btn-return-block{color:#0A5F55 !important;}
+  body.light-mode .rdc .dt:disabled, body.light-mode .rdc .dt:disabled::placeholder{color:#3C4856 !important;}
+  body.light-mode td.cert-cell-prox{color:#7A4400 !important;}
 </style>
 </head>
 <body>
