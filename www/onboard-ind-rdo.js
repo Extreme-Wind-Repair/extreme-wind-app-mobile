@@ -4,7 +4,8 @@
    - Indicadores por mes, com linha de acumulado no ano, e divididos por cliente (e por etapa quando faz sentido).
    - Projetos criados = mes da data de abertura do card; os demais = mes da data do evento.
    - Evento sem data registrada (ou data estimada) = Dezembro/2026 (mes de implantacao).
-   - Nunca inventar numero: so conta o que existe nos cards. */
+   - Nunca inventar numero: so conta o que existe nos cards ou no historico RD_Eventos.
+   - Historico (RD_Eventos, gravado pelo Apps Script a cada acao nos Blocos 2 e 3) prevalece sobre o calculo pelos cards quando o mesmo evento existe nos dois; assim nada se perde quando o card sai dos Blocos 2 e 3. */
 (function(){
 var API='https://script.google.com/macros/s/AKfycbwIsF277Wg6QTnUDVU019h5QDzowR3ShJEdBVeNixVmWM8b_Wp-chTO0dNrcV3FVmY/exec';
 var MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
@@ -28,9 +29,9 @@ function extrair(j){
     var c;try{c=typeof p.Cronograma==='string'?JSON.parse(p.Cronograma):p.Cronograma}catch(e){return}
     if(!c||typeof c!=='object')return;
     var ge=/^ge$/i.test(String(p.Fabricante||'').trim()),cli=String(p.Cliente||'').trim()||'Sem cliente',bl=p.Bloco==='b2'?'Bloco 2':'Bloco 3';
-    var base={cli:cli,bloco:bl,parque:p.NomeParque};
+    var pk=String(p.ParkID||p.NomeParque||''),base={cli:cli,bloco:bl,parque:p.NomeParque};
     var ab=pd(c.abertura);
-    cards.push(Object.assign({},base,{y:ab?ab.y:ANO_IMPL,m:ab?ab.m:MES_IMPL}));
+    cards.push(Object.assign({},base,{y:ab?ab.y:ANO_IMPL,m:ab?ab.m:MES_IMPL,key:pk+'|CARD_ABERTO||card'}));
     var tecs=c.tec||{};
     Object.keys(tecs).forEach(function(nome){
       var t=tecs[nome],et=t.et||[],prevFim=ab?ab.t:null,atual=null;
@@ -39,16 +40,16 @@ function extrair(j){
         var ini_t=ini?ini.t:prevFim;
         if(e.st==='rep'){
           var nx=et[i+1],dn=nx&&pd(nx.ini);
-          ev.push(Object.assign({},base,{ind:'rep',etapa:nm,y:dn?dn.y:ANO_IMPL,m:dn?dn.m:MES_IMPL,v:1}));
+          ev.push(Object.assign({},base,{ind:'rep',etapa:nm,y:dn?dn.y:ANO_IMPL,m:dn?dn.m:MES_IMPL,v:1,key:pk+'|ETAPA_REPROVADA|'+nome+'|'+e.id}));
           return;
         }
         if(fe){
           var f=pd(fe),sd=!f||e.est;
           var dY=sd?ANO_IMPL:f.y,dM=sd?MES_IMPL:f.m;
-          ev.push(Object.assign({},base,{ind:'conc',etapa:nm,y:dY,m:dM,v:1}));
+          ev.push(Object.assign({},base,{ind:'conc',etapa:nm,y:dY,m:dM,v:1,key:pk+'|ETAPA_CONCLUIDA|'+nome+'|'+e.id}));
           if(!sd){
             if(ini_t!=null&&pz)ev.push(Object.assign({},base,{ind:'prazo',etapa:nm,y:f.y,m:f.m,real:dd(ini_t,f.t),prev:dd(ini_t,pz.t),v:1}));
-            if(pz&&f.t>pz.t)ev.push(Object.assign({},base,{ind:'atr',etapa:nm,y:pz.y,m:pz.m,dias:dd(pz.t,f.t),aberto:0,v:1}));
+            if(pz&&f.t>pz.t)ev.push(Object.assign({},base,{ind:'atr',etapa:nm,y:pz.y,m:pz.m,dias:dd(pz.t,f.t),aberto:0,v:1,key:pk+'|ATRASO|'+nome+'|'+e.id}));
           }
           prevFim=f?f.t:prevFim;
         }else{
@@ -58,12 +59,41 @@ function extrair(j){
       });
       snap.push(Object.assign({},base,{etapa:atual||'Concluído'}));
     });
-    (c.ret||[]).forEach(function(r){
+    (c.ret||[]).forEach(function(r,ri){
       var q=pd(r.quando),et=String(r.etapa||'').replace(/^[\d.]+\s*/,'');
-      ev.push(Object.assign({},base,{ind:'ret',mot:r.mot||'Sem motivo informado',etapa:et||'—',y:q?q.y:ANO_IMPL,m:q?q.m:MES_IMPL,v:1}));
+      ev.push(Object.assign({},base,{ind:'ret',mot:r.mot||'Sem motivo informado',etapa:et||'—',y:q?q.y:ANO_IMPL,m:q?q.m:MES_IMPL,v:1,key:pk+'|TECNICO_RETIRADO|'+(r.nome||'')+'|ret'+ri}));
     });
   });
   return {ev:ev,snap:snap,cards:cards};
+}
+
+/* ---------- historico RD_Eventos ---------- */
+/* Converte as linhas da aba RD_Eventos nos mesmos registros usados pelos cards. Para a mesma chave
+   (parque|tipo|tecnico|etapa) vale a linha gravada por ultimo (correcao de data nao duplica). */
+function doLog(linhas,D){
+  var ult={};
+  (linhas||[]).forEach(function(l){
+    var ch=String(l.chave||'').split('|');if(ch.length<4)return;
+    var k=ch.slice(0,4).join('|'),h=String(l.data_hora||'');
+    if(!ult[k]||h>=String(ult[k].data_hora||''))ult[k]=l;
+  });
+  var ev=[],cards=[],ks={};
+  Object.keys(ult).forEach(function(k){
+    var l=ult[k];if(l.bloco!=='b2'&&l.bloco!=='b3')return;
+    var m=/^(\d{4})-(\d{2})$/.exec(String(l.mes||''));if(!m)return;
+    var y=+m[1],mo=+m[2]-1,cli=String(l.cliente_final||'').trim()||'Sem cliente',bl=l.bloco==='b2'?'Bloco 2':'Bloco 3';
+    var base={cli:cli,bloco:bl,parque:l.parque,log:1},t=String(l.tipo||'');
+    if(t==='CARD_ABERTO'){cards.push(Object.assign({},base,{y:y,m:mo,key:k}));ks[k]=1}
+    else if(t==='ETAPA_CONCLUIDA'){
+      ev.push(Object.assign({},base,{ind:'conc',etapa:l.etapa,y:y,m:mo,v:1,key:k}));ks[k]=1;
+      var dias=+l.dias_atraso,pz=pd(l.prazo),ka=k.replace('|ETAPA_CONCLUIDA|','|ATRASO|');
+      if(dias>0&&pz){ev.push(Object.assign({},base,{ind:'atr',etapa:l.etapa,y:pz.y,m:pz.m,dias:dias,aberto:0,v:1,key:ka}));ks[ka]=1}
+    }
+    else if(t==='ETAPA_REPROVADA'){ev.push(Object.assign({},base,{ind:'rep',etapa:l.etapa,y:y,m:mo,v:1,key:k}));ks[k]=1}
+    else if(t==='TECNICO_RETIRADO'){ev.push(Object.assign({},base,{ind:'ret',mot:l.detalhe||'Sem motivo informado',etapa:String(l.etapa||'').replace(/^[\d.]+\s*/,'')||'—',y:y,m:mo,v:1,key:k}));ks[k]=1}
+  });
+  var nao=function(x){return !(x.key&&ks[x.key])};
+  return {ev:D.ev.filter(nao).concat(ev),cards:D.cards.filter(nao).concat(cards),snap:D.snap,nLog:Object.keys(ult).length};
 }
 
 /* ---------- agregacao ---------- */
@@ -176,7 +206,7 @@ function tabelaMedia(m,sinal){
 
 function hora(){var el=document.getElementById('rdoIndHora');if(!el)return;
   var d=new Date(ST.ult),t=ST.ult?('Atualizado às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')):'';
-  el.textContent=t+(t?' · ':'')+'automático a cada '+(AUTO_MS/1000)+' s'+(ST.falha?' · última tentativa falhou, mostrando os dados anteriores':'');}
+  el.textContent=t+(t?' · ':'')+'automático a cada '+(AUTO_MS/1000)+' s'+(ST.dados&&ST.logOk!==undefined?' · histórico de eventos: '+(ST.logOk?ST.dados.nLog+' registros':'indisponível, usando só os cards'):'')+(ST.falha?' · última tentativa falhou, mostrando os dados anteriores':'');}
 function aberta(){return !!document.getElementById('rdoIndBox')}
 window.rdoIndSet=function(k,v){ST[k]=k==='ano'?+v:v;render()};
 /* silencioso = atualizacao automatica: nao pisca a tela, so redesenha se os dados mudaram, mantem a rolagem e os filtros */
@@ -184,8 +214,11 @@ window.rdoIndCarregar=function(force,silencioso){
   if(ST.dados&&!force&&!silencioso){render();return}
   if(ST.busy)return;ST.busy=true;
   if(!silencioso||!ST.dados){ST.carregando=true;ST.erro=null;render()}
-  fetch(API+'?_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){
-    var D=extrair(j),sig=JSON.stringify([D.cards,D.ev,D.snap]);
+  var q=String.fromCharCode(63),t0=Date.now();
+  var pLog=fetch(API+q+'acao=eventos&_='+t0,{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).then(function(j){return j&&j.eventos||[]}).catch(function(){return null});
+  fetch(API+q+'_='+t0,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){return pLog.then(function(L){
+    var D=extrair(j);ST.logOk=L!==null;if(L!==null)D=doLog(L,D);else D.nLog=0;return D})}).then(function(D){
+    var sig=JSON.stringify([D.cards,D.ev,D.snap]);
     ST.busy=false;ST.carregando=false;ST.erro=null;ST.falha=false;ST.ult=Date.now();
     if(sig!==ST.sig||!silencioso){var y=window.scrollY||0;ST.dados=D;ST.sig=sig;render();window.scrollTo(0,y)}
     hora();
