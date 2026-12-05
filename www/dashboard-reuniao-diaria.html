@@ -3137,7 +3137,7 @@
     ['input','change','focus'].forEach(function(ev){ inp.addEventListener(ev, function(){ npAtualizar(false); }); });
     document.getElementById('npNovoChk').addEventListener('change', function(){ npAtualizar(false); });
     ['npCliente','npClienteFinal'].forEach(function(id){ document.getElementById(id).addEventListener('input', function(){ this.dataset.auto = '0'; }); });
-    ['input','change'].forEach(function(t){ document.addEventListener(t, function(ev){ var i = ev.target && ev.target.id; if (i === 'rdoeqMCid' || i === 'rdoeqMUf') ev.target.dataset.auto = '0'; }); }); document.getElementById(id).addEventListener('input', function(){ this.dataset.auto = '0'; }); });
+    ['input','change'].forEach(function(t){ document.addEventListener(t, function(ev){ var i = ev.target && ev.target.id; if (i === 'rdoeqMCid' || i === 'rdoeqMUf') ev.target.dataset.auto = '0'; }); });
   })();
   function abrirModalNovoProjeto(){
     ['npProjeto','npCliente','npClienteFinal','npSupervisor','npTecnico1','npTecnico2','npTecnico3'].forEach(function(id){
