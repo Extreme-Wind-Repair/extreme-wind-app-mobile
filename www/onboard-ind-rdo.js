@@ -12,7 +12,8 @@ var MOT=['Convocado para outro Projeto Extreme','Desligamento','Indisponibilidad
 var ANO_IMPL=2026,MES_IMPL=11;
 var ETN=function(k,ge){return [ge?'Aprovação Data Life':'Aprovação Prevent (Tdoc)','Abertura no sistema do cliente','Documentação técnico / veículo',ge?'E-mail para o cliente':'Análise por e-mail','Aprovação do cliente','Agendamento da integração','Mobilização','Liberado para integração'][k]||('Etapa '+k)};
 var ETORD=['Aprovação Prevent (Tdoc)','Aprovação Data Life','Abertura no sistema do cliente','Documentação técnico / veículo','Análise por e-mail','E-mail para o cliente','Aprovação do cliente','Agendamento da integração','Mobilização','Liberado para integração'];
-var ST={ano:ANO_IMPL,bloco:'todos',cli:'todos',dados:null,erro:null,carregando:false};
+var ST={ano:ANO_IMPL,bloco:'todos',cli:'todos',dados:null,erro:null,carregando:false,ult:0,sig:'',falha:false,timer:null};
+var AUTO_MS=60000; /* atualizacao automatica a cada 60 s enquanto a pagina de indicadores esta aberta e visivel */
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var ISO=/^(\d{4})-(\d{2})-(\d{2})$/;
 function pd(s){var m=ISO.exec(String(s||''));return m?{y:+m[1],m:+m[2]-1,t:Date.UTC(+m[1],+m[2]-1,+m[3])}:null}
@@ -112,7 +113,7 @@ function render(){
   h+='<div class="fl"><label>Ano<select onchange="rdoIndSet(\'ano\',this.value)">'+anos.map(function(a){return'<option value="'+a+'"'+(a===ST.ano?' selected':'')+'>'+a+'</option>'}).join('')+'</select></label>'
    +'<label>Bloco<select onchange="rdoIndSet(\'bloco\',this.value)">'+[['todos','Blocos 2 e 3'],['Bloco 2','Bloco 2'],['Bloco 3','Bloco 3']].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===ST.bloco?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'
    +'<label>Cliente<select onchange="rdoIndSet(\'cli\',this.value)"><option value="todos">Todos os clientes</option>'+allCli.map(function(c){return'<option'+(c===ST.cli?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></label>'
-   +'<button class="btn sm sec" onclick="rdoIndCarregar(true)">Atualizar dados</button></div>';
+   +'<button class="btn sm sec" onclick="rdoIndCarregar(true)">Atualizar agora</button><span id="rdoIndHora" class="it" style="margin:0 0 6px"></span></div>';
   h+='<div class="kpis">'
    +'<div class="kpi"><div class="v">'+cards.length+'</div><div class="l">Projetos criados no ano</div></div>'
    +'<div class="kpi"><div class="v">'+snap.length+'</div><div class="l">Técnicos no processo hoje</div></div>'
@@ -164,7 +165,7 @@ function render(){
   if(ret.length){h+='<div class="it">Motivo × cliente (total no ano)</div><div class="tw"><table><tr><th>Motivo</th>'+cm.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'<th class="t">Total</th></tr>';
     mm.forEach(function(m){var l=cm.map(function(c){return ret.filter(function(x){return x.mot===m&&x.cli===c}).length});h+='<tr><td>'+esc(m)+'</td>'+l.map(function(v){return'<td class="'+(v?'':'z')+'">'+(v||'·')+'</td>'}).join('')+'<td class="t">'+tot(l)+'</td></tr>'});
     h+='</table></div>'}
-  box.innerHTML=h+'</div>';
+  box.innerHTML=h+'</div>';hora();
 }
 function tabelaMedia(m,sinal){
   var ks=Object.keys(m).sort();if(!ks.length)return '<div class="vz">Sem registros no período.</div>';
@@ -173,16 +174,39 @@ function tabelaMedia(m,sinal){
   return h+'</table></div>';
 }
 
+function hora(){var el=document.getElementById('rdoIndHora');if(!el)return;
+  var d=new Date(ST.ult),t=ST.ult?('Atualizado às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')):'';
+  el.textContent=t+(t?' · ':'')+'automático a cada '+(AUTO_MS/1000)+' s'+(ST.falha?' · última tentativa falhou, mostrando os dados anteriores':'');}
+function aberta(){return !!document.getElementById('rdoIndBox')}
 window.rdoIndSet=function(k,v){ST[k]=k==='ano'?+v:v;render()};
-window.rdoIndCarregar=function(force){
-  if(ST.dados&&!force){render();return}
-  ST.carregando=true;ST.erro=null;render();
+/* silencioso = atualizacao automatica: nao pisca a tela, so redesenha se os dados mudaram, mantem a rolagem e os filtros */
+window.rdoIndCarregar=function(force,silencioso){
+  if(ST.dados&&!force&&!silencioso){render();return}
+  if(ST.busy)return;ST.busy=true;
+  if(!silencioso||!ST.dados){ST.carregando=true;ST.erro=null;render()}
   fetch(API+'?_='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){
-    ST.dados=extrair(j);ST.carregando=false;render();
-  }).catch(function(e){ST.carregando=false;ST.erro=(e&&e.message)||'erro';render()});
+    var D=extrair(j),sig=JSON.stringify([D.cards,D.ev,D.snap]);
+    ST.busy=false;ST.carregando=false;ST.erro=null;ST.falha=false;ST.ult=Date.now();
+    if(sig!==ST.sig||!silencioso){var y=window.scrollY||0;ST.dados=D;ST.sig=sig;render();window.scrollTo(0,y)}
+    hora();
+  }).catch(function(e){
+    ST.busy=false;ST.carregando=false;
+    if(silencioso&&ST.dados){ST.falha=true;hora()}else{ST.erro=(e&&e.message)||'erro';render()}
+  });
 };
+function ligaAuto(){
+  if(ST.timer)return;
+  ST.timer=setInterval(function(){
+    if(!aberta()){clearInterval(ST.timer);ST.timer=null;return}
+    if(document.hidden)return;
+    window.rdoIndCarregar(true,true);
+  },AUTO_MS);
+}
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden&&aberta()&&Date.now()-ST.ult>15000)window.rdoIndCarregar(true,true);
+});
 window.indRdoView=function(head){
-  setTimeout(function(){window.rdoIndCarregar(false)},0);
+  setTimeout(function(){if(ST.dados)render();window.rdoIndCarregar(true,!!ST.dados);ligaAuto()},0);
   return head+'<div id="rdoIndBox"></div>';
 };
 })();
