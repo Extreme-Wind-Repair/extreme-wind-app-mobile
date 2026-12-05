@@ -701,7 +701,7 @@
     <div class="modal-card">
       <div class="modal-title">Novo Projeto — Aprovação de Documentações</div>
       <label class="modal-field">Projeto
-        <input type="text" id="npProjeto" placeholder="Nome do parque/projeto">
+        <input type="text" id="npProjeto" placeholder="Nome do parque/projeto" style="text-transform:uppercase">
       </label>
       <datalist id="npProjLista"></datalist>
       <label class="modal-field" style="display:flex; align-items:center; gap:8px; flex-direction:row;">
@@ -2808,7 +2808,7 @@
       salvar: function(nome, d){
         var k = base(nome); if (!k) return;
         var cli = d.cliente; if (cli && d.fab && nn(cli) === nn(d.fab)) cli = '';
-        var e = junta(k, String(nome||'').replace(/\s*[-\u2013\u2014]\s*EQ\.?\s*\d+\s*$/i,'').trim(), { cliente: cli, cidade: d.cidade, estado: d.estado });
+        var e = junta(k, String(nome||'').replace(/\s*[-\u2013\u2014]\s*EQ\.?\s*\d+\s*$/i,'').trim().toUpperCase(), { cliente: cli, cidade: d.cidade, estado: d.estado });
         if (e) post({ projeto: e.projeto, cliente: e.cliente, cidade: e.cidade, estado: e.estado });
       },
       campo: function(p, field, v){
@@ -2829,7 +2829,7 @@
           if (p.Placeholder || !String(p.NomeParque||'').trim()) return;
           var cli = String(p.Cliente||'').trim(); if (nn(cli) === nn(p.Fabricante)) cli = '';
           var k = base(p.NomeParque), antes = JSON.stringify(mapa[k] || {});
-          var e = junta(k, String(p.NomeParque).replace(/\s*[-\u2013\u2014]\s*EQ\.?\s*\d+\s*$/i,'').trim(), { cliente: (mapa[k] && mapa[k].cliente) ? '' : cli, cidade: (mapa[k] && mapa[k].cidade) ? '' : p.Cidade, estado: (mapa[k] && mapa[k].estado) ? '' : (p.Estado || uf[p.ParkID] || '') });
+          var e = junta(k, String(p.NomeParque).replace(/\s*[-\u2013\u2014]\s*EQ\.?\s*\d+\s*$/i,'').trim().toUpperCase(), { cliente: (mapa[k] && mapa[k].cliente) ? '' : cli, cidade: (mapa[k] && mapa[k].cidade) ? '' : p.Cidade, estado: (mapa[k] && mapa[k].estado) ? '' : (p.Estado || uf[p.ParkID] || '') });
           if (e && pend.indexOf(k) < 0) pend.push(k);
         });
         (function prox(i){ if (i >= pend.length) return; var e = mapa[pend[i]]; post({ projeto: e.projeto, cliente: e.cliente, cidade: e.cidade, estado: e.estado }).then(function(){ prox(i + 1); }); })(0);
