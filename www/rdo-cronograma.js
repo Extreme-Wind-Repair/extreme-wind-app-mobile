@@ -111,7 +111,7 @@ async function escreverBkp(S,j,nome){const D=DATAx();let r=S.apv[j];if(r){r.Nome
 function campo(S,field,val){
   const p=S.p;let v=val;
   if(field==='Data'&&/^\d{4}-\d{2}-\d{2}$/.test(val)){v=val.split('-').reverse().join('/');p.Data=v;gravar('RD_Parques',p._row,'Data',"'"+v);}
-  else{p[field]=v;gravar('RD_Parques',p._row,field,v);}
+  else{p[field]=v;gravar('RD_Parques',p._row,field,v);try{if(window.RD_BANCO&&(field==='Cliente'||field==='Cidade'||field==='Estado'))window.RD_BANCO.campo(p,field,v);}catch(e){}}
   const pn=S.host.closest('.panel');if(pn){const c=pn.querySelector('.panel-head [data-field="'+field+'"]');if(c)c.textContent=v;}
 }
 /* ===== calculo ===== */
