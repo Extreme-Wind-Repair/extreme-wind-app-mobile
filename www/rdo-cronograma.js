@@ -15,11 +15,11 @@ const dias=(a,b)=>Math.round((ms(b)-ms(a))/DIA);
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const addBiz=(d,n)=>{let c=0,x=d;for(;;){const w=new Date(ms(x)).getUTCDay();if(w!==0&&w!==6){c++;if(c===n)return x;}x=adda(x,1);}};
-/* 05/12/2026 (Robson): prazo de aprovação do CLIENTE FINAL (dias úteis) após a aprovação da Prevent, só nos parques Siemens/Nordex. Demais (GE/sem cliente final): 5. */
+/* 05/12/2026 (Robson): prazo de aprovação do CLIENTE FINAL (dias úteis) após a aprovação da Prevent, qualquer fabricante. Sem cliente final na lista: 5. Aprovações (Prevent/Data Life/Cliente final) = dias ÚTEIS; etapas da Extreme = dias corridos. */
 const PRAZO_CLI=[['AUREN',3],['VOLTALIA',5],['COPEL',7],['CPFL',7],['ENGIE',5],['ELETROSUL',7],['OMEGA',5],['SERENA',5]];
-const cliDias=()=>{try{if(!P||P.ge)return 5;const c=' '+norm(P.p&&P.p.Cliente)+' ';for(const [n,d] of PRAZO_CLI)if(c.indexOf(' '+n+' ')>=0)return d;}catch(e){}return 5;};
+const cliDias=()=>{try{if(!P)return 5;const c=' '+norm(P.p&&P.p.Cliente)+' ';for(const [n,d] of PRAZO_CLI)if(c.indexOf(' '+n+' ')>=0)return d;}catch(e){}return 5;};
 const dur=k=>k===3||k===5?1:k===0?2:k===4?cliDias():k===6?3:2;
-const BIZ={4:1}, AUTO={0:1,1:1,2:1,3:1,4:1,5:1,6:1};
+const BIZ={0:1,4:1}, AUTO={0:1,1:1,2:1,3:1,4:1,5:1,6:1};
 const calcPrazo=(k,ini)=>BIZ[k]?addBiz(ini,dur(k)):adda(ini,dur(k)-1);
 const ordC=ge=>ge?[0,1,2,3,4,5,6,7]:[1,2,3,0,4,5,6,7];
 const dtOf=e=>(e.feito&&e.feito!=='sd')?e.feito:e.prazo;
@@ -27,7 +27,7 @@ const f11=e=>!e.st&&e.id==='1.1';
 let P=null;   /* estado do card em uso (todas as funcoes abaixo trabalham sobre P) */
 /* k = tipo da etapa. GE: Data Life primeiro. Demais (Siemens/Nordex): ordem Prevent. */
 const ETAPAS=[
- {dica:'2 dias',get t(){return P.ge?'Aprovação Data Life':'Aprovação Prevent (Tdoc)'},get rp(){return P.ge?'na Aprovação Data Life':'na Aprovação Prevent (Tdoc)'},get full(){return (P.ge?'Aprovação Data Life':'Aprovação Prevent (Tdoc)')+' (padrão 2 dias)';}},
+ {dica:'2 dias úteis',get t(){return P.ge?'Aprovação Data Life':'Aprovação Prevent (Tdoc)'},get rp(){return P.ge?'na Aprovação Data Life':'na Aprovação Prevent (Tdoc)'},get full(){return (P.ge?'Aprovação Data Life':'Aprovação Prevent (Tdoc)')+' (padrão 2 dias úteis)';}},
  {dica:'2 dias',rp:'na Abertura do portal',t:'Abertura no sistema do cliente',full:'Solicitação de Abertura do Projeto no Sistema do Cliente'},
  {dica:'2 dias',rp:'na Documentação',t:'Documentação técnico / veículo',full:'Tramitação de Documentação do Técnico / Veículo'},
  {dica:'1 dia',get rp(){return P.ge?'no E-mail do cliente':'na Solicitação de Análise por e-mail';},get t(){return P.ge?'E-mail para o cliente':'Solicitando Análise por e-mail';},get full(){return P.ge?'Envio de E-mail para o Cliente':'Solicitação de Análise (Prevent) por E-mail';}},
