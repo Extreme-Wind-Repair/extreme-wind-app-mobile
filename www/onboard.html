@@ -967,7 +967,7 @@ indic:()=>{const X=indMes(),D=X.R[iy]||{cv:Array(12).fill(0),vg:Array(12).fill(0
  <div style="margin-top:14px">${fnCard('indic')}</div>`},
 indctr:()=>indEtapa('ctr','2 · Contratação','Indicadores da contratação (RH/DP).'),
 indehs:()=>indEtapa('ehs','3 · EHS','Indicadores de EHS e integração.'),
-inddoc:()=>indEtapa('doc','4 · Documental','Indicadores do quadro documental.'),
+inddoc:()=>window.indRdoView?window.indRdoView(head('4 · Documental','Indicadores','Blocos 2 e 3 da Reunião Diária: por mês, acumulado no ano e por cliente.')):indEtapa('doc','4 · Documental','Indicadores do quadro documental.'),
 como:()=>head('Principal','Como funciona','Regras que o portal usa. Consulta, não precisa ficar na tela de trabalho.')
  +`<div class="card" style="margin-bottom:14px"><div class="lab">Como o Chico sugere</div><div style="font-size:13px;line-height:1.7;margin-top:6px">O Chico sugere por regras: exigências da vaga, experiência, atualização do currículo e indicação. Só recomenda quem tem o nível exigido (N1, N2 ou N3), nota a partir de 50 e, se a vaga exigir, mora na região pedida. Ele não decide: a escolha é do RH.<br><br>Meta: <b>3 candidatos por vaga</b> no processo. Quando há empate na nota, o desempate é por indicação e, persistindo, por maior tempo de experiência. O card do recomendado mostra o critério usado.</div></div>
  <div class="card" style="margin-bottom:14px"><div class="lab">Etapas da Seleção</div><div style="font-size:13px;line-height:1.7;margin-top:6px">São 5 etapas iguais, 20% cada: <b>Em seleção de currículos, Entrevista RH, Entrevista técnica, Aguardando aprovação da diretoria, Selecionado</b>. Quem registra as etapas é sempre o DP ou o RH. Se a diretoria não aprovar porque a vaga foi cancelada, a pessoa fica <b>aprovada em espera</b>. Se não aprovar o candidato, ele é desqualificado e bloqueado por 6 meses (ou menos, se o banco não tiver outros candidatos). Depois de Selecionado, o DP clica em <b>Contratar</b> e a pessoa aparece na Admissão com os dados do currículo. A Admissão terá o seu próprio percentual, com 100% próprio.</div></div>
@@ -1326,5 +1326,6 @@ document.getElementById('gSen').addEventListener('keydown',e=>{if(e.key==='Enter
 document.body.classList.add('gated');document.body.classList.add('checando');gMsg('Verificando seu acesso…');
 EWAuth.validar().then(r=>{if(r)carregarOnb();else mostrarGate()});
 </script>
+<script src="onboard-ind-rdo.js?v=20261205a"></script>
 </body>
 </html>
