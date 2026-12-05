@@ -1,8 +1,8 @@
 {
-  "generated_at": "05/12/2026 às 08:09",
-  "total": 161,
+  "generated_at": "05/12/2026 às 13:19",
+  "total": 165,
   "counts": {
-    "OK": 82,
+    "OK": 86,
     "VENCE": 67,
     "VENCIDO": 12,
     "SEM": 0
@@ -1296,6 +1296,38 @@
       "proximaCalibracao": "24/11/2027",
       "certificado": "2806/26",
       "diasRaw": "354"
+    },
+    {
+      "codigo": "KA423-6044064",
+      "status": "OK",
+      "dataCalibracao": "01/12/2026",
+      "proximaCalibracao": "01/12/2027",
+      "certificado": "26-0422",
+      "diasRaw": "361"
+    },
+    {
+      "codigo": "KA424-0026328",
+      "status": "OK",
+      "dataCalibracao": "01/12/2026",
+      "proximaCalibracao": "01/12/2027",
+      "certificado": "26-0423",
+      "diasRaw": "361"
+    },
+    {
+      "codigo": "KA424-6048279",
+      "status": "OK",
+      "dataCalibracao": "01/12/2026",
+      "proximaCalibracao": "01/12/2027",
+      "certificado": "26-0424",
+      "diasRaw": "361"
+    },
+    {
+      "codigo": "KA425-5063287",
+      "status": "OK",
+      "dataCalibracao": "01/12/2026",
+      "proximaCalibracao": "01/12/2027",
+      "certificado": "26-0425",
+      "diasRaw": "361"
     }
   ]
 }
