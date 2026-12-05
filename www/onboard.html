@@ -286,8 +286,8 @@ const img=(k,h)=>`<img src="${A[k]}" ${h?`style="height:${h}px"`:''} alt="">`;
 /* ---------- perfis e permissões (estrutura; regras reais a definir com RH/DPO) ---------- */
 const PERFIS={
  rh:{nome:'RH / DP',mods:'*',campos:['salario','cpf','banco','aso','contrato','contato']},
- ehs:{nome:'EHS e Segurança',mods:['inicio','indgeral','indehs','inddoc','fichas','docs','validades','ehs','clientes','busca'],campos:['aso','contato_min']},
- gestor:{nome:'Gestor / Operação',mods:['inicio','indgeral','vagas','banco','funil','fichas','disp','clientes','validades','busca'],campos:['contato_min']},
+ ehs:{nome:'EHS e Segurança',mods:['inicio','indehs','inddoc','fichas','docs','validades','ehs','clientes','busca'],campos:['aso','contato_min']},
+ gestor:{nome:'Gestor / Operação',mods:['inicio','vagas','banco','funil','fichas','disp','clientes','validades','busca'],campos:['contato_min']},
  outros:{nome:'Outros setores',mods:['inicio','fichas','busca'],campos:[]},
  admin:{nome:'Administrador',mods:'*',campos:['salario','cpf','banco','aso','contrato','contato']}
 };
@@ -300,7 +300,6 @@ const initials=n=>n.split(' ').map(x=>x[0]).slice(0,2).join('');
 /* ---------- módulos ---------- */
 const MODS=[
  {g:'Principal',id:'inicio',ic:'🏠',t:'Início'},
- {g:'Principal',id:'indgeral',ic:'📈',t:'Indicadores'},
  {g:'1 · Seleção',id:'vagas',ic:'📋',t:'Vagas e requisitos'},
  {g:'1 · Seleção',id:'banco',ic:'🗂️',t:'Banco de currículos'},
  {g:'1 · Seleção',id:'cv',ic:'📥',t:'Cadastrar currículo (PDF)'},
@@ -322,7 +321,6 @@ const MODS=[
 ];
 /* Indicadores gerais: cada indicador é uma linha {t:'Nome',v:'valor',n:'nota'}. Vazio = mostra espaço reservado. Nunca inventar número. */
 const IND_GERAL={
- sel:{t:'1 · Seleção',ic:'📋',itens:[]},
  ctr:{t:'2 · Contratação (RH/DP)',ic:'🧭',itens:[]},
  ehs:{t:'3 · EHS',ic:'🦺',itens:[]},
  doc:{t:'4 · Documental',ic:'📄',itens:[]}
@@ -922,9 +920,6 @@ indic:()=>{const X=indMes(),D=X.R[iy]||{cv:Array(12).fill(0),vg:Array(12).fill(0
  <tr><td><b>Total</b></td>${S.map(([k])=>`<td><b>${sum(D[k])}</b></td>`).join('')}</tr></table></div>
  <div class="note" style="margin:14px 0"><b>De onde vêm os números.</b> ${X.corte?`Até ${X.corte}: planilha base (currículos, entrevista RH e técnica pelas datas que ela tem). A partir de ${X.corte}: tudo que o portal registra, com data.`:'Ainda não há registro do portal. Tudo vem da planilha base.'} Só <b>${X.comData}</b> de ${PEOPLE.length} currículos têm data de inscrição na planilha base, então os meses antigos de currículos recebidos ficam abaixo do real. <b>Contratações finalizadas e vagas canceladas só existem a partir do registro do portal</b> (a planilha base não tem essas datas). Os números começam a contar quando as ações são feitas no portal: abrir e cancelar vaga, selecionar, dar feedback de entrevista e marcar contratação finalizada.</div>
  <div style="margin-top:14px">${fnCard('indic')}</div>`},
-indgeral:()=>head('Principal','Indicadores','Visão de todo o fluxo: seleção, contratação, EHS e documental.')
- +Object.values(IND_GERAL).map(g=>`<div class="card" style="margin-bottom:16px"><h3 style="color:var(--noite);margin-bottom:10px">${g.ic} ${g.t}</h3>${g.itens.length?`<div class="kpis">${g.itens.map(i=>kp(i.v,i.t)).join('')}</div>${g.itens.some(i=>i.n)?`<div class="note">${g.itens.filter(i=>i.n).map(i=>`<b>${i.t}:</b> ${i.n}`).join('<br>')}</div>`:''}`:`<div style="border:2px dashed var(--borda,#cfd8e3);border-radius:12px;padding:22px;text-align:center;color:var(--cinza)">Nenhum indicador definido ainda para esta etapa.</div>`}</div>`).join('')
- +`<div class="note"><b>Indicadores mensais da Seleção</b> (currículos, vagas, entrevistas, contratações): <a href="#" onclick="go('indic');return false">abrir Indicadores da Seleção</a>.</div>`,
 indctr:()=>indEtapa('ctr','2 · Contratação','Indicadores da contratação (RH/DP).'),
 indehs:()=>indEtapa('ehs','3 · EHS','Indicadores de EHS e integração.'),
 inddoc:()=>indEtapa('doc','4 · Documental','Indicadores do quadro documental.'),
