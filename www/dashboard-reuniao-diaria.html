@@ -3053,6 +3053,15 @@
       if (a.padrao === 'equipe' || /\d$/.test(a.exibe)) e.padrao = 'equipe';
       if (a.num > 0 && !e.exibeFixo){ e.exibe = a.exibe; e.exibeFixo = true; }
     });
+    /* 05/12/2026 (Robson): LDV e OITIS tambem como opcoes SEM o "MCU" no nome, para projetos futuros.
+       Herdam fabricante/cliente e os numeros de equipe ja usados das variantes "<nome> MCU". */
+    ['OITIS','LDV'].forEach(function(base){
+      var vars = Object.keys(map).filter(function(k){ return k === base || k.indexOf(base + ' ') === 0; });
+      if (!vars.length) return;
+      var o = map[vars[0]];
+      var e = map[base] || (map[base] = { key:base, exibe:base, padrao:'equipe', cards:[], usados:{}, fab:o.fab||'GE', cliente:o.cliente||'', exibeFixo:true });
+      vars.forEach(function(k){ if (k !== base) map[k].cards.forEach(function(a){ e.cards.push(a); }); });
+    });
     Object.keys(map).forEach(function(k){
       var e = map[k], u = e.usados;
       e.cards.forEach(function(a){ if (a.num > 0) u[a.num] = true; });
