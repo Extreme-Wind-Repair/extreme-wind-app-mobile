@@ -714,11 +714,8 @@
       <label class="modal-field">Cliente
         <input type="text" id="npCliente" placeholder="Ex.: GE, Siemens, Nordex...">
       </label>
-      <label class="modal-field">Cidade
-        <input type="text" id="npCidade" placeholder="Cidade do parque">
-      </label>
-      <label class="modal-field">UF
-        <input type="text" id="npEstado" maxlength="14" placeholder="Ex.: RN">
+      <label class="modal-field">Cidade/UF
+        <input type="text" id="npCidade" placeholder="Ex.: João Câmara/RN">
       </label>
       <label class="modal-field">Supervisor
         <input type="text" id="npSupervisor" placeholder="Nome do supervisor">
@@ -3086,9 +3083,9 @@
       var bk = (window.RD_BANCO && window.RD_BANCO.de(e.exibe)) || {};
       var cfAuto = bk.cliente || (npNorm(e.cliente) !== npNorm(e.fab) ? e.cliente : '') || '';
       if (!cli.value.trim() || cli.dataset.auto === '1'){ cli.value = cfAuto; cli.dataset.auto = '1'; }
-      var cid = document.getElementById('npCidade'), ufe = document.getElementById('npEstado');
-      if (cid && (!cid.value.trim() || cid.dataset.auto === '1')){ cid.value = bk.cidade || ''; cid.dataset.auto = '1'; }
-      if (ufe && (!ufe.value.trim() || ufe.dataset.auto === '1')){ ufe.value = bk.estado || ''; ufe.dataset.auto = '1'; }
+      var cid = document.getElementById('npCidade');
+      var cidAuto = bk.cidade ? ((String(bk.cidade).indexOf('/') >= 0 || !bk.estado) ? bk.cidade : bk.cidade + '/' + bk.estado) : (bk.estado || '');
+      if (cid && (!cid.value.trim() || cid.dataset.auto === '1')){ cid.value = cidAuto; cid.dataset.auto = '1'; }
       if (sel.dataset.key !== e.key){
         sel.innerHTML = '';
         for (var n = 1; n <= e.max + 1; n++){
@@ -3132,10 +3129,10 @@
     var inp = document.getElementById('npProjeto');
     ['input','change','focus'].forEach(function(ev){ inp.addEventListener(ev, function(){ npAtualizar(false); }); });
     document.getElementById('npNovoChk').addEventListener('change', function(){ npAtualizar(false); });
-    ['npCliente','npCidade','npEstado'].forEach(function(id){ document.getElementById(id).addEventListener('input', function(){ this.dataset.auto = '0'; }); });
+    ['npCliente','npCidade'].forEach(function(id){ document.getElementById(id).addEventListener('input', function(){ this.dataset.auto = '0'; }); });
   })();
   function abrirModalNovoProjeto(){
-    ['npProjeto','npCliente','npCidade','npEstado','npSupervisor','npTecnico1','npTecnico2','npTecnico3'].forEach(function(id){
+    ['npProjeto','npCliente','npCidade','npSupervisor','npTecnico1','npTecnico2','npTecnico3'].forEach(function(id){
       document.getElementById(id).value = '';
     });
     document.getElementById('npErro').hidden = true;
@@ -3155,7 +3152,7 @@
     }
     erroEl.hidden = true;
     const cliente = document.getElementById('npCliente').value.trim();
-    const cidadeNP = document.getElementById('npCidade').value.trim(), estadoNP = document.getElementById('npEstado').value.trim();
+    const cidadeNP = document.getElementById('npCidade').value.trim();
     const supervisor = document.getElementById('npSupervisor').value.trim();
     const cintosNP = (document.getElementById('npCintos') || { value: '' }).value.trim();
     const tecnicos = [
@@ -3171,7 +3168,7 @@
       const uniqueSuffix = Date.now().toString(36) + '-' + PARK_SEQ + '-' + Math.random().toString(36).slice(2, 6);
       const p = {
         ParkID: 'b3-novo-' + uniqueSuffix, Bloco: 'b3', Ordem: 999, Fabricante: (window.__npFab || 'GE'), NomeParque: nomeProjeto,
-        Tipo:'', Card:'', Supervisor: supervisor, Cliente: cliente, Cidade: cidadeNP, Estado: estadoNP, Data:'', EHS:'', Condicao:'', Cintos: cintosNP, Status:'standby',
+        Tipo:'', Card:'', Supervisor: supervisor, Cliente: cliente, Cidade: cidadeNP, Estado: '', Data:'', EHS:'', Condicao:'', Cintos: cintosNP, Status:'standby',
         ColunasEquipe:'Nome — Estado,Certificação,Observação', Placeholder:false, _row: null
       };
       const resp = await apiPost({ action:'addRow', sheet:'RD_Parques', template:{
@@ -3190,7 +3187,7 @@
         DATA.aprovados.push({ ParkID:p.ParkID, Ordem:i, Nome:'', Placeholder:true, _row: respAp && respAp.result ? respAp.result.newRow : null });
       }
       DATA.parques.push(p);
-      try { if (window.RD_BANCO) window.RD_BANCO.salvar(npAnalisa(nomeProjeto).exibe, { cliente: cliente, cidade: cidadeNP, estado: estadoNP, fab: p.Fabricante }); } catch (e) {}
+      try { if (window.RD_BANCO) window.RD_BANCO.salvar(npAnalisa(nomeProjeto).exibe, { cliente: cliente, cidade: cidadeNP, estado: '', fab: p.Fabricante }); } catch (e) {}
       renderBlock('b3');
       renderKpis();
       fecharModalNovoProjeto();
