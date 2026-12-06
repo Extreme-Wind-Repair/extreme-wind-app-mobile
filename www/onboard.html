@@ -796,11 +796,31 @@ const pnum=s=>{s=String(s==null?'':s).trim();if(s.includes(','))s=s.replace(/\./
 const r2=n=>Math.round(n*100)/100;
 function propCalc(d){const vh=pnum(d.vh),sal=r2(pnum(d.hs)*vh),p1=r2(sal*pnum(d.per)/100),dsr=r2(pnum(d.dsrh)*vh),p2=r2(dsr*pnum(d.per)/100),clt=r2(sal+p1+dsr+p2),pm=r2(pnum(d.pds)*4.333),tot=r2(clt+pm+pnum(d.bmax));return{vh,sal,p1,dsr,p2,clt,pm,tot}}
 const propNm=c=>String(c.n).replace(/&amp;/g,'&');
-const PROP_DEMO={id:-1,n:'CANDIDATO TESTE (fictício)',fone:'(00) 90000-0000',email:'teste@exemplo.com',v:'',f:'Técnico'};
+const PROP_DEMO={id:-1,n:'CANDIDATO TESTE (fictício)',fone:'(00) 90000-0000',email:'teste@exemplo.com',v:'',f:'Técnico',cid:'Rio das Ostras/RJ'};
 const propPessoa=pid=>pid===-1?PROP_DEMO:PEOPLE.find(x=>x.id===pid);
 const PROP_ST={rascunho:['at','Proposta em rascunho'],confirmada:['ok','Proposta confirmada (falta enviar)'],enviada:['at','Proposta enviada · aguardando assinatura'],assinada:['ok','Proposta assinada']};
-const propChip=id=>PROP[id]?`<span class="chip ${PROP_ST[PROP[id].st][0]}">${PROP_ST[PROP[id].st][1]}</span>`:'';
-const propBtn=id=>{const s=PROP[id]&&PROP[id].st;return s==='enviada'||s==='assinada'?`<button class="btn sm" onclick="propRetorno(${id})">Acompanhar proposta</button>`:s==='confirmada'?`<button class="btn sm" onclick="propEnviar(${id})">Enviar proposta</button><button class="btn sm sec" onclick="propForm(${id})">Abrir proposta</button>`:`<button class="btn sm" onclick="propForm(${id})">${s?'Continuar proposta':'Criar proposta'}</button>`};
+/* ---------- ASO (protótipo): clínicas de EXEMPLO por cidade/UF; o RH escolhe clínica, data e horário ---------- */
+const ASO_CLIN=[{n:'Clínica de exemplo A',c:'Rio das Ostras',u:'RJ',e:'Endereço de exemplo, 100 · Centro',f:'(00) 0000-0001'},{n:'Clínica de exemplo B',c:'Macaé',u:'RJ',e:'Endereço de exemplo, 200 · Centro',f:'(00) 0000-0002'},{n:'Clínica de exemplo C',c:'Fortaleza',u:'CE',e:'Endereço de exemplo, 300 · Aldeota',f:'(00) 0000-0003'},{n:'Clínica de exemplo D',c:'Natal',u:'RN',e:'Endereço de exemplo, 400 · Centro',f:'(00) 0000-0004'},{n:'Clínica de exemplo E',c:'Salvador',u:'BA',e:'Endereço de exemplo, 500 · Pituba',f:'(00) 0000-0005'}];
+let ASO={};try{ASO=JSON.parse(localStorage.getItem('ew_aso_proto')||'{}')}catch(_){}
+const asoSalva=()=>{try{localStorage.setItem('ew_aso_proto',JSON.stringify(ASO))}catch(_){}};
+const asoDt=d=>String(d||'').split('-').reverse().join('/');
+const asoChip=id=>ASO[id]?`<span class="chip ok">ASO agendado · ${asoDt(ASO[id].dt)} ${ASO[id].hr}</span>`:'';
+function asoForm(pid){const c=propPessoa(pid);if(!c)return;const cid=String(c.cid||'').split('/'),cc=cid[0]||'',uf=cid[1]||'',a=ASO[pid]||{},IN='width:100%;padding:8px 10px;border-radius:12px;border:1px solid var(--nevoa);font:600 13px Montserrat;box-sizing:border-box',op=x=>`<option value="${ASO_CLIN.indexOf(x)}"${a.i===ASO_CLIN.indexOf(x)?' selected':''}>${escH(x.n)} · ${escH(x.c)}/${x.u}</option>`,
+ perto=ASO_CLIN.filter(x=>x.u===uf),outras=ASO_CLIN.filter(x=>x.u!==uf);
+ modal(`<div class="lab">Agendar ASO</div><h3 class="m" style="color:var(--noite);margin:4px 0 8px">${escH(propNm(c))}</h3>
+ <div class="note" style="margin:6px 0">Candidato em <b>${escH(cc||'cidade não informada')}${uf?'/'+uf:''}</b>. As clínicas dessa região aparecem primeiro. Lista de exemplo: será trocada pelo cadastro real.</div>
+ <label style="font-size:12px;color:var(--cinza);display:block;margin-top:8px">Clínica<select id="as_c" style="${IN}">${perto.length?'<optgroup label="Na região do candidato">'+perto.map(op).join('')+'</optgroup>':''}<optgroup label="Outras regiões">${outras.map(op).join('')}</optgroup></select></label>
+ <div class="grid2 keep" style="gap:10px"><label style="font-size:12px;color:var(--cinza)">Data<input id="as_d" type="date" value="${escH(a.dt||'')}" style="${IN}"></label><label style="font-size:12px;color:var(--cinza)">Horário<input id="as_h" type="time" value="${escH(a.hr||'08:00')}" style="${IN}"></label></div>
+ <label style="font-size:12px;color:var(--cinza);display:block;margin-top:8px">Observação para o candidato (opcional)<input id="as_o" value="${escH(a.ob||'')}" placeholder="Ex.: levar documento com foto e jejum de 4 horas" style="${IN}"></label>
+ <div class="err" id="as_e" style="color:var(--risco);font-size:12px;margin-top:6px"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="fecha()">Fechar</button><button class="btn" onclick="asoGrava(${pid})">Salvar agendamento</button></div>`)}
+function asoGrava(pid){const c=propPessoa(pid);if(!c)return;const i=+document.getElementById('as_c').value,d=document.getElementById('as_d').value,h=document.getElementById('as_h').value;
+ if(!d||!h){document.getElementById('as_e').textContent='Informe a data e o horário.';return}
+ const x=ASO_CLIN[i];ASO[pid]={i,clin:x.n,end:x.e,fone:x.f,cid:x.c+'/'+x.u,dt:d,hr:h,ob:document.getElementById('as_o').value.trim()};asoSalva();
+ LOG.unshift({q:nowTxt(),w:'RH',o:`ASO de ${propNm(c)} agendado em ${asoDt(d)} às ${h} (${x.n}). Protótipo.`});fecha();go('contr');aviso('ASO agendado. O candidato vê no app (protótipo).')}
+const propChip=id=>(PROP[id]?`<span class="chip ${PROP_ST[PROP[id].st][0]}">${PROP_ST[PROP[id].st][1]}</span>`:'')+asoChip(id);
+const propBtn=id=>propBtn0(id)+`<button class="btn sm sec" onclick="asoForm(${id})">${ASO[id]?'Alterar ASO':'Agendar ASO'}</button>`;
+const propBtn0=id=>{const s=PROP[id]&&PROP[id].st;return s==='enviada'||s==='assinada'?`<button class="btn sm" onclick="propRetorno(${id})">Acompanhar proposta</button>`:s==='confirmada'?`<button class="btn sm" onclick="propEnviar(${id})">Enviar proposta</button><button class="btn sm sec" onclick="propForm(${id})">Abrir proposta</button>`:`<button class="btn sm" onclick="propForm(${id})">${s?'Continuar proposta':'Criar proposta'}</button>`};
 /* Envio SIMULADO: a ZapSign ainda não está ligada. Mostra o caminho completo para o RH validar o fluxo. */
 function propEnviar(pid){const c=propPessoa(pid);if(!c||!PROP[pid])return;if(!confirm('Enviar a proposta para '+propNm(c)+'? Ele precisa assinar hoje, no mesmo dia do envio.'))return;
  PROP[pid].st='enviada';PROP[pid].env=nowTxt();propSalva();LOG.unshift({q:nowTxt(),w:'RH',o:`Proposta enviada a ${propNm(c)} (simulação).`});go('contr');aviso('Proposta enviada (simulação: a ZapSign ainda não está ligada).')}
@@ -1394,6 +1414,6 @@ document.getElementById('gSen').addEventListener('keydown',e=>{if(e.key==='Enter
 document.body.classList.add('gated');document.body.classList.add('checando');gMsg('Verificando seu acesso…');
 EWAuth.validar().then(r=>{if(r)carregarOnb();else mostrarGate()});
 </script>
-<script src="onboard-ind-rdo.js?v=20261205c"></script>
+<script src="onboard-ind-rdo.js?v=20261206a"></script>
 </body>
 </html>
