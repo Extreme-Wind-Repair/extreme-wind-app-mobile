@@ -2917,6 +2917,38 @@
     } catch (err){ console.error('Histórico:', err); return false; }
   }
 
+  // Trava: projeto dos Blocos 2/3 sem Especialista do cliente nao avanca para o Bloco 1 nem e excluido sem informar o nome.
+  function exigirEspecialista(p, acaoTxt){
+    return new Promise(function(resolve){
+      if (String(p.Especialista||'').trim()) return resolve(true);
+      const nomes = Array.from(new Set((DATA && DATA.parques || []).map(function(x){return String(x.Especialista||'').trim().toUpperCase();}).filter(Boolean))).sort();
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(3,69,111,.5);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:"Open Sans",sans-serif';
+      const nm = (p.NomeParque||'').trim() || 'este projeto';
+      ov.innerHTML = '<div style="background:var(--panel,#fff);color:var(--text,#1E2B38);border:1px solid var(--line,#D7E2EC);border-radius:12px;padding:18px 20px;width:min(440px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.35)">'
+        + '<h3 style="margin:0 0 6px;font:800 14px Montserrat,sans-serif">Falta o Especialista do projeto</h3>'
+        + '<p style="margin:0 0 10px;font-size:13px;line-height:1.4">Para ' + acaoTxt + ' <b></b>, informe o nome do <b>Especialista do Projeto pelo Cliente</b>:</p>'
+        + '<input type="text" list="espLst" placeholder="Nome do especialista" style="width:100%;box-sizing:border-box;padding:8px 10px;font:600 14px \'Open Sans\',sans-serif;border:1px solid #9CC7E8;border-radius:8px;text-transform:uppercase;background:var(--panel,#fff);color:var(--text,#1E2B38)">'
+        + '<datalist id="espLst">' + nomes.map(function(n){return '<option value="'+n.replace(/"/g,'&quot;')+'">';}).join('') + '</datalist>'
+        + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" data-x="c" style="padding:7px 14px;border:1px solid #9CC7E8;background:transparent;color:inherit;border-radius:8px;cursor:pointer;font:700 11px Montserrat,sans-serif;text-transform:uppercase">Cancelar</button>'
+        + '<button type="button" data-x="o" style="padding:7px 14px;border:0;background:#016596;color:#fff;border-radius:8px;cursor:pointer;font:700 11px Montserrat,sans-serif;text-transform:uppercase">Salvar e continuar</button></div></div>';
+      ov.querySelectorAll('b')[0].textContent = '"' + nm + '"';
+      document.body.appendChild(ov);
+      const inp = ov.querySelector('input'); inp.focus();
+      const fim = function(v){ ov.remove(); resolve(v); };
+      ov.querySelector('[data-x=c]').onclick = function(){ fim(false); };
+      const salvar = async function(){
+        const v = inp.value.trim().toUpperCase();
+        if (!v){ inp.style.borderColor = '#C0392B'; inp.focus(); return; }
+        const btn = ov.querySelector('[data-x=o]'); btn.disabled = true; btn.textContent = 'Salvando...';
+        const resp = await apiPost({ action:'updateCell', sheet:'RD_Parques', row: p._row, field:'Especialista', value: v });
+        if (!resp || resp.ok === false){ alert('Falha ao salvar o Especialista: ' + (resp && resp.error ? resp.error : 'erro desconhecido')); btn.disabled = false; btn.textContent = 'Salvar e continuar'; return; }
+        p.Especialista = v; fim(true);
+      };
+      ov.querySelector('[data-x=o]').onclick = salvar;
+      inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') salvar(); if (e.key === 'Escape') fim(false); });
+    });
+  }
   async function deletePark(p){
     const isBlank = !!p.Placeholder;
     const nome = (p.NomeParque || '').trim() || 'este projeto';
@@ -2926,6 +2958,7 @@
       : 'Excluir "' + nome + '" por completo de "' + blocoLabel + '"?\n\nEssa ação remove o painel, a equipe e a lista de aprovados desse projeto. Se for engano, dá pra desfazer logo em seguida.';
     if (!confirm(msg)) return;
     const blocoOrigem = p.Bloco;
+    if (!isBlank && (blocoOrigem === 'b2' || blocoOrigem === 'b3') && !(await exigirEspecialista(p, 'excluir'))) return;
     if (!isBlank && (blocoOrigem === 'b2' || blocoOrigem === 'b3')){
       const okH = await registrarHistorico('excluir', p, blocoOrigem);
       if (!okH && !confirm('Não consegui gravar o histórico deste projeto na nuvem. Excluir mesmo assim? (o histórico será perdido)')) return;
@@ -3030,6 +3063,7 @@
     const nome = (p.NomeParque || '').trim() || 'este projeto';
     if (!confirm('Avançar "' + nome + '" para o bloco "' + BLOCO_LABEL[destino] + '"?')) return;
     const origem = p.Bloco;
+    if (destino === 'b1' && (origem === 'b2' || origem === 'b3') && !(await exigirEspecialista(p, 'avançar'))) return;
     if (destino === 'b1' && origem === 'b2'){
       const okH = await registrarHistorico('avancar', p, origem);
       if (!okH) alert('Atenção: não consegui gravar o histórico deste projeto na nuvem. O card será movido mesmo assim; avise o Robson.');
@@ -5855,5 +5889,5 @@
 })();
 </script>
 <!-- RD-CRONOGRAMA (03/12/2026, Robson): novo layout dos Blocos 2 e 3. Para desligar, remova esta linha. -->
-<script src="rdo-cronograma.js?v=20261205c"></script>
+<script src="rdo-cronograma.js?v=20261206a"></script>
 </body></html>
