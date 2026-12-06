@@ -727,6 +727,17 @@
     <div id="histBusca" style="margin-top:12px; max-width:760px;">
       <input type="search" id="histQ" placeholder="Buscar histórico de cronogramas (nome do projeto, data...)" autocomplete="off"
         style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:8px; border:1px solid var(--line, #9CC7E8); font:600 14px 'Open Sans', sans-serif; background:#fff; color:#1E2B38;">
+      <!-- 06/12/2026 (Robson): filtro por periodo (de/ate) e por tipo; periodo vazio = todos. Filtra no portal pela data do evento. -->
+      <div id="histFiltros" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:8px; font:700 11px 'Montserrat', sans-serif; text-transform:uppercase; color:#fff;">
+        <label style="display:flex; flex-direction:column; gap:3px;">De
+          <input type="date" id="histDe" style="padding:6px 8px; border-radius:8px; border:1px solid var(--line, #9CC7E8); font:600 13px 'Open Sans', sans-serif; background:#fff; color:#1E2B38;"></label>
+        <label style="display:flex; flex-direction:column; gap:3px;">Até
+          <input type="date" id="histAte" style="padding:6px 8px; border-radius:8px; border:1px solid var(--line, #9CC7E8); font:600 13px 'Open Sans', sans-serif; background:#fff; color:#1E2B38;"></label>
+        <label style="display:flex; flex-direction:column; gap:3px;">Tipo
+          <select id="histTipo" style="padding:7px 8px; border-radius:8px; border:1px solid var(--line, #9CC7E8); font:600 13px 'Open Sans', sans-serif; background:#fff; color:#1E2B38;">
+            <option value="">Todos</option><option value="avancar">Foi para Parques Ativos</option><option value="excluir">Excluído (cancelado)</option></select></label>
+        <button type="button" id="histLimpar" style="padding:7px 12px; border-radius:8px; border:1px solid var(--line, #9CC7E8); background:transparent; color:inherit; font:700 11px 'Montserrat', sans-serif; text-transform:uppercase; cursor:pointer;">Limpar filtros</button>
+      </div>
       <div id="histRes" style="margin-top:6px; font:600 13px 'Open Sans', sans-serif;"></div>
     </div>
   </div>
@@ -2803,8 +2814,18 @@
         const r = await fetch(HIST_URL + '?acao=buscar&chave=' + encodeURIComponent(HIST_KEY) + '&q=' + encodeURIComponent(q));
         const j = await r.json();
         if (!j || !j.ok){ box.textContent = 'Não consegui buscar o histórico.'; return; }
-        if (!j.itens.length){ box.textContent = 'Nenhum cronograma encontrado.'; return; }
-        box.innerHTML = j.itens.map(function(it){
+        const de = (document.getElementById('histDe') || {}).value || '', ate = (document.getElementById('histAte') || {}).value || '', tipo = (document.getElementById('histTipo') || {}).value || '';
+        const total = j.itens.length;
+        const itens = j.itens.filter(function(it){
+          const d = String(it.quando || '').slice(0, 10);
+          if (de && (!d || d < de)) return false;
+          if (ate && (!d || d > ate)) return false;
+          if (tipo && (tipo === 'avancar') !== (it.evento === 'avancar')) return false;
+          return true;
+        });
+        if (!itens.length){ box.textContent = total ? ('Nenhum cronograma nesse filtro (' + total + ' no histórico para essa busca).') : 'Nenhum cronograma encontrado.'; return; }
+        const filtrado = itens.length !== total;
+        box.innerHTML = '<div style="padding:3px 0; opacity:.85">' + itens.length + ' cronograma' + (itens.length === 1 ? '' : 's') + (filtrado ? ' (de ' + total + ' na busca)' : '') + '</div>' + itens.map(function(it){
           const d = String(it.quando || '').slice(0, 10).split('-').reverse().join('/');
           const ev = it.evento === 'avancar' ? 'foi para Parques Ativos' : 'excluído (cancelado)';
           const pend = it.arquivo ? '' : ' <i>(PDF sendo gerado, aguarde até 30 min)</i>';
@@ -2813,6 +2834,15 @@
         }).join('');
       } catch (err){ box.textContent = 'Erro ao buscar o histórico.'; }
     }
+    document.addEventListener('change', function(ev){
+      if (!ev.target || ['histDe','histAte','histTipo'].indexOf(ev.target.id) < 0) return;
+      buscar((document.getElementById('histQ') || {}).value.trim());
+    });
+    document.addEventListener('click', function(ev){
+      if (!ev.target || ev.target.id !== 'histLimpar') return;
+      ['histDe','histAte','histTipo'].forEach(function(id){ const e = document.getElementById(id); if (e) e.value = ''; });
+      buscar((document.getElementById('histQ') || {}).value.trim());
+    });
     document.addEventListener('input', function(ev){
       if (!ev.target || ev.target.id !== 'histQ') return;
       clearTimeout(tmr); const q = ev.target.value.trim();
