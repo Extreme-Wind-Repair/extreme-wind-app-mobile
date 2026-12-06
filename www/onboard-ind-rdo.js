@@ -48,7 +48,7 @@ function extrair(j){
           var dY=sd?ANO_IMPL:f.y,dM=sd?MES_IMPL:f.m;
           ev.push(Object.assign({},base,{ind:'conc',etapa:nm,y:dY,m:dM,v:1,key:pk+'|ETAPA_CONCLUIDA|'+nome+'|'+e.id}));
           if(!sd){
-            if(ini_t!=null&&pz)ev.push(Object.assign({},base,{ind:'prazo',etapa:nm,y:f.y,m:f.m,real:dd(ini_t,f.t),prev:dd(ini_t,pz.t),v:1}));
+            if(ini_t!=null&&pz)ev.push(Object.assign({},base,{ind:'prazo',etapa:nm,y:f.y,m:f.m,real:dd(ini_t,f.t),prev:dd(ini_t,pz.t),v:1,key:pk+'|PRAZO|'+nome+'|'+e.id}));
             if(pz&&f.t>pz.t)ev.push(Object.assign({},base,{ind:'atr',etapa:nm,y:pz.y,m:pz.m,dias:dd(pz.t,f.t),aberto:0,v:1,key:pk+'|ATRASO|'+nome+'|'+e.id}));
           }
           prevFim=f?f.t:prevFim;
@@ -88,6 +88,8 @@ function doLog(linhas,D){
       ev.push(Object.assign({},base,{ind:'conc',etapa:l.etapa,y:y,m:mo,v:1,key:k}));ks[k]=1;
       var dias=+l.dias_atraso,pz=pd(l.prazo),ka=k.replace('|ETAPA_CONCLUIDA|','|ATRASO|');
       if(dias>0&&pz){ev.push(Object.assign({},base,{ind:'atr',etapa:l.etapa,y:pz.y,m:pz.m,dias:dias,aberto:0,v:1,key:ka}));ks[ka]=1}
+      var ini=pd(l.inicio),fe=pd(l.data_evento),kp=k.replace('|ETAPA_CONCLUIDA|','|PRAZO|');
+      if(ini&&fe&&pz&&String(l.estimado||'')!=='SIM'){ev.push(Object.assign({},base,{ind:'prazo',etapa:l.etapa,y:fe.y,m:fe.m,real:dd(ini.t,fe.t),prev:dd(ini.t,pz.t),v:1,key:kp}));ks[kp]=1}
     }
     else if(t==='ETAPA_REPROVADA'){ev.push(Object.assign({},base,{ind:'rep',etapa:l.etapa,y:y,m:mo,v:1,key:k}));ks[k]=1}
     else if(t==='TECNICO_RETIRADO'){ev.push(Object.assign({},base,{ind:'ret',mot:l.detalhe||'Sem motivo informado',etapa:String(l.etapa||'').replace(/^[\d.]+\s*/,'')||'—',y:y,m:mo,v:1,key:k}));ks[k]=1}
