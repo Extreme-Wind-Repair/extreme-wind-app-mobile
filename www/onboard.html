@@ -315,6 +315,7 @@ const MODS=[
  {g:'3 · EHS',id:'indehs',ic:'📊',t:'Indicadores'},
  {g:'4 · Documental',id:'docs',ic:'📄',t:'Quadro Documental'},
  {g:'4 · Documental',id:'inddoc',ic:'📊',t:'Indicadores'},
+ {g:'Pessoas',id:'minicv',ic:'🪪',t:'Mini-Currículo'},
  {g:'Administração',id:'audit',ic:'🔎',t:'Auditoria'},
  {g:'Administração',id:'acessos',ic:'🔐',t:'Acessos'},
  {g:'Administração',id:'regras',ic:'⚙️',t:'Listas e regras'}
@@ -977,6 +978,48 @@ function indMes(){
  VAGAS.forEach(v=>{if(!comEv.has(v.id)&&!eng.has(v.id)){const d=dp(v.aberta);if(d)g(d.a).vg[d.m]+=qv(v.id)}});
  return{R,corte:corte?corte.txt:null,comData:PEOPLE.filter(p=>dp(p.insc)).length}}
 
+/* ---------- Mini-Currículo (protótipo): técnicos FICTÍCIOS + regra real; parques reais do Diário de Bordo ---------- */
+const MCV_PARQUES=[["LDV3/PI","GE"],["OITIS/PI","GE"],["UMBURANAS/BA","GE"],["COPEL/RN","GE"],["DELTA/PI","SIEMENS"],["CAMPO LARGO/BA","GE"],["FONTE DOS VENTOS/PE","GE"],["VENTOS DA BAHIA/BA","GE"],["SINOMA FÁBRICA/BA","SINOMA BLADES"],["SÃO VITOR/BA","SIEMENS"],["ASSURUÁ/BA","GE"],["TUCANO/BA","SIEMENS"],["VSM/RN","SIEMENS"],["SERIDÓ/PB","GE"],["SÃO FERNANDO/RN","NORDEX / LWS"],["VILA PARÁ E VILA AMAZONAS/RN","NORDEX / LWS"],["LDV1 E 2/PI","NORDEX / LWS"],["UNIÃO DOS VENTOS/RN","SIEMENS"],["VENTOS DO PIAUÍ/PI","SIEMENS"],["SANTO AGOSTINHO/RN","SIEMENS"],["SERRA DA BABILÔNIA/BA","GE"],["SERVENG/RN","GE"],["TRAIRI/CE","GE"],["TRAIRI/CE","SIEMENS"],["VENTOS DA BAHIA/BA","NORDEX / LWS"],["BLOCO NORTE SUL/RN","SIEMENS"],["CANUDOS/BA","SIEMENS"],["CHAFARIZ/PB","SIEMENS"],["DOLORES/NL - MEX","NORDEX"],["LM FÁBRICA/PE","LM"],["MARAL/RN","SIEMENS"],["SÃO CLEMENTE/PE","GE"],["ARIZONA E HONORATO/BA","SIEMENS"],["INTERMARÍTIMA/BA","SIEMENS"],["SÃO MIGUEL DO GOSTOSO/RN","NORDEX / LWS"],["BAIXA DO FEIJÃO/RN","SIEMENS"],["CAJUÍNA/RN","NORDEX / LWS"],["DELTA/MA","GE"],["ELERA/BA","GE"],["GAMELEIRA/RN","SIEMENS"],["SENANDES/RS","GE"],["BABILÔNIA/BA","EÓLICAS BABILÔNIA"],["CASA NOVA A/BA","ELETROBRAS"],["SERRA DAS VACAS/PE","GE"],["JANDAÍRA/RN","NORDEX / LWS"]];
+const MCV_TIPOS=['Reparo','Inspeção','MCU','Reparo + Inspeção','Reparo + MCU','Inspeção + MCU','Reparo + Inspeção + MCU','Outro'];
+let MCV_TIPO={};try{MCV_TIPO=JSON.parse(localStorage.getItem('ew_mcv_tipo')||'{}')}catch(_){}
+const mcvSalva=()=>{try{localStorage.setItem('ew_mcv_tipo',JSON.stringify(MCV_TIPO))}catch(_){}};
+const mcvK=(p,c)=>p+'|'+c;
+/* estadias (mobilização → desmobilização) de técnicos fictícios; datas AAAA-MM-DD; fim vazio = em andamento */
+const MCV_TEC=[
+ {id:'t1',n:'TÉCNICO EXEMPLO 1 (fictício)',nivel:'N2',fn:'Técnico em Compósitos II',cursos:[['GWO BST','2027-08-28'],['GWO ART','2027-08-03'],['IRATA N2','2027-05-10'],['LOTO GE (prático)','2026-06-30']],ant:['Empresa A · Técnico de pás · 2 anos (declarado no currículo)'],
+  est:[['TRAIRI/CE','GE','2024-02-07','2024-05-24'],['SÃO CLEMENTE/PE','GE','2024-06-09','2024-06-14'],['SÃO CLEMENTE/PE','GE','2024-06-16','2024-07-21'],['SÃO CLEMENTE/PE','GE','2024-08-04','2024-09-06'],['SINOMA FÁBRICA/BA','SINOMA BLADES','2024-10-30','2024-11-04'],['OITIS/PI','GE','2025-01-10','']]},
+ {id:'t2',n:'TÉCNICO EXEMPLO 2 (fictício)',nivel:'N1',fn:'Técnico em Compósitos I',cursos:[['GWO BST','2028-01-06'],['IRATA N1','2027-11-20']],ant:[],
+  est:[['DELTA/PI','SIEMENS','2025-03-01','2025-03-20'],['LDV3/PI','GE','2025-05-05','2025-08-18']]},
+ {id:'t3',n:'TÉCNICO EXEMPLO 3 (fictício)',nivel:'N3',fn:'Líder Especialista em Compósitos',cursos:[['GWO BST','2028-08-27'],['GWO ART','2028-08-27'],['IRATA N3','2027-09-15'],['GWO BR','2027-03-01']],ant:['Empresa B · Supervisor de reparo · 4 anos (declarado no currículo)','Empresa C · Técnico em compósitos · 3 anos (declarado no currículo)'],
+  est:[['UMBURANAS/BA','GE','2024-09-07','2024-10-30'],['CAMPO LARGO/BA','GE','2024-12-02','2025-04-04'],['COPEL/RN','GE','2025-06-02','']]}];
+let mcvAba='cur',mcvTec='t1';
+const mcvD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const mcvFmt=d=>d?d.toLocaleDateString('pt-BR',{month:'2-digit',year:'numeric'}):'';
+const mcvTempo=n=>n<60?n+' dias':Math.floor(n/30)+' meses'+(n%30>=5?' e '+(n%30)+' dias':'');
+/* Regra do Robson: estadias seguidas no mesmo parque contam como UM projeto (tempo somado); projeto com menos de 30 dias não entra. */
+function mcvProjetos(est){const hj=hoje0(),L=est.map(e=>({p:e[0],c:e[1],a:mcvD(e[2]),b:mcvD(e[3])})).filter(e=>e.a).sort((x,y)=>x.a-y.a),B=[];
+ L.forEach(e=>{const fim=e.b||hj,d=Math.round((fim-e.a)/864e5)+1,u=B[B.length-1];if(u&&u.p===e.p&&u.c===e.c){u.fim=e.b;u.dias+=d}else B.push({p:e.p,c:e.c,ini:e.a,fim:e.b,dias:d})});
+ return{lista:B.filter(x=>x.dias>=30),fora:B.filter(x=>x.dias<30).length}}
+function mcvDoc(t){const R=mcvProjetos(t.est),CV=(t.cursos||[]).filter(c=>{const d=mcvD(c[1]);return d&&d>=hoje0()}),H='font-weight:700;margin:14px 0 4px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#055384',td='padding:5px 8px;border-bottom:1px solid #e3ebf2;font-size:12px;text-align:left';
+ return `<div style="background:#fff;color:#111;font:13px/1.5 Arial,sans-serif;padding:30px 34px;border:1px solid #cfd8e3;border-radius:10px;text-align:left">
+ <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #055384;padding-bottom:8px"><div><div style="font:800 11px Arial;letter-spacing:.08em;color:#4A6791">MINI-CURRÍCULO</div><div style="font:800 20px Arial;color:#055384">${escH(t.n)}</div><div style="color:#4A6791">${escH(t.fn)} · ${escH(t.nivel)}</div></div><div style="font:800 12px Arial;color:#055384;text-align:right">EXTREME WIND<br><span style="font-weight:400;color:#4A6791">Blade Services</span></div></div>
+ <div style="${H}">Cursos e certificações válidos</div>${CV.length?`<table style="width:100%;border-collapse:collapse"><tr><th style="${td};color:#4A6791">Curso</th><th style="${td};color:#4A6791">Válido até</th></tr>${CV.map(c=>`<tr><td style="${td}">${escH(c[0])}</td><td style="${td}">${mcvFmt(mcvD(c[1]))}</td></tr>`).join('')}</table>`:'<div style="color:#666">Nenhum curso válido cadastrado.</div>'}<div style="font-size:11px;color:#888;margin-top:4px">Só aparecem cursos com validade em dia na data de emissão. Fonte real: planilha de treinamentos da Segurança (EHS), ainda não ligada.</div>
+ <div style="${H}">Projetos na Extreme Wind</div>
+ ${R.lista.length?`<table style="width:100%;border-collapse:collapse"><tr><th style="${td};color:#4A6791">Parque</th><th style="${td};color:#4A6791">Cliente</th><th style="${td};color:#4A6791">Período</th><th style="${td};color:#4A6791">Tempo</th><th style="${td};color:#4A6791">Serviço</th></tr>${R.lista.map(x=>{const tp=MCV_TIPO[mcvK(x.p,x.c)];return `<tr><td style="${td}">${escH(x.p)}</td><td style="${td}">${escH(x.c)}</td><td style="${td}">${mcvFmt(x.ini)} a ${x.fim?mcvFmt(x.fim):'atual'}</td><td style="${td}">${mcvTempo(x.dias)}</td><td style="${td}">${tp?escH(tp):'<i style="color:#b26b00">a classificar</i>'}</td></tr>`}).join('')}</table>`:'<div style="color:#666">Sem projeto de 30 dias ou mais.</div>'}
+ <div style="font-size:11px;color:#888;margin-top:4px">Projetos com menos de 30 dias não são listados. Estadias seguidas no mesmo parque contam como um projeto.</div>
+ <div style="${H}">Experiência anterior</div>${t.ant.length?t.ant.map(a=>`<div>${escH(a)}</div>`).join(''):'<div style="color:#666">Sem experiência anterior cadastrada.</div>'}
+ <div style="font-size:11px;color:#888;margin-top:4px">Experiência anterior é informada pelo próprio técnico no currículo e não foi verificada pela Extreme Wind.</div></div>`}
+function mcvAbaSet(a){mcvAba=a;go('minicv')}
+function mcvSel(id){mcvTec=id;go('minicv')}
+function mcvTipo(i,v){const p=MCV_PARQUES[i];if(v)MCV_TIPO[mcvK(p[0],p[1])]=v;else delete MCV_TIPO[mcvK(p[0],p[1])];mcvSalva();const e=document.getElementById('mcvCont');if(e)e.textContent=Object.keys(MCV_TIPO).length+' de '+MCV_PARQUES.length+' classificados'}
+function mcvImprimir(id){const t=MCV_TEC.find(x=>x.id===id);if(!t)return;const w=window.open('','_blank');if(!w){alert('O navegador bloqueou a janela. Libere pop-ups para imprimir.');return}w.document.write('<!doctype html><meta charset="utf-8"><title>Mini-Currículo</title><body style="margin:0;padding:20px">'+mcvDoc(t)+'</body>');w.document.close();setTimeout(()=>w.print(),400)}
+function mcvView(){const t=MCV_TEC.find(x=>x.id===mcvTec)||MCV_TEC[0],tab=(a,l)=>`<button class="btn ${mcvAba===a?'':'sec'}" onclick="mcvAbaSet('${a}')">${l}</button>`;
+ let h=head('Pessoas','Mini-Currículo','Resumo do técnico para enviar a clientes: projetos na Extreme Wind (com tempo e serviço) e experiência anterior.')+`<div class="note" style="margin:8px 0 12px"><b>Protótipo.</b> Os técnicos abaixo são fictícios. A regra e a lista de parques são reais (Diário de Bordo). Os técnicos reais virão da planilha Master e do Diário, atrás do login, sem dados de pessoas neste arquivo.</div><div class="row" style="margin-bottom:12px">${tab('cur','Mini-currículos')}${tab('cat','Catálogo de projetos')}</div>`;
+ if(mcvAba==='cat'){const n=Object.keys(MCV_TIPO).length;
+  h+=`<div class="card"><div class="lab">Tipo de serviço por parque</div><p style="font-size:13px;color:var(--cinza);margin:6px 0 10px">O Diário de Bordo só registra deslocamento. O RH marca aqui o serviço de cada parque, uma vez. O mini-currículo de todos os técnicos usa esta tabela. <b id="mcvCont">${n} de ${MCV_PARQUES.length} classificados</b></p>
+  <table><tr><th>Parque</th><th>Cliente</th><th>Tipo de serviço</th></tr>${MCV_PARQUES.map((p,i)=>`<tr><td>${escH(p[0])}</td><td>${escH(p[1])}</td><td><select onchange="mcvTipo(${i},this.value)" style="padding:6px 8px;border-radius:10px;border:1px solid var(--nevoa);font:600 12px Montserrat"><option value="">—</option>${MCV_TIPOS.map(x=>`<option${MCV_TIPO[mcvK(p[0],p[1])]===x?' selected':''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`}
+ else{h+=`<div class="row" style="margin-bottom:12px;gap:10px"><label style="font-size:12px;color:var(--cinza)">Técnico<select onchange="mcvSel(this.value)" style="display:block;padding:8px 10px;border-radius:12px;border:1px solid var(--nevoa);font:600 13px Montserrat">${MCV_TEC.map(x=>`<option value="${x.id}"${x.id===t.id?' selected':''}>${escH(x.n)}</option>`).join('')}</select></label><button class="btn" style="align-self:flex-end" onclick="mcvImprimir('${t.id}')">Gerar PDF</button></div>${mcvDoc(t)}`}
+ return h}
 const V={
 inicio:()=>{
  const bl=ADM.filter(a=>admInfo(a,PK).bloq).length;
@@ -1117,6 +1160,7 @@ como:()=>head('Principal','Como funciona','Regras que o portal usa. Consulta, n�
  <div class="card"><div class="lab">O que o Chico grava no cadastro</div><div style="font-size:12px;line-height:1.6;margin-top:6px"><b>Dados pessoais:</b> nome, telefone, e-mail, data de nascimento, cidade/UF. <b>Experiência:</b> empresa, função, período e tempo (meses). <b>Certificações</b> (GWO, IRATA com nível, NRs). <b>Cursos extras. Idiomas. Especialidades.</b> Origem, indicado por, data de recebimento e marcadores de vaga. <b>Sem CPF, RG ou dados bancários.</b> O arquivo do currículo é descartado depois da leitura.</div></div>
  ${(()=>{const X=indMes();return `<div class="note" style="margin:14px 0"><b>De onde vêm os números.</b> ${X.corte?`Até ${X.corte}: planilha base (currículos, entrevista RH e técnica pelas datas que ela tem). A partir de ${X.corte}: tudo que o portal registra, com data.`:'Ainda não há registro do portal. Tudo vem da planilha base.'} Só <b>${X.comData}</b> de ${PEOPLE.length} currículos têm data de inscrição na planilha base, então os meses antigos de currículos recebidos ficam abaixo do real. <b>Contratações finalizadas e vagas canceladas só existem a partir do registro do portal</b> (a planilha base não tem essas datas). Os números começam a contar quando as ações são feitas no portal: abrir e cancelar vaga, selecionar, dar feedback de entrevista e marcar contratação finalizada.</div>`})()}`,
 contr:()=>novosAdm()+board('adm'),
+minicv:()=>mcvView(),
 fichas:()=>head('Pessoas','Fichas','Uma ficha única por pessoa. Cada setor vê só o que seu perfil permite.')
  +`<div class="filters"><select><option>Todos os status</option><option>Ativo parque</option><option>Reservas</option><option>Aguardando convocação</option><option>Indisponível</option></select><select><option>Todas as funções</option></select><select><option>Todos os clientes</option></select></div>
  <div class="card" style="overflow-x:auto"><table><tr><th>Mat.</th><th>Nome</th><th>Função</th><th>Status</th>${can('contato')||can('contato_min')?'<th>Telefone</th>':''}${can('cpf')?'<th>CPF</th>':''}${can('contrato')?'<th>Contrato</th>':''}${can('salario')?'<th>Salário</th>':''}${can('aso')?'<th>ASO</th>':''}</tr>
