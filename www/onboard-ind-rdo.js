@@ -77,7 +77,7 @@ function doLog(linhas,D){
     var k=ch.slice(0,4).join('|'),h=String(l.data_hora||'');
     if(!ult[k]||h>=String(ult[k].data_hora||''))ult[k]=l;
   });
-  var ev=[],cards=[],ks={};
+  var ev=[],cards=[],ks={},exc=[],rest={};
   Object.keys(ult).forEach(function(k){
     var l=ult[k];if(l.bloco!=='b2'&&l.bloco!=='b3')return;
     var m=/^(\d{4})-(\d{2})$/.exec(String(l.mes||''));if(!m)return;
@@ -92,8 +92,11 @@ function doLog(linhas,D){
       if(ini&&fe&&pz&&String(l.estimado||'')!=='SIM'){ev.push(Object.assign({},base,{ind:'prazo',etapa:l.etapa,y:fe.y,m:fe.m,real:dd(ini.t,fe.t),prev:dd(ini.t,pz.t),v:1,key:kp}));ks[kp]=1}
     }
     else if(t==='ETAPA_REPROVADA'){ev.push(Object.assign({},base,{ind:'rep',etapa:l.etapa,y:y,m:mo,v:1,key:k}));ks[k]=1}
+    else if(t==='PROJETO_EXCLUIDO'){exc.push({l:l,k:k,y:y,m:mo,cli:cli,bl:bl})}
+    else if(t==='PROJETO_RESTAURADO'){var pid=String(l.park_id||''),hh=String(l.data_hora||'');if(!rest[pid]||hh>rest[pid])rest[pid]=hh}
     else if(t==='TECNICO_RETIRADO'){ev.push(Object.assign({},base,{ind:'ret',tec:String(l.tecnico||'').trim()||'—',mot:l.detalhe||'Sem motivo informado',etapa:String(l.etapa||'').replace(/^[\d.]+\s*/,'')||'—',y:y,m:mo,v:1,key:k}));ks[k]=1}
   });
+  exc.forEach(function(o){var pid=String(o.l.park_id||'');if(rest[pid]&&rest[pid]>=String(o.l.data_hora||''))return;ev.push({cli:o.cli,bloco:o.bl,parque:o.l.parque,log:1,ind:'proj',esp:String(o.l.especialista||'').trim().toUpperCase()||'Sem especialista',y:o.y,m:o.m,v:1,key:o.k});ks[o.k]=1});
   var nao=function(x){return !(x.key&&ks[x.key])};
   return {ev:D.ev.filter(nao).concat(ev),cards:D.cards.filter(nao).concat(cards),snap:D.snap,nLog:Object.keys(ult).length};
 }
@@ -181,7 +184,7 @@ function render(){
   var anos=Object.keys(yrs).map(Number).sort();
   var f=function(a){return noAno(filtra(a))};
   var cards=f(D.cards),ev=function(ind){return f(D.ev.filter(function(x){return x.ind===ind}))};
-  var conc=ev('conc'),atr=ev('atr'),rep=ev('rep'),ret=ev('ret'),pz=ev('prazo');
+  var conc=ev('conc'),atr=ev('atr'),rep=ev('rep'),ret=ev('ret'),pz=ev('prazo'),proj=ev('proj');
   var snap=filtra(D.snap);
   var atrAb=atr.filter(function(x){return x.aberto});
   var mReal=pz.length?tot(pz.map(function(x){return x.real}))/pz.length:null,mPrev=pz.length?tot(pz.map(function(x){return x.prev}))/pz.length:null;
@@ -200,7 +203,7 @@ function render(){
   h+='<div class="note">Contagem por mês: projetos criados pela data de abertura do card; os demais indicadores pela data do evento. Evento sem data registrada ou com data estimada entra em Dezembro/2026 (mês de implantação). Só entram cards dos Blocos 2 e 3.</div>';
 
   CLI_ORD=allCli.slice();
-  var IND=[['cards','Projetos criados',cards],['conc','Etapas concluídas',conc],['atr','Atrasos',atr],['rep','Reprovações',rep],['ret','Exclusões',ret]];
+  var IND=[['cards','Projetos criados',cards],['conc','Etapas concluídas',conc],['atr','Atrasos',atr],['rep','Reprovações',rep],['proj','Projetos excluídos',proj],['ret','Técnicos retirados',ret]];
 
   /* 1 visao geral do mes */
   var serGeral=IND.map(function(x,i){return {n:x[1],c:CAT[i],v:mensal(x[2])}});
@@ -216,19 +219,28 @@ function render(){
    +det('Ver tabela',tabela('Cliente',linhasSoma(soma(cur[2],'cli')),{acum:1}));
 
   /* 3 exclusoes e cancelamentos */
+  var rkE={};proj.forEach(function(x){var e=x.esp||'Sem especialista';(rkE[e]=rkE[e]||{t:0,c:{}});rkE[e].t++;rkE[e].c[x.cli]=(rkE[e].c[x.cli]||0)+1});
+  var clsE=Array.from(new Set(proj.map(function(x){return x.cli}))).sort(function(p,q){return CLI_ORD.indexOf(p)-CLI_ORD.indexOf(q)});
+  var rowsE=Object.keys(rkE).map(function(e){var seg=[],ou=0;clsE.forEach(function(c){var v=rkE[e].c[c]||0;if(!v)return;if(CLI_ORD.indexOf(c)<CAT.length)seg.push({n:c,c:corCli(c),v:v});else ou+=v});if(ou)seg.push({n:'Outros',c:OUTROS,v:ou});return {k:e,t:rkE[e].t,seg:seg}}).sort(function(p,q){return q.t-p.t||(p.k<q.k?-1:1)});
+  var lgE=clsE.filter(function(c){return CLI_ORD.indexOf(c)<CAT.length}).map(function(c){return {n:c,c:corCli(c)}});if(clsE.some(function(c){return CLI_ORD.indexOf(c)>=CAT.length}))lgE.push({n:'Outros',c:OUTROS});
+  h+='<h3 class="ih">3 · Exclusões de projetos (por especialista do cliente)</h3><div class="it">Projetos dos Blocos 2 e 3 excluídos do portal, agrupados pelo especialista do cliente responsável. Total no período: <b>'+proj.length+'</b>.</div>';
+  if(!rowsE.length)h+='<div class="vz">Sem projetos excluídos no período.</div>';
+  else h+=legenda('pe',lgE,0)+hbarEmp(rowsE,null,'Projetos excluídos por especialista')
+   +det('Ver tabela',(function(){var t='<div class="tw"><table><tr><th>Especialista</th><th>Projeto</th><th>Cliente</th><th>Bloco</th><th>Mês</th></tr>';proj.slice().sort(function(a,b){return (a.esp<b.esp?-1:a.esp>b.esp?1:0)||(a.m-b.m)}).forEach(function(x){t+='<tr><td>'+esc(x.esp)+'</td><td>'+esc(x.parque||'')+'</td><td>'+esc(x.cli)+'</td><td>'+esc(x.bloco)+'</td><td>'+MES[x.m]+'/'+x.y+'</td></tr>'});return t+'</table></div>'})());
+  /* tecnicos retirados */
   var porMot=ST.divEx==='mot',sx=porMot?serieMot(ret):serieCli(ret);
-  h+='<h3 class="ih">3 · Exclusões (técnicos retirados do processo)</h3><div class="sel"><label class="it" style="margin:0">Dividir por <select onchange="rdoIndSet(\'divEx\',this.value)"><option value="mot"'+(porMot?' selected':'')+'>Motivo</option><option value="cli"'+(porMot?'':' selected')+'>Cliente</option></select></label></div>'
+  h+='<h3 class="ih">Técnicos retirados do processo</h3><div class="sel"><label class="it" style="margin:0">Dividir por <select onchange="rdoIndSet(\'divEx\',this.value)"><option value="mot"'+(porMot?' selected':'')+'>Motivo</option><option value="cli"'+(porMot?'':' selected')+'>Cliente</option></select></label></div>'
    +legenda('ex',sx,1)+barSvg('ex',MES,sx,true,'Exclusões por mês')
    +det('Ver tabela',tabela('Motivo',linhasSoma(soma(ret,'mot'),MOT),{acum:1})+tabela('Cliente',linhasSoma(soma(ret,'cli')),{semTotal:0}));
   /* ranking de especialistas */
   var rt={},mots=ordena(Array.from(new Set(ret.map(function(x){return x.mot}))),MOT);
   ret.forEach(function(x){var t=x.tec||'—';(rt[t]=rt[t]||{t:0,m:{}});rt[t].t++;rt[t].m[x.mot]=(rt[t].m[x.mot]||0)+1});
   var rk=Object.keys(rt).map(function(k){return {k:k,t:rt[k].t,seg:mots.filter(function(m){return rt[k].m[m]}).map(function(m){return {n:m,c:CAT[mots.indexOf(m)%CAT.length],v:rt[k].m[m]}})}}).sort(function(p,q){return q.t-p.t||(p.k<q.k?-1:1)});
-  h+='<div class="sub2">Especialistas com mais exclusões (top 10)</div>';
+  h+='<div class="sub2">Técnicos mais retirados (top 10)</div>';
   if(!rk.length)h+='<div class="vz">Sem exclusões no período.</div>';
-  else h+=legenda('rk',mots.map(function(m,i){return {n:m,c:CAT[i%CAT.length]}}),0)+hbarEmp(rk.slice(0,10),null,'Especialistas com mais exclusões')
-   +det('Ver tabela',(function(){var t='<div class="tw"><table><tr><th>Especialista</th>'+mots.map(function(m){return '<th>'+esc(m)+'</th>'}).join('')+'<th class="t">Total</th></tr>';rk.forEach(function(r){t+='<tr><td>'+esc(r.k)+'</td>'+mots.map(function(m){var v=rt[r.k].m[m]||0;return '<td class="'+(v?'':'z')+'">'+(v||'·')+'</td>'}).join('')+'<td class="t">'+r.t+'</td></tr>'});return t+'</table></div>'})());
-  h+='<div class="it">Cancelamento de projeto inteiro (Excluir no card) ainda não entra aqui: esse evento não é gravado no histórico de eventos, só no PDF do Dropbox.</div>';
+  else h+=legenda('rk',mots.map(function(m,i){return {n:m,c:CAT[i%CAT.length]}}),0)+hbarEmp(rk.slice(0,10),null,'Técnicos mais retirados')
+   +det('Ver tabela',(function(){var t='<div class="tw"><table><tr><th>Técnico</th>'+mots.map(function(m){return '<th>'+esc(m)+'</th>'}).join('')+'<th class="t">Total</th></tr>';rk.forEach(function(r){t+='<tr><td>'+esc(r.k)+'</td>'+mots.map(function(m){var v=rt[r.k].m[m]||0;return '<td class="'+(v?'':'z')+'">'+(v||'·')+'</td>'}).join('')+'<td class="t">'+r.t+'</td></tr>'});return t+'</table></div>'})());
+  h+='<div class="it">Projetos excluídos antes de dezembro/2026 não estão no histórico de eventos; os lançados manualmente aparecem em Dezembro/2026.</div>';
 
   /* 4 onde os tecnicos estao hoje */
   var etapas=ordena(Array.from(new Set(snap.map(function(x){return x.etapa}))),ETORD.concat(['Concluído']));

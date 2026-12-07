@@ -2949,6 +2949,12 @@
       inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') salvar(); if (e.key === 'Escape') fim(false); });
     });
   }
+  // Registro (nao bloqueante) da exclusao/restauracao de projeto dos Blocos 2 e 3 no RD_Eventos, com o especialista do cliente.
+  function logExclusao(park, tipo){
+    try {
+      apiPost({ action:'registrarExclusao', tipo: tipo, parkId: park.ParkID, parque: park.NomeParque || '', cliente_final: park.Cliente || '', fabricante: park.Fabricante || '', especialista: park.Especialista || '', bloco: park.Bloco || '', origem: 'tempo_real' }).catch(function(){});
+    } catch (e) {}
+  }
   async function deletePark(p){
     const isBlank = !!p.Placeholder;
     const nome = (p.NomeParque || '').trim() || 'este projeto';
@@ -2984,6 +2990,7 @@
     DATA.parques = DATA.parques.filter(function(r){ return r.ParkID !== p.ParkID; });
     DATA.equipe = DATA.equipe.filter(function(r){ return r.ParkID !== p.ParkID; });
     DATA.aprovados = DATA.aprovados.filter(function(r){ return r.ParkID !== p.ParkID; });
+    if (!isBlank && (blocoOrigem === 'b2' || blocoOrigem === 'b3')) logExclusao(snapshot.park, 'PROJETO_EXCLUIDO');
     // Mostra a caixinha de desfazer ANTES de re-renderizar: assim, mesmo que
     // algo dê errado ao redesenhar a tela, a exclusão já foi confirmada pelo
     // servidor e o "Desfazer" continua disponível pra reverter.
@@ -3019,6 +3026,7 @@
       // Recria o parque e tudo que estava vinculado a ele (mesmo ParkID, mesma
       // Ordem), pra reaparecer no mesmo lugar de antes dentro do Bloco 1.
       const parkResp = await apiPost({ action:'addRow', sheet:'RD_Parques', template: snapshot.park });
+      if (!snapshot.park.Placeholder && (snapshot.park.Bloco === 'b2' || snapshot.park.Bloco === 'b3')) logExclusao(snapshot.park, 'PROJETO_RESTAURADO');
       const restoredPark = Object.assign({}, snapshot.park, { _row: parkResp && parkResp.result ? parkResp.result.newRow : null });
       DATA.parques.push(restoredPark);
       for (const eq of snapshot.equipe){
