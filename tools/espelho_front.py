@@ -36,6 +36,28 @@ def log(msg):
     print(msg, flush=True)
 
 
+# 07/12/2026 (Robson): ajustes aplicados POR CIMA da copia do Dropbox, enquanto o arquivo la nao os tiver.
+# Cada item e (trecho antigo, trecho novo); so troca se o antigo existir exatamente uma vez. Se o Dropbox ja vier
+# com o ajuste (trecho antigo ausente), nada acontece. Quando o Dropbox for atualizado, este bloco pode sair.
+AJUSTES = {
+    "rdo-equipes.js": [
+        ("/\\b(GWO|BST|ART|ASO|LOTO|CORDAS)\\b/i.test(a.textContent)",
+         "/\\b(GWO|BST|ART|ASO|LOTO|CORDAS|IRATA)\\b/i.test(a.textContent)"),
+        ("var CURSOS = [['bst', 'BST'], ['art', 'ART'], ['cordas', 'CORDAS'], ['aso', 'ASO'], ['loto', 'LOTO']];\n  var OBRIG = { bst: 1, art: 1, aso: 1 };",
+         "/* 07/12/2026 (Robson): so treinamentos GLOBAIS (nivel IRATA N1/N2/N3 + GWO). A planilha da Seguranca hoje so tem BST e ART dos GWO; BRT/BTT/BTTE entram aqui quando a coluna existir. CORDAS/ASO/LOTO saem da tela. */\n  var CURSOS = [['bst', 'BST'], ['art', 'ART']];\n  var OBRIG = { bst: 1, art: 1 };"),
+    ],
+}
+
+
+def aplicar_ajustes(nome, dados):
+    texto = dados.decode("utf-8")
+    for velho, novo in AJUSTES.get(nome, []):
+        if texto.count(velho) == 1:
+            texto = texto.replace(velho, novo)
+            log("[ajuste] %s: aplicado (%s...)" % (nome, velho[:40].strip()))
+    return texto.encode("utf-8")
+
+
 def sintaxe_ok(dados):
     with tempfile.NamedTemporaryFile(suffix=".js", delete=False) as f:
         f.write(dados)
@@ -60,6 +82,7 @@ def main():
             log("[conflito] %s: %d copia(s) em conflito; usando %s" % (
                 nome, copias, "a copia em conflito mais recente" if usar != remoto else "o original (mais recente)"))
         dados = baixar_um(tok, NS, usar)
+        dados = aplicar_ajustes(nome, dados)
         alvo = os.path.join("www", nome)
         atual = open(alvo, "rb").read() if os.path.isfile(alvo) else None
         erros = []
