@@ -1667,7 +1667,7 @@
     var pai = tbl.parentNode, box = null, s = tbl.previousElementSibling;
     while (s && s.classList.contains('cert-alertas')) {
       if (s.classList.contains('cv-alertas')) box = s;
-      else Array.prototype.forEach.call(s.children, function (a) { if (/\b(GWO|BST|ART|ASO|LOTO|CORDAS|IRATA)\b/i.test(a.textContent)) a.style.display = 'none'; });
+      else Array.prototype.forEach.call(s.children, function (a) { if (/\b(GWO|BST|ART|ASO|LOTO|CORDAS)\b/i.test(a.textContent)) a.style.display = 'none'; });
       s = s.previousElementSibling;
     }
     itens.sort(function (a, b) { return a.x.dias - b.x.dias; });
