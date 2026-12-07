@@ -2828,8 +2828,8 @@
         box.innerHTML = '<div style="padding:3px 0; opacity:.85">' + itens.length + ' cronograma' + (itens.length === 1 ? '' : 's') + (filtrado ? ' (de ' + total + ' na busca)' : '') + '</div>' + itens.map(function(it){
           const d = String(it.quando || '').slice(0, 10).split('-').reverse().join('/');
           const ev = it.evento === 'avancar' ? 'foi para Parques Ativos' : 'excluído (cancelado)';
-          const pend = it.arquivo ? '' : ' <i>(PDF sendo gerado, aguarde até 30 min)</i>';
-          const link = it.arquivo ? ' · <a href="' + HIST_DROPBOX + '?preview=' + encodeURIComponent(it.arquivo) + '" target="_blank" rel="noopener">Abrir PDF</a>' : '';
+          const pend = !it.arquivo ? ' <i>(PDF sendo gerado, aguarde até 30 min)</i>' : (!it.link ? ' <i>(link de download sendo gerado, aguarde até 30 min)</i>' : '');
+          const link = (it.arquivo && /^https:\/\/(www\.)?dropbox\.com\//.test(String(it.link || ''))) ? ' · <a href="' + esc(it.link) + '" target="_blank" rel="noopener">Baixar PDF</a>' : '';
           return '<div style="padding:5px 0; border-bottom:1px solid rgba(128,150,170,.3)"><b>' + esc(d) + '</b> · ' + esc(it.nome) + ' · ' + ev + pend + link + '</div>';
         }).join('');
       } catch (err){ box.textContent = 'Erro ao buscar o histórico.'; }
