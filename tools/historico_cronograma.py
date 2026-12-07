@@ -23,6 +23,25 @@ def subir(tok, caminho, dados):
     arg = json.dumps({"path": "ns:%s/%s" % (NS, caminho), "mode": "add", "autorename": True, "mute": True}, ensure_ascii=True)
     http("https://content.dropboxapi.com/2/files/upload", {"Authorization": "Bearer " + tok, "Dropbox-API-Arg": arg,
          "Content-Type": "application/octet-stream"}, dados, 240)
+def link_pdf(tok, caminho):
+    """Link publico de DOWNLOAD (dl=1) do PDF, para quem nao tem login no Dropbox. Se falhar, devolve '' (o PDF continua valendo)."""
+    path = "ns:%s/%s" % (NS, caminho)
+    hdr = {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}
+    def chamar(ep, corpo):
+        return json.loads(http("https://api.dropboxapi.com/2/sharing/" + ep, hdr, json.dumps(corpo, ensure_ascii=True).encode(), 60))
+    try:
+        try:
+            u = chamar("create_shared_link_with_settings", {"path": path, "settings": {"requested_visibility": "public", "audience": "public", "access": "viewer"}})["url"]
+        except urllib.error.HTTPError as e:
+            corpo = e.read().decode("utf-8", "ignore")
+            if "shared_link_already_exists" not in corpo: raise RuntimeError(corpo[:200])
+            ls = chamar("list_shared_links", {"path": path, "direct_only": True}).get("links", [])
+            if not ls: raise RuntimeError("link existente nao encontrado")
+            u = ls[0]["url"]
+        return re.sub(r"([?&])dl=0", r"\1dl=1", u) if "dl=" in u else u + ("&" if "?" in u else "?") + "dl=1"
+    except Exception as e:
+        log("[AVISO] sem link de download (%s)" % str(e)[:160]); return ""
+
 def br(iso):
     m = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(iso or ""))
     return "%s/%s/%s" % (m.group(3), m.group(2), m.group(1)) if m else ("sem data" if iso == "sd" else (str(iso) if iso else "—"))
@@ -88,13 +107,18 @@ def main():
     j = json.loads(http(url + "?" + urllib.parse.urlencode({"chave": ch}), t=60))
     if not j.get("ok"): raise RuntimeError("receptor recusou: %s" % j.get("error"))
     pend = j.get("pendentes", []); log("Pendentes: %d" % len(pend))
-    if not pend: return 0
+    semlink = j.get("semlink", []); log("Sem link de download: %d" % len(semlink))
+    if not pend and not semlink: return 0
     tok = token(); ok = 0
+    for it in semlink:  # PDFs ja gravados antes que ainda nao tem link de download
+        lk = link_pdf(tok, PASTA + "/" + it["arquivo"])
+        if lk: http(url + "?" + urllib.parse.urlencode({"chave": ch, "acao": "link", "id": it["id"], "link": lk}), t=60)
     for ev in pend:
         data = (ev.get("quando") or "")[:10] or datetime.date.today().isoformat()
         nome = "%s - %s - %s.pdf" % (data, seguro(ev.get("nome")), "avancou p Bloco 1" if ev["evento"] == "avancar" else "excluido cancelado")
         subir(tok, PASTA + "/" + nome, pdf(ev, os.environ.get("WWW_DIR", "www")))
-        http(url + "?" + urllib.parse.urlencode({"chave": ch, "acao": "feito", "id": ev["id"], "arquivo": nome}), t=60)
+        lk = link_pdf(tok, PASTA + "/" + nome)
+        http(url + "?" + urllib.parse.urlencode({"chave": ch, "acao": "feito", "id": ev["id"], "arquivo": nome, "link": lk}), t=60)
         ok += 1
     log("PDFs gravados: %d de %d." % (ok, len(pend))); return 0
 
