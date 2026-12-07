@@ -798,17 +798,19 @@ function admInd(){const L=PEOPLE.filter(p=>p.contr&&!p.d).map(p=>({p,d:admDias(p
 /* ---------- Tempo de seleção: do momento em que a pessoa é selecionada para a vaga até a diretoria aprovar ---------- */
 const diasEnt=(a,b)=>Math.max(0,Math.round((b-a)/864e5));
 function selTempos(c){const L=EVT.filter(e=>String(e.c)===String(c.id)).map(e=>({t:e.t,d:e.d||'',dt:dhDate(e.dh)})).filter(x=>x.dt);let s=-1;L.forEach((x,i)=>{if(x.t==='SELECIONADO_VAGA')s=i});if(s<0)return null;const R=L.slice(s),f=(t,re,from)=>{for(let i=from;i<R.length;i++)if(R[i].t===t&&(!re||re.test(R[i].d)))return i;return -1};
- const a=f('ENTREVISTA_RH',/^APROVADO/,1),b=a<0?-1:f('ENTREVISTA_TEC',/^APROVADO/,a+1),g=b<0?-1:f('CURRICULO_APROVADO',/^DIRETORIA/,b+1),P=[R[0].dt,a>=0?R[a].dt:null,b>=0?R[b].dt:null,g>=0?R[g].dt:null],ult=P.filter(Boolean).pop(),hj=hoje0();
- return{ini:P[0],ok:g>=0,e:[P[1]?diasEnt(P[0],P[1]):null,P[2]?diasEnt(P[1],P[2]):null,P[3]?diasEnt(P[2],P[3]):null],total:P[3]?diasEnt(P[0],P[3]):null,naEtapa:diasEnt(ult,hj),noProc:diasEnt(P[0],P[3]||hj)}}
-const selCont=c=>{if(c.d||c.e<1)return'';const t=selTempos(c);return t?`<br><small style="color:var(--cinza)"><b>Dia ${t.naEtapa+1}</b> nesta etapa · Dia ${t.noProc+1} no processo</small>`:''};
+ const a=f('ENTREVISTA_RH',/^APROVADO/,1),b=a<0?-1:f('ENTREVISTA_TEC',/^APROVADO/,a+1),g=b<0?-1:f('CURRICULO_APROVADO',/^DIRETORIA/,b+1),h=g<0?-1:f('CURRICULO_APROVADO',/^CONTRATAR/,g+1),P=[R[0].dt,a>=0?R[a].dt:null,b>=0?R[b].dt:null,g>=0?R[g].dt:null,h>=0?R[h].dt:null],ult=P.filter(Boolean).pop(),hj=hoje0();
+ /* A seleção termina quando o DP clica em Contratar e a pessoa passa para o RH (Admissão). */
+ return{ini:P[0],ok:h>=0,e:[P[1]?diasEnt(P[0],P[1]):null,P[2]?diasEnt(P[1],P[2]):null,P[3]?diasEnt(P[2],P[3]):null,P[4]?diasEnt(P[3],P[4]):null],total:P[4]?diasEnt(P[0],P[4]):null,naEtapa:diasEnt(ult,hj),noProc:diasEnt(P[0],P[4]||hj)}}
+const selCont=c=>{if(c.d||c.e<1)return'';const t=selTempos(c);return t&&!t.ok?`<br><small style="color:var(--cinza)"><b>Dia ${t.naEtapa+1}</b> nesta etapa · Dia ${t.noProc+1} no processo</small>`:''};
 function selInd(){const T=CURR.filter(c=>c.id!=null).map(c=>({c,t:selTempos(c)})).filter(x=>x.t),av=a=>{a=a.filter(v=>v!=null);return a.length?a.reduce((s,v)=>s+v,0)/a.length:null},
  fim=T.filter(x=>x.t.ok),ab=T.filter(x=>!x.t.ok&&!x.c.d&&x.c.e>=1),par=ab.slice().sort((x,y)=>y.t.naEtapa-x.t.naEtapa)[0],
  box=(v,t,s)=>`<div style="background:var(--gelo);border-radius:16px;padding:10px 14px;flex:1;min-width:150px"><div class="m" style="font-size:24px;color:var(--noite);font-weight:800">${v}</div><div style="font-size:12px;font-weight:700;color:var(--steel)">${t}</div><div style="font-size:11px;color:var(--cinza)">${s}</div></div>`,n=k=>T.filter(x=>x.t.e[k]!=null).length;
  return `<div class="card" style="margin-bottom:16px"><div class="lab">Tempo de seleção · atualizado todo dia (${hoje0().toLocaleDateString('pt-BR')})</div><div class="row" style="gap:10px;margin-top:8px">
- ${box(fmt1(av(fim.map(x=>x.t.total))),'Média para selecionar','em dias, da seleção para a vaga até a diretoria aprovar · '+fim.length+' pessoa'+(fim.length===1?'':'s'))}
+ ${box(fmt1(av(fim.map(x=>x.t.total))),'Média da seleção completa','em dias, da seleção para a vaga até passar para o RH (Contratar) · '+fim.length+' pessoa'+(fim.length===1?'':'s'))}
  ${box(fmt1(av(T.map(x=>x.t.e[0]))),'Até a entrevista RH','média em dias · '+n(0)+' pessoa'+(n(0)===1?'':'s'))}
  ${box(fmt1(av(T.map(x=>x.t.e[1]))),'Até a entrevista técnica','média em dias · '+n(1)+' pessoa'+(n(1)===1?'':'s'))}
  ${box(fmt1(av(T.map(x=>x.t.e[2]))),'Até a diretoria aprovar','média em dias · '+n(2)+' pessoa'+(n(2)===1?'':'s'))}
+ ${box(fmt1(av(T.map(x=>x.t.e[3]))),'Da aprovação até passar ao RH','média em dias · '+n(3)+' pessoa'+(n(3)===1?'':'s'))}
  ${box(ab.length,'Em seleção hoje',ab.length?'média de '+fmt1(av(ab.map(x=>x.t.noProc+1)))+' dias no processo':'ninguém em aberto')}
  ${box(par?'Dia '+(par.t.naEtapa+1):'—','Mais parada na etapa',par?String(par.c.n).replace(/&amp;/g,'&'):'sem pendências')}</div>
  ${T.length?'':'<div style="font-size:12px;color:var(--cinza);margin-top:8px">Os números aparecem a partir da primeira pessoa selecionada para uma vaga.</div>'}</div>`}
