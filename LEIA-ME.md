@@ -15,6 +15,12 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.6.1 — 07/12/2026
+**Envios Logísticos (`www/dashboard-envios-logisticos.html`): sai o quadro "Solicitação de Materiais (portal)"**
+- A pedido do administrador do portal, saem da página o quadro "Solicitação de Materiais (portal)" (tabela `#portalEnvios`) e o contador "No portal, sem lançamento na planilha" (`#acaoCountPortal`). O quadro foi criado na v1.5.0.
+- O gerador (`_scripts/gerar_dashboards.py`, no Dropbox) passou a remover o quadro em toda rodada (`_sem_quadro_portal`), então ele não volta pelo `sync-envios` nem pelo `gerar-dashboards`.
+- O portal continua sendo lido só para tirar do "Aguardando assinatura" o que já foi entregue ou validado lá.
+
 ### v1.6.0 — 04/12/2026
 **Reunião Diária (`www/rdo-equipes.js`): certificações com validade, vindas da planilha da Segurança**
 - A coluna **Certificação** dos 3 blocos mostra o nível (N1/N2/N3, tirado do texto gravado) e um selo por curso, achado pela matrícula do titular:

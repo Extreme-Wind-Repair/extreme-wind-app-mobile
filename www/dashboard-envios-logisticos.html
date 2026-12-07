@@ -246,7 +246,6 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
     <div class="aberto-badge"><div class="n" id="acaoCountAlmox">49</div><div class="l">Ações Almoxarifado</div></div>
     <div class="aberto-badge"><div class="n" id="acaoCountLog">7</div><div class="l">Ações Logística</div></div>
     <div class="aberto-badge warn"><div class="n" id="acaoCountAssinatura">4</div><div class="l">Aguardando Assinatura</div></div>
-    <div class="aberto-badge warn"><div class="n" id="acaoCountPortal">22</div><div class="l">No portal, sem lançamento na planilha</div></div>
   </div>
 
   <h3 style="font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px;">Ações Almoxarifado</h3>
@@ -337,70 +336,6 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
   </table>
   </div>
 
-  <h3 style="font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:20px 0 8px;">Solicitação de Materiais (portal)</h3>
-  <p class="panel-note">Requisições dos cards do portal em Separação, Envio e Em deslocamento, e as concluídas ou canceladas nos últimos 15 dias. Em amarelo, as que ainda não foram lançadas na planilha da Logística. Fonte: aba ENVIOS_PORTAL da planilha do portal (histórico em ENVIOS_PORTAL_HIST).</p>
-  <div class="tablewrap">
-  <table>
-    <thead><tr><th>Card</th><th>Requisição</th><th>Projeto</th><th>Situação no portal</th><th>Desde</th><th>Foto do comprovante</th><th>Assinatura</th><th>Planilha da Logística</th></tr></thead>
-    <tbody id="portalEnvios">
-    <tr class="row-warn"><td>REQ-051-2026</td><td>REQ-051-2026</td><td>Tucano</td><td>Separação</td><td></td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-115-2026</td><td>REQ-115-2026</td><td>VSM</td><td>Separação</td><td></td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr><td>REQ-120-2026</td><td>REQ-120-2026</td><td>KIT MITIGAÇÃO - TUCANO 1</td><td>Separação</td><td></td><td>—</td><td>—</td><td>Linha 847</td></tr>
-    <tr><td>REQ-121-2026</td><td>REQ-121-2026</td><td>KIT MITIGAÇÃO - TUCANO 2</td><td>Separação</td><td></td><td>—</td><td>—</td><td>Linha 848</td></tr>
-    <tr><td>REQ-122-2026</td><td>REQ-122-2026</td><td>KIT MITIGAÇÃO - UDV 1</td><td>Separação</td><td></td><td>—</td><td>—</td><td>Linha 849</td></tr>
-    <tr><td>REQ-123-2026</td><td>REQ-123-2026</td><td>KIT MITIGAÇÃO - UDV 2</td><td>Separação</td><td></td><td>—</td><td>—</td><td>Linha 850</td></tr>
-    <tr><td>REQ-124-2026</td><td>REQ-124-2026</td><td>KIT MITIGAÇÃO - SÃO VITOR 1</td><td>Separação</td><td></td><td>—</td><td>—</td><td>Linha 851</td></tr>
-    <tr><td>REQ-125-2026</td><td>REQ-125-2026</td><td>KIT MITIGAÇÃO - SÃO VITOR 2</td><td>Separação</td><td></td><td>—</td><td>—</td><td>Linha 852</td></tr>
-    <tr><td>REQ-126-2026</td><td>REQ-126-2026</td><td>KIT MITIGAÇÃO - VENTOS SERRA DO MEL</td><td>Separação</td><td></td><td>—</td><td>—</td><td>Linha 853</td></tr>
-    <tr><td>REQ-064-2026</td><td>REQ-064-2026</td><td>EPIs -  VENTOS DA SERRA DO MEL</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 736</td></tr>
-    <tr><td>REQ-094-2026</td><td>REQ-322-MCO-2026</td><td>Chapadinha</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 814</td></tr>
-    <tr><td>REQ-094-2026</td><td>REQ-467-ETA-2026</td><td>Chapadinha</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 793</td></tr>
-    <tr><td>REQ-094-2026</td><td>REQ-468-ETA-2026</td><td>Chapadinha</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 794</td></tr>
-    <tr><td>REQ-094-2026</td><td>REQ-469-ETA-2026</td><td>Chapadinha</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 795</td></tr>
-    <tr><td>REQ-094-2026</td><td>REQ-478-EFE-2026</td><td>Chapadinha</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 796</td></tr>
-    <tr><td>REQ-095-2026</td><td>REQ-325-MCO-2026</td><td>Chapadinha 2</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 815</td></tr>
-    <tr><td>REQ-095-2026</td><td>REQ-470-ETA-2026</td><td>Chapadinha 2</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 797</td></tr>
-    <tr><td>REQ-095-2026</td><td>REQ-471-ETA-2026</td><td>Chapadinha 2</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 798</td></tr>
-    <tr><td>REQ-095-2026</td><td>REQ-472-ETA-2026</td><td>Chapadinha 2</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 799</td></tr>
-    <tr><td>REQ-095-2026</td><td>REQ-479-EFE-2026</td><td>Chapadinha 2</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Linha 800</td></tr>
-    <tr class="row-warn"><td>REQ-108-2026</td><td>4124</td><td>EPIs - VENTOS DO PIAUÍ 1</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-108-2026</td><td>4125</td><td>EPIs - VENTOS DO PIAUÍ 1</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-108-2026</td><td>4127</td><td>EPIs - VENTOS DO PIAUÍ 1</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-109-2026</td><td>4126</td><td>EPIs - VENTOS DO PIAUÍ 2</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-109-2026</td><td>4128</td><td>EPIs - VENTOS DO PIAUÍ 2</td><td>Envio (Logística)</td><td></td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-112-2026</td><td>4129</td><td>EPIs - SÃO VITOR 1</td><td>Envio (Logística)</td><td>07/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr><td>REQ-113-2026</td><td>REQ-329-MCO-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Linha 831</td></tr>
-    <tr><td>REQ-113-2026</td><td>REQ-497-EFE-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Linha 830</td></tr>
-    <tr class="row-warn"><td>REQ-113-2026</td><td>REQ-498-EFE-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-113-2026</td><td>REQ-507-ETA-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-113-2026</td><td>REQ-508-ETA-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-113-2026</td><td>REQ-509-ETA-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-113-2026</td><td>REQ-512-ETA-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-113-2026</td><td>REQ-513-ETA-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-113-2026</td><td>REQ-514-ETA-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr><td>REQ-113-2026</td><td>REQ-515-ETA-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Linha 832</td></tr>
-    <tr><td>REQ-113-2026</td><td>REQ-516-ETA-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Linha 833</td></tr>
-    <tr class="row-warn"><td>REQ-113-2026</td><td>REQ-517-ETA-2026</td><td>Cajuina 1</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr><td>REQ-114-2026</td><td>REQ-518-ETA-2026</td><td>Cajuina 2</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Linha 834</td></tr>
-    <tr><td>REQ-114-2026</td><td>REQ-519-ETA-2026</td><td>Cajuina 2</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Linha 835</td></tr>
-    <tr><td>REQ-114-2026</td><td>REQ-520-ETA-2026</td><td>Cajuina 2</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>Aguardando validação</td><td>Linha 836</td></tr>
-    <tr class="row-warn"><td>REQ-116-2026</td><td>4130</td><td>EPIs - CAJUINA 1</td><td>Envio (Logística)</td><td>07/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-116-2026</td><td>4133</td><td>EPIs - CAJUINA 1</td><td>Envio (Logística)</td><td>07/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-116-2026</td><td>4136</td><td>EPIs - CAJUINA 1</td><td>Envio (Logística)</td><td>07/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-117-2026</td><td>4134</td><td>EPIs - CAJUINA 2</td><td>Envio (Logística)</td><td>07/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr class="row-warn"><td>REQ-117-2026</td><td>4135</td><td>EPIs - CAJUINA 2</td><td>Envio (Logística)</td><td>07/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr><td>REQ-118-2026</td><td>REQ-521-ETA-2026</td><td>VSM</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>Aguardando validação</td><td>Linha 837</td></tr>
-    <tr><td>REQ-118-2026</td><td>REQ-522-ETA-2026</td><td>VSM</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Linha 838</td></tr>
-    <tr><td>REQ-118-2026</td><td>REQ-523-ETA-2026</td><td>VSM</td><td>Envio (Logística)</td><td>04/12/2026</td><td>—</td><td>—</td><td>Linha 839</td></tr>
-    <tr class="row-warn"><td>REQ-119-2026</td><td>4137</td><td>EPIs - OITIS 1</td><td>Envio (Logística)</td><td>07/12/2026</td><td>—</td><td>—</td><td>Não lançada</td></tr>
-    <tr><td>REQ-055-2026</td><td>REQ-260-ETA-2026</td><td>Serra do Mel</td><td>Em deslocamento</td><td>07/12/2026</td><td>—</td><td>Aguardando validação</td><td>Linha 581</td></tr>
-    <tr><td>REQ-055-2026</td><td>REQ-261-ETA-2026</td><td>Serra do Mel</td><td>Em deslocamento</td><td>07/12/2026</td><td>—</td><td>Aguardando validação</td><td>Linha 582</td></tr>
-    <tr><td>REQ-055-2026</td><td>REQ-262-ETA-2026</td><td>Serra do Mel</td><td>Em deslocamento</td><td>07/12/2026</td><td>—</td><td>Aguardando validação</td><td>Linha 583</td></tr>
-    <tr><td>REQ-055-2026</td><td>REQ-293-MCO-2026</td><td>Serra do Mel</td><td>Em deslocamento</td><td>07/12/2026</td><td>—</td><td>—</td><td>Linha 579</td></tr>
-    <tr><td>REQ-055-2026</td><td>REQ-389-EFE-2026</td><td>Serra do Mel</td><td>Em deslocamento</td><td>07/12/2026</td><td>—</td><td>Aguardando validação</td><td>Linha 713</td></tr>
-    </tbody>
-  </table>
-  </div>
   </div>
 </div>
 
