@@ -1599,8 +1599,9 @@
    Só exibição: clicar na célula continua abrindo o texto gravado. Se o servidor não responder o modo novo, tudo fica como antes. */
 (function () {
   'use strict';
-  var CURSOS = [['bst', 'BST'], ['art', 'ART'], ['cordas', 'CORDAS'], ['aso', 'ASO'], ['loto', 'LOTO']];
-  var OBRIG = { bst: 1, art: 1, aso: 1 };
+  /* 07/12/2026 (Robson): so treinamentos GLOBAIS (nivel IRATA N1/N2/N3 + GWO). A planilha da Seguranca hoje so tem BST e ART dos GWO; BRT/BTT/BTTE entram aqui quando a coluna existir. CORDAS/ASO/LOTO saem da tela. */
+  var CURSOS = [['bst', 'BST'], ['art', 'ART']];
+  var OBRIG = { bst: 1, art: 1 };
   var DIAS_ALERTA = 15, RECARGA = 600000;
   var VAL = null, EM = '', pedido = null, at = 0;
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -1667,7 +1668,7 @@
     var pai = tbl.parentNode, box = null, s = tbl.previousElementSibling;
     while (s && s.classList.contains('cert-alertas')) {
       if (s.classList.contains('cv-alertas')) box = s;
-      else Array.prototype.forEach.call(s.children, function (a) { if (/\b(GWO|BST|ART|ASO|LOTO|CORDAS)\b/i.test(a.textContent)) a.style.display = 'none'; });
+      else Array.prototype.forEach.call(s.children, function (a) { if (/\b(GWO|BST|ART|ASO|LOTO|CORDAS|IRATA)\b/i.test(a.textContent)) a.style.display = 'none'; });
       s = s.previousElementSibling;
     }
     itens.sort(function (a, b) { return a.x.dias - b.x.dias; });
