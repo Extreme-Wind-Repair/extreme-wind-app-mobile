@@ -45,6 +45,8 @@ AJUSTES = {
          "/\\b(GWO|BST|ART|ASO|LOTO|CORDAS|IRATA)\\b/i.test(a.textContent)"),
         ("var CURSOS = [['bst', 'BST'], ['art', 'ART'], ['cordas', 'CORDAS'], ['aso', 'ASO'], ['loto', 'LOTO']];\n  var OBRIG = { bst: 1, art: 1, aso: 1 };",
          "/* 07/12/2026 (Robson): so treinamentos GLOBAIS (nivel IRATA N1/N2/N3 + GWO). A planilha da Seguranca hoje so tem BST e ART dos GWO; BRT/BTT/BTTE entram aqui quando a coluna existir. CORDAS/ASO/LOTO saem da tela. */\n  var CURSOS = [['bst', 'BST'], ['art', 'ART']];\n  var OBRIG = { bst: 1, art: 1 };"),
+        ("try { r = await window.apiPost({ action: 'finalizePark', parkId: id }); }",
+         "try { r = await ((typeof EWAuth === 'object' && EWAuth && EWAuth.post) ? EWAuth.post({ action: 'finalizePark', parkId: id }) : window.apiPost({ action: 'finalizePark', parkId: id })); }"),
     ],
 }
 
