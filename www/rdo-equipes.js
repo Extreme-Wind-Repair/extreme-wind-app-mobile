@@ -811,7 +811,7 @@
       'Se o card foi criado por engano, use "Excluir projeto".')) return;
     b.disabled = true; b.textContent = 'Finalizando…';
     var r;
-    try { r = await window.apiPost({ action: 'finalizePark', parkId: id }); } catch (e) { r = { ok: false, motivo: 'conexão: ' + e.message }; }
+    try { r = await ((typeof EWAuth === 'object' && EWAuth && EWAuth.post) ? EWAuth.post({ action: 'finalizePark', parkId: id }) : window.apiPost({ action: 'finalizePark', parkId: id })); } catch (e) { r = { ok: false, motivo: 'conexão: ' + e.message }; }
     if (!r || r.ok === false) {
       var m = (r && (r.motivo || r.error)) || 'erro desconhecido';
       if (m === 'SO_BLOCO1') m = 'só dá para finalizar card ativo do Bloco 1';
