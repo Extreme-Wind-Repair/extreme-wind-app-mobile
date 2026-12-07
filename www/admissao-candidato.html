@@ -104,10 +104,10 @@ function home(){var p=pct(),dk=docsOk(),fOk=p>=100,tot=DOCS.length;hero();
  var msg=D.sent?'Tudo enviado. Bom trabalho!':fOk?'Formulário pronto. Agora é só enviar os documentos.':p?'Você já está em '+p+'%. Vamos continuar?':'Bem-vindo, '+esc(D.pre.nome.split(' ')[0])+'! São só 3 passos.';
  $('app').innerHTML=chico(D.sent?'08_bom_trabalho':'02_combinado','Chico diz',msg)+
  (function(){var a=asoLer();return a?'<div class="tile ok"><div class="num" style="color:#1f8a5b">1</div><div style="flex:1"><h3>Exame admissional (ASO)</h3><small><b>'+esc(a.dt.split("-").reverse().join("/"))+' às '+esc(a.hr)+'</b></small><small>'+esc(a.clin)+' · '+esc(a.cid)+'</small><small>'+esc(a.end)+' · '+esc(a.fone)+'</small>'+(a.ob?'<small>'+esc(a.ob)+'</small>':'')+'</div><span class="chip ok">Agendado</span></div>':'<div class="tile off"><div class="num" style="color:#5E6B7A">1</div><div style="flex:1"><h3>Exame admissional (ASO)</h3><small>O RH ainda vai agendar a data, o horário e a clínica.</small></div><span class="chip">Aguardando</span></div>'})()+
- '<div class="tile'+(fOk?' ok':'')+'"><div class="num">2</div><div style="flex:1"><h3>Seu formulário</h3><div class="bar"><i style="width:'+p+'%"></i></div><small>'+p+'% preenchido</small></div><button class="btn" onclick="D.sec=0;form()">'+(p>20?'Continuar':'Começar')+'</button></div>'+
+ '<div class="tile'+(fOk?' ok':'')+'"><div class="num">2</div><div style="flex:1"><h3>Seu formulário</h3><div class="bar"><i style="width:'+p+'%"></i></div><small>'+p+'% preenchido</small></div><button class="btn" onclick="D.sec=0;telaForm()">'+(p>20?'Continuar':'Começar')+'</button></div>'+
  '<div class="tile'+(fOk?'':' off')+'"><div class="num">3</div><div style="flex:1"><h3>Envio de documentos</h3><small>'+(fOk?dk+' de '+tot+' enviados':'Libera depois do formulário')+'</small></div><button class="btn" '+(fOk?'':'disabled')+' onclick="docs()">Enviar</button></div>'+
  (D.sent?'<div class="note"><b>Tudo enviado.</b> O RH vai conferir seus documentos e avisar se faltar algo.</div>':'')+
- '<div class="demo">Protótipo com dados fictícios. <a class="link" onclick="reset()">Recomeçar</a></div>'}
+ '<div class="demo">Protótipo com dados fictícios. <a class="link" onclick="reset()">Recomeçar</a> · <a class="link" onclick="docs()">Ir direto aos documentos (teste)</a></div>'}
 /* Protótipo: o app lê o agendamento que o RH salvou no portal (mesmo navegador). No sistema real, vem do servidor. */
 function asoLer(){try{var a=JSON.parse(localStorage.getItem('ew_aso_proto')||'{}');return a['-1']||null}catch(e){return null}}
 function reset(){D={ok:false,pre:D.pre,f:{},deps:[],docs:{},sec:0,sent:false};save();login()}
@@ -117,19 +117,19 @@ function fld(f){var k=f[0],t=f[2],o=f[3],pre=f[4]&&!(D.f[k]!=null&&D.f[k]!==D.pr
  return h+'<input id="f_'+k+'" type="'+ty+'" value="'+esc(v)+'" class="'+cl.trim()+'"'+ex+'>'}
 function ler(){SEC[D.sec][1].forEach(function(f){var e=$('f_'+f[0]);if(e)D.f[f[0]]=e.value.trim()});if(D.sec===2)lerDeps()}
 function lerDeps(){D.deps=D.deps.map(function(d,i){return{n:$('dn'+i).value.trim(),c:$('dc'+i).value.trim(),d:$('dd'+i).value,p:$('dp'+i).value}})}
-function form(){var s=SEC[D.sec],n=SEC.length;hero('Passo '+(D.sec+1)+' de '+n+' · '+s[0]);var h=chico(s[4],'Chico diz',s[3])+'<div class="card"><div class="bar" style="margin-bottom:10px"><i style="width:'+Math.round(100*(D.sec+1)/n)+'%"></i></div>'+head(s[0]);
+function telaForm(){var s=SEC[D.sec],n=SEC.length;hero('Passo '+(D.sec+1)+' de '+n+' · '+s[0]);var h=chico(s[3],'Chico diz',s[2])+'<div class="card"><div class="bar" style="margin-bottom:10px"><i style="width:'+Math.round(100*(D.sec+1)/n)+'%"></i></div>'+head(s[0]);
  if(D.sec===2){h+=D.deps.map(function(d,i){return '<div class="dep"><label>Nome</label><input id="dn'+i+'" value="'+esc(d.n)+'"><label>CPF</label><input id="dc'+i+'" inputmode="numeric" value="'+esc(d.c)+'" oninput="this.value=mCpf(this.value)"><label>Data de nascimento</label><input id="dd'+i+'" type="date" value="'+esc(d.d)+'"><label>Parentesco</label><select id="dp'+i+'">'+['Filho(a) até 24 anos','Pai ou mãe','Avô ou avó','Irmão(ã)'].map(function(x){return '<option'+(x===d.p?' selected':'')+'>'+x+'</option>'}).join('')+'</select><div style="margin-top:8px"><button class="btn sm sec" onclick="rmDep('+i+')">Remover</button></div></div>'}).join('')+'<div style="margin-top:12px"><button class="btn sec" onclick="addDep()">+ Adicionar dependente</button></div>'+(D.deps.length?'':'<div class="note">Sem dependentes? É só seguir.</div>')}
  else h+=s[1].map(fld).join('');
  h+='<div class="err" id="fe"></div></div><div class="foot"><button class="btn sec" onclick="voltar()">'+(D.sec?'Voltar':'Início')+'</button><button class="btn" onclick="avancar()">'+(D.sec===n-1?'Concluir':'Continuar')+'</button></div>';
  $('app').innerHTML=h;window.scrollTo(0,0)}
-function addDep(){lerDeps();D.deps.push({n:'',c:'',d:'',p:'Filho(a) até 24 anos'});save();form()}
-function rmDep(i){lerDeps();D.deps.splice(i,1);save();form()}
-function voltar(){ler();save();if(D.sec)D.sec--;else{home();return}form()}
+function addDep(){lerDeps();D.deps.push({n:'',c:'',d:'',p:'Filho(a) até 24 anos'});save();telaForm()}
+function rmDep(i){lerDeps();D.deps.splice(i,1);save();telaForm()}
+function voltar(){ler();save();if(D.sec)D.sec--;else{home();return}telaForm()}
 function avancar(){ler();var s=SEC[D.sec],bad=false;
  if(D.sec!==2){s[1].forEach(function(f){var e=$('f_'+f[0]),v=e.value.trim(),ruim=!v||(f[2]==='p'&&!cpfOk(v));e.classList.toggle('bad',ruim);if(ruim)bad=true})}
  else D.deps.forEach(function(d,i){['dn','dc','dd'].forEach(function(p){var e=$(p+i),ruim=!e.value.trim()||(p==='dc'&&!cpfOk(e.value));e.classList.toggle('bad',ruim);if(ruim)bad=true})});
  if(bad){$('fe').textContent='Confira os campos em vermelho.';return}
- save();if(D.sec<SEC.length-1){D.sec++;save();form()}else{D.sec=0;save();home()}}
+ save();if(D.sec<SEC.length-1){D.sec++;save();telaForm()}else{D.sec=0;save();home()}}
 function cep(v){v=v.replace(/\D/g,'');if(v.length!==8)return;fetch('https://viacep.com.br/ws/'+v+'/json/').then(function(r){return r.json()}).then(function(j){if(j.erro)return;[['rua',j.logradouro],['bairro',j.bairro],['cidade',j.localidade],['uf',j.uf]].forEach(function(p){var e=$('f_'+p[0]);if(e&&p[1]&&!e.value)e.value=p[1]})}).catch(function(){})}
 function docs(){hero('Um documento de cada vez');var n=docsOk(),h=chico('06_pedido_recebido','Chico diz',n?n+' de '+DOCS.length+' recebidos. Falta pouco!':'Tire a foto na hora ou escolha um arquivo (foto ou PDF).')+'<div class="card"><div class="bar" style="margin-bottom:6px"><i style="width:'+Math.round(100*n/DOCS.length)+'%"></i></div>'+head('Envio de documentos');
  DOCS.forEach(function(d,i){var s=D.docs[d[0]];h+='<div class="doc"><div class="n'+(s?' ok':'')+'">'+(s?'✓':i+1)+'</div><div style="flex:1"><b style="font-size:14px">'+d[1]+'</b>'+(s?'<div style="font-size:12px;color:var(--cinza)">'+esc(s)+'</div>':'')+'</div><div style="display:flex;gap:6px;flex-direction:column"><label class="btn sm" style="margin:0;text-align:center;cursor:pointer">Câmera<input type="file" accept="image/*" capture="environment" hidden onchange="envia(\''+d[0]+'\',this)"></label><label class="btn sm sec" style="margin:0;text-align:center;cursor:pointer">Arquivo<input type="file" accept="image/*,application/pdf" hidden onchange="envia(\''+d[0]+'\',this)"></label></div></div>'});
