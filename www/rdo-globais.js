@@ -44,6 +44,11 @@
       box.dataset.glob = chave;
     });
   }
+  /* 07/12/2026 (Robson): coluna Certificacao mais larga, selos em 2 colunas (N1 BST / ART BTT-E ...) */
+  var css = document.createElement('style');
+  css.textContent = 'td.cert-td{min-width:215px}' +
+    'td.cert-td .tech-cert-badges.cv-box{display:grid;grid-template-columns:repeat(2,max-content);gap:5px 6px;align-items:start}';
+  document.head.appendChild(css);
   var ag = 0;
   function roda() { if (ag) return; ag = requestAnimationFrame(function () { ag = 0; try { aplicar(); } catch (e) { } }); }
   new MutationObserver(roda).observe(document.body, { childList: true, subtree: true });
