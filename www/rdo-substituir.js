@@ -1,0 +1,195 @@
+/* RDO-SUBSTITUIR v1 (07/12/2026, Robson): botao "Substituir tecnico" ao lado de "+ Novo projeto".
+   Fluxo: projeto (Bloco 2/3) -> tecnico a sair -> motivo -> sugestoes de 1 tecnico (mesmas regras do Novo projeto) -> aplica no card.
+   Aplica pelo rdo-cronograma.js (RDCron.substituir): retira o tecnico (historico/motivo) e indica o novo (cronograma novo).
+   Sugestoes: indicarEquipes do servidor de login (mesmas regras de equipe); aqui sai 1 nome por vez (membros das equipes sugeridas, sem repetir e sem quem ja esta no card).
+   Arquivo proprio (nao espelhado do Dropbox). Para desligar: remova o <script src="rdo-substituir.js"> da pagina. */
+(function () {
+  'use strict';
+  if (window.RDSubstituir) return;
+  var G = function (n) { try { return (0, eval)(n); } catch (e) { return undefined; } };
+  var PERFIS_OK = ['ADMIN', 'EDITOR', 'SERVICO'];
+  var MOTIVOS = ['Convocado para outro Projeto Extreme', 'Desligamento', 'Indisponibilidade do técnico'];
+  var CLIENTES = [['ge', 'GE'], ['siemens', 'Siemens'], ['nordex', 'Nordex']];
+  var ATIVIDADES = [['inspecao_cordas', 'Inspeção (cordas)', 'c'], ['mcu', 'MCU (cordas)', 'c'], ['reparo_cordas', 'Reparo (cordas)', 'c'],
+    ['troca_tip', 'Troca de TIP (cordas)', 'c'], ['tower_light', 'Tower light (cordas)', 'c'], ['hibrida', 'Híbrida (cordas + solo/interna)', 'c'],
+    ['reparo_solo', 'Reparo solo', 's'], ['inspecao_solo', 'Inspeção solo', 's'], ['inspecao_interna', 'Inspeção interna', 's']];
+  var UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function permitido() {
+    try { var i = (typeof EWAuth === 'object' && EWAuth && EWAuth.info) ? EWAuth.info() : null; return !!(i && PERFIS_OK.indexOf(String(i.perfil)) >= 0); } catch (e) { return false; }
+  }
+  function curto(n) { var p = String(n || '').split(/\s[—–-]\s|\s\(/)[0].trim().split(/\s+/); return p.length > 2 ? p[0] + ' ' + p[p.length - 1] : p.join(' '); }
+  function nota1(n) { return (typeof n === 'number' && isFinite(n)) ? n.toFixed(1).replace('.', ',') : ''; }
+
+  var CSS = [
+    '#rdsOv{position:fixed;inset:0;background:rgba(3,69,111,.55);z-index:99999;display:none;align-items:center;justify-content:center;padding:16px}',
+    '#rdsOv .rds-bx{background:var(--rdw,#fff);color:var(--text,#1E2B38);border:1px solid var(--line,#9CC7E8);border-radius:12px;width:min(560px,100%);max-height:88vh;overflow:auto;padding:18px 20px;font:400 13px "Open Sans",sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.35)}',
+    '#rdsOv h3{font:800 16px Montserrat,sans-serif;color:var(--noite,#03456F);margin:0 0 4px}',
+    '#rdsOv h3::after{content:"";display:block;width:36px;height:3px;background:var(--ceu,#3477C3);margin-top:4px;border-radius:2px}',
+    '#rdsOv p{margin:10px 0 8px;color:var(--cinza,#5E6B7A)}',
+    '#rdsOv label{display:block;font:700 10px Montserrat,sans-serif;text-transform:uppercase;color:var(--cinza,#5E6B7A);margin:8px 0 3px}',
+    '#rdsOv select{width:100%;font:600 13px "Open Sans",sans-serif;padding:6px 8px;border:1px solid var(--line,#9CC7E8);border-radius:6px;background:var(--panel,#fff);color:var(--text,#1E2B38)}',
+    '#rdsOv .rds-g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}',
+    '#rdsOv .op,#rdsOv .rds-btn{display:block;width:100%;text-align:left;margin:6px 0 0;padding:8px 10px;border:1px solid var(--line,#9CC7E8);border-radius:8px;background:var(--panel,#fff);color:var(--text,#1E2B38);font:600 13px "Open Sans",sans-serif;cursor:pointer}',
+    '#rdsOv .op:hover:not([disabled]){background:var(--gelo,#E1EEF6)}',
+    '#rdsOv .op[disabled]{opacity:.5;cursor:not-allowed}',
+    '#rdsOv .op small{display:block;font-weight:400;color:var(--cinza,#5E6B7A);margin-top:2px}',
+    '#rdsOv .okb{background:#016596;border-color:#016596;color:#fff;text-align:center}',
+    '#rdsOv .cn{background:transparent;text-align:center;color:var(--cinza,#5E6B7A)}',
+    '#rdsOv .rds-msg{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--gelo,#E1EEF6);color:var(--noite,#03456F)}',
+    '#rdsOv .rds-err{background:#fdecea;color:#8a1c12}',
+    '#rdsBtn{margin-left:8px}'
+  ].join('\n');
+  function css() { if (document.getElementById('rdsCss')) return; var s = document.createElement('style'); s.id = 'rdsCss'; s.textContent = CSS; document.head.appendChild(s); }
+
+  var ov, bx, ST = {};
+  function overlay() {
+    if (ov) return ov;
+    ov = document.createElement('div'); ov.id = 'rdsOv'; bx = document.createElement('div'); bx.className = 'rds-bx'; ov.appendChild(bx); document.body.appendChild(ov);
+    ov.addEventListener('mousedown', function (e) { if (e.target === ov) fechar(); });
+    return ov;
+  }
+  function fechar() { if (ov) ov.style.display = 'none'; }
+  function abrir(html) { overlay(); css(); bx.innerHTML = html; ov.style.display = 'flex'; }
+
+  function parquesAtivos() {
+    var D = G('DATA'); var L = (D && D.parques) || [];
+    return L.filter(function (p) { return p && !p.Placeholder && (p.Bloco === 'b2' || p.Bloco === 'b3'); });
+  }
+  function nomeParque(p) { return String(p.NomeParque || p.ParkID || '').trim(); }
+
+  /* passo 1: projeto */
+  function passo1() {
+    var L = parquesAtivos();
+    if (!L.length) { abrir('<h3>Substituir técnico</h3><p>Nenhum projeto nos Blocos 2 ou 3.</p><button class="rds-btn cn">Fechar</button>'); bx.querySelector('.cn').onclick = fechar; return; }
+    abrir('<h3>Substituir técnico</h3><p>Em qual projeto?</p>' + L.map(function (p, i) { return '<button class="op" data-i="' + i + '"><b>' + esc(nomeParque(p)) + '</b><small>Bloco ' + String(p.Bloco).replace('b', '') + '</small></button>'; }).join('') + '<button class="rds-btn cn">Cancelar</button>');
+    bx.onclick = function (e) {
+      if (e.target.closest('.cn')) return fechar();
+      var o = e.target.closest('.op'); if (!o) return;
+      ST = { p: L[+o.dataset.i] }; passo2();
+    };
+  }
+
+  /* passo 2: quem sai */
+  function passo2() {
+    var E = window.RDCron && window.RDCron.estado ? window.RDCron.estado(ST.p.ParkID) : null;
+    if (!E) { abrir('<h3>Substituir técnico</h3><div class="rds-msg rds-err">Não consegui abrir o cronograma deste projeto. Abra o card (para ele carregar) e tente de novo.</div><button class="rds-btn cn">Fechar</button>'); bx.onclick = fechar; return; }
+    ST.E = E;
+    var itens = [];
+    E.tit.forEach(function (n, i) { if (n) itens.push({ g: 't', i: i, t: 'Titular ' + (i + 1), n: n }); });
+    E.bkp.forEach(function (n, i) { if (n) itens.push({ g: 'b', i: i, t: 'Backup ' + (i + 1), n: n }); });
+    if (!itens.length) { abrir('<h3>' + esc(nomeParque(ST.p)) + '</h3><div class="rds-msg">Este projeto não tem técnicos para substituir.</div><button class="rds-btn cn">Fechar</button>'); bx.onclick = fechar; return; }
+    abrir('<h3>' + esc(nomeParque(ST.p)) + '</h3><p>Quem sai?</p>' + itens.map(function (x, k) { return '<button class="op" data-k="' + k + '"><b>' + esc(x.t) + '</b> · ' + esc(curto(x.n)) + '</button>'; }).join('') + '<button class="rds-btn cn">Cancelar</button>');
+    bx.onclick = function (e) {
+      if (e.target.closest('.cn')) return fechar();
+      var o = e.target.closest('.op'); if (!o) return;
+      ST.sai = itens[+o.dataset.k]; passo3();
+    };
+  }
+
+  /* passo 3: motivo + parametros da busca */
+  function ufDoParque(p) {
+    var m = /\/\s*([A-Z]{2})\b/.exec(String(p.Cidade || '').toUpperCase()); if (m && UFS.indexOf(m[1]) >= 0) return m[1];
+    var e = String(p.Estado || '').trim().toUpperCase(); return UFS.indexOf(e) >= 0 ? e : '';
+  }
+  function opts(arr, vazio) { return '<option value="">' + vazio + '</option>' + arr.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join(''); }
+  function passo3() {
+    var uf = ufDoParque(ST.p), ext = /\(([^)]+)\)/.test(String(ST.p.Cidade || ''));
+    abrir('<h3>Substituir ' + esc(curto(ST.sai.n)) + '</h3><p>' + esc(nomeParque(ST.p)) + ' · ' + esc(ST.sai.t) + '</p>' +
+      '<label>Motivo da saída</label><select id="rdsMot">' + MOTIVOS.map(function (m, i) { return '<option value="' + i + '">' + esc(m) + '</option>'; }).join('') + '</select>' +
+      '<div class="rds-g"><div><label>Cliente (logo)</label><select id="rdsCli">' + opts(CLIENTES, 'Selecione…') + '</select></div>' +
+      '<div><label>Atividade</label><select id="rdsAtv">' + opts(ATIVIDADES, 'Selecione…') + '</select></div>' +
+      '<div><label>Abrangência</label><select id="rdsAbr"><option value="brasil"' + (ext ? '' : ' selected') + '>Brasil</option><option value="exterior"' + (ext ? ' selected' : '') + '>Exterior</option></select></div>' +
+      '<div><label>Local do projeto (UF)</label><select id="rdsUf"><option value="">Não informar</option>' + UFS.map(function (u) { return '<option value="' + u + '"' + (u === uf ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></div></div>' +
+      '<div id="rdsErr"></div><button class="rds-btn okb" id="rdsBusca">Buscar substitutos</button><button class="rds-btn cn">Cancelar</button>');
+    bx.onclick = function (e) {
+      if (e.target.closest('.cn')) return fechar();
+      if (e.target.id !== 'rdsBusca') return;
+      var v = function (id) { return bx.querySelector('#' + id).value; };
+      var cli = v('rdsCli'), atv = v('rdsAtv');
+      if (!cli || !atv) { bx.querySelector('#rdsErr').innerHTML = '<div class="rds-msg rds-err">Escolha cliente e atividade.</div>'; return; }
+      ST.mot = MOTIVOS[+v('rdsMot')];
+      ST.f = { cli: cli, atv: atv, abr: v('rdsAbr'), uf: v('rdsAbr') === 'exterior' ? '' : v('rdsUf'), dt: '', qtd: '3' };
+      ST.n = 0; ST.vistos = {}; ST.lista = [];
+      passo4();
+    };
+  }
+
+  /* passo 4: sugestoes */
+  function nomesDoCard() {
+    var E = ST.E, out = {};
+    E.tit.concat(E.bkp).forEach(function (n) { if (n) out[String(n).toUpperCase().replace(/\s+/g, ' ').trim()] = 1; });
+    return out;
+  }
+  function buscar() {
+    if (typeof EWAuth !== 'object' || !EWAuth || !EWAuth.post) return Promise.reject(new Error('Sem sessão. Entre de novo no portal.'));
+    var f = ST.f;
+    return EWAuth.post({ action: 'indicarEquipes', cli: f.cli, atv: f.atv, abr: f.abr, qtd: f.qtd, uf: f.uf, dt: f.dt, n: ST.n }).then(function (j) {
+      if (j && (j.motivo === 'NEGADO' || j.motivo === 'SESSAO')) throw new Error('Sem permissão ou sessão expirada.');
+      if (!j || j.ok !== true || !j.equipes) throw new Error(j && j.error ? j.error : (j && j.motivo ? 'servidor: ' + j.motivo : 'resposta inesperada'));
+      var jaNoCard = nomesDoCard(), novos = 0;
+      j.equipes.forEach(function (eq) {
+        (eq.membros || []).forEach(function (m) {
+          var chave = String(m.mat || m.nome), nn = String(m.nome || '').toUpperCase().replace(/\s+/g, ' ').trim();
+          if (!m.nome || ST.vistos[chave] || jaNoCard[nn]) return;
+          ST.vistos[chave] = 1; ST.lista.push(m); novos++;
+        });
+      });
+      return novos;
+    });
+  }
+  function desenhar(msg) {
+    var h = '<h3>Substituir ' + esc(curto(ST.sai.n)) + '</h3><p>' + esc(nomeParque(ST.p)) + ' · quem entra no lugar?</p>';
+    if (!ST.lista.length) h += '<div class="rds-msg">Nenhum substituto sugerido com esses critérios.</div>';
+    h += ST.lista.map(function (m, i) {
+      return '<button class="op" data-i="' + i + '"' + (m.indisp ? ' disabled' : '') + '><b>' + esc(m.nome) + '</b>' + (m.nivel ? ' (' + esc(m.nivel) + ')' : '') + (nota1(m.nota) ? ' · Nota ' + nota1(m.nota) : '') +
+        '<small>' + (m.indisp ? 'INDISPONÍVEL hoje — RH entrar em contato' : (m.hist ? 'Experiência comprovada na atividade' : 'Sem histórico comprovado na atividade')) + '</small></button>';
+    }).join('');
+    if (msg) h += '<div class="rds-msg rds-err">' + esc(msg) + '</div>';
+    h += '<button class="rds-btn" id="rdsMais">Mais sugestões</button><button class="rds-btn cn">Cancelar</button>';
+    bx.innerHTML = h;
+  }
+  function passo4() {
+    abrir('<h3>Substituir ' + esc(curto(ST.sai.n)) + '</h3><div class="rds-msg">Buscando substitutos…</div>');
+    buscar().then(function () { desenhar(); }).catch(function (e) { desenhar('Não consegui buscar (' + e.message + ').'); });
+    bx.onclick = function (e) {
+      if (e.target.closest('.cn')) return fechar();
+      if (e.target.id === 'rdsMais') { ST.n++; e.target.disabled = true; e.target.textContent = 'Buscando…'; buscar().then(function (n) { desenhar(n ? '' : 'Não há mais sugestões.'); }).catch(function (er) { desenhar('Não consegui buscar (' + er.message + ').'); }); return; }
+      var o = e.target.closest('.op'); if (!o || o.disabled) return;
+      ST.novo = ST.lista[+o.dataset.i]; passo5();
+    };
+  }
+
+  /* passo 5: confirmar e aplicar */
+  function passo5() {
+    abrir('<h3>Confirmar substituição</h3><p>' + esc(nomeParque(ST.p)) + '</p><div class="rds-msg"><b>' + esc(curto(ST.sai.n)) + '</b> sai (' + esc(ST.mot) + ')<br><b>' + esc(ST.novo.nome) + '</b> entra como ' + esc(ST.sai.t) + '.<br>O novo técnico começa o cronograma do zero.</div><button class="rds-btn okb" id="rdsOk">Confirmar</button><button class="rds-btn cn">Cancelar</button>');
+    bx.onclick = function (e) {
+      if (e.target.closest('.cn')) return fechar();
+      if (e.target.id !== 'rdsOk') return;
+      e.target.disabled = true; e.target.textContent = 'Aplicando…';
+      window.RDCron.substituir(ST.p.ParkID, ST.sai.g, ST.sai.i, ST.mot, ST.novo.nome).then(function (ok) {
+        bx.innerHTML = ok ? '<h3>Substituição feita</h3><div class="rds-msg"><b>' + esc(ST.novo.nome) + '</b> entrou no lugar de ' + esc(curto(ST.sai.n)) + ' em ' + esc(nomeParque(ST.p)) + '. O histórico guarda o motivo da saída.</div><button class="rds-btn cn">Fechar</button>' :
+          '<h3>Não foi possível</h3><div class="rds-msg rds-err">Não consegui aplicar no card. Nada foi alterado.</div><button class="rds-btn cn">Fechar</button>';
+        bx.onclick = fechar;
+      }).catch(function (er) { bx.innerHTML = '<h3>Erro</h3><div class="rds-msg rds-err">' + esc(er && er.message) + '. Confira o card antes de repetir.</div><button class="rds-btn cn">Fechar</button>'; bx.onclick = fechar; });
+    };
+  }
+
+  /* botao ao lado do "+ Novo projeto" */
+  function achaBotao() {
+    return Array.prototype.filter.call(document.querySelectorAll('button'), function (b) { return /^\s*\+?\s*Novo projeto\s*$/i.test(b.textContent) && b.id !== 'rdsBtn'; })[0];
+  }
+  function instalar() {
+    var nb = achaBotao(); if (!nb || document.getElementById('rdsBtn')) return;
+    if (!permitido()) return;
+    var b = document.createElement('button'); b.id = 'rdsBtn'; b.type = 'button'; b.className = nb.className; b.textContent = 'Substituir técnico';
+    b.onclick = passo1; nb.insertAdjacentElement('afterend', b);
+  }
+  function iniciar() {
+    instalar();
+    new MutationObserver(function () { instalar(); }).observe(document.body, { childList: true, subtree: true });
+    var n = 0, t = setInterval(function () { instalar(); if (++n > 40) clearInterval(t); }, 1500);
+  }
+  window.RDSubstituir = { abrir: passo1, versao: 1 };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
