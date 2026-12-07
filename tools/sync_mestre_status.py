@@ -273,6 +273,11 @@ def lista_tecnicos(dados):
     if not (cs and cn):
         raise RuntimeError("Colunas de nome/status nao encontradas pelo titulo.")
     ce, cb, ca, cr, cf, cp, ci = (_coluna(cel, t) for t in ("ESTADO", "BST", "ART", "RESUMO IGOR", "FUNCAO", "DATA DE VALIDADE", "INTERESSE"))
+    # 07/12/2026 (Robson): treinamentos globais que a VAGAS so marca (sem validade): BTT, BRT, BTT-E, LOTO GE (teorico ou autorizado)
+    cglob = [(rot, [_coluna(cel, t) for t in tits]) for rot, tits in (
+        ("BTT", ("BTT",)), ("BRT", ("BRT",)), ("BTT-E", ("BTT-E",)), ("LOTO GE", ("LOTO GE (TEORICO)", "LOTO AUTORIZADO GE")))]
+    nao = ("", "0", "NAO", "N", "NO", "FALSE", "-", "N/A", "NA")
+    contagem = {rot: 0 for rot, _ in cglob}
     out, vistos = [], set()
     for (c, r), v in sorted(cel.items(), key=lambda kv: kv[0][1]):
         if c != "A" or r <= 2:
@@ -291,7 +296,13 @@ def lista_tecnicos(dados):
         g = lambda col: str(cel.get((col, r), "")).strip() if col else ""  # noqa: E731
         attrs = {"uf": g(ce)[:2].upper(), "bst": g(cb) not in ("", "0"), "art": g(ca) not in ("", "0"), "nivel": g(cr)[:40],
                  "funcao": g(cf)[:40], "pass": _data_iso(g(cp)), "interesse": g(ci)[:20]}
+        tem = [rot for rot, cols in cglob if any(norm(g(col)) not in nao for col in cols if col)]
+        for rot in tem:
+            contagem[rot] += 1
+        attrs["glob"] = ",".join(tem)
         out.append([mat, nome, ctt, marca, attrs])  # v43: marca D/E = carga unica no portal; v55: atributos para o algoritmo
+    print("[globais VAGAS] colunas achadas: %s | com marca: %s" % (
+        {rot: [bool(x) for x in cols] for rot, cols in cglob}, contagem), flush=True)
     return out
 
 
