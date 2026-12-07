@@ -962,6 +962,7 @@
         TECS = {};
         j.tecnicos.forEach(function (r) { TECS[String(r[0])] = { mat: String(r[0]), nome: String(r[1] || ''), nivel: String(r[2] || ''), uf: String(r[3] || ''), certs: r[5] || [], n: norm(r[1]) }; });
         try { ['b1', 'b2', 'b3'].forEach(function (b) { renderBlock(b); }); } catch (e) { }
+        try { reconciliar(); } catch (e) { }
       }
     }).catch(function () { }).then(function () { pedido = null; });
     return pedido;
@@ -1007,6 +1008,42 @@
       });
     }
     return it.join(' + ');
+  }
+  /* 07/12/2026 (Robson): RECONCILIAÇÃO DA CERTIFICAÇÃO. O texto da célula só era gravado quando o técnico entrava na linha; se ele
+     ainda não estava na base naquele momento (ex.: 422 e 423) a célula ficava vazia, e mudança de nível na VAGAS MESTRE (RESUMO IGOR)
+     nunca chegava às linhas já criadas. Agora, ao carregar a base: (1) célula vazia recebe nível + BST/ART; (2) se o nível gravado
+     (N1/N2/N3) difere do da VAGAS MESTRE, troca SÓ o nível e mantém o resto do texto (ex.: "LOTO habilitado GE"). Nunca apaga nada. */
+  function reconciliar() {
+    if (typeof DATA === 'undefined' || !DATA.equipe || !DATA.parques || typeof colunasEquipe !== 'function' || typeof window.apiPost !== 'function') return;
+    var semAc = function (c) { return String(c).normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+    var fila = [];
+    DATA.equipe.forEach(function (row) {
+      var p = DATA.parques.filter(function (x) { return x.ParkID === row.ParkID; })[0];
+      if (!p || p.Placeholder || (p.Bloco !== 'b1' && p.Bloco !== 'b2' && p.Bloco !== 'b3')) return;
+      var nome = String(row.Val1 || '').split('=')[0].split(/\s[—–-]\s|\s\(/)[0];
+      if (!norm(nome)) return;
+      var mat = matDoNome(nome); if (!mat) return;
+      var cols = colunasEquipe(p), ci = cols.findIndex(function (c) { return /certifica/i.test(semAc(c)); });
+      if (ci < 0) return;
+      var f = 'Val' + (ci + 1), atual = String(row[f] == null ? '' : row[f]).trim(), novo = certsTexto(mat);
+      if (!novo) return;
+      var valor = null;
+      if (!atual) valor = novo;
+      else {
+        var na = atual.match(/\bN([123])\b/), nn = novo.match(/\bN([123])\b/);
+        if (na && nn && na[1] !== nn[1]) valor = atual.replace(/\bN[123]\b/, 'N' + nn[1]);
+      }
+      if (valor != null && valor !== atual) fila.push({ row: row, f: f, valor: valor });
+    });
+    if (!fila.length || fila.length > 30) return;   // mais que isso = algo estranho, não grava
+    var seq = Promise.resolve();
+    fila.forEach(function (it) {
+      seq = seq.then(function () {
+        return Promise.resolve(window.apiPost({ action: 'updateCell', sheet: 'RD_Equipe', row: it.row._row, field: it.f, value: it.valor, autoUnblank: false }))
+          .then(function (r) { if (r && r.ok !== false) it.row[it.f] = it.valor; }).catch(function () { });
+      });
+    });
+    seq.then(function () { setTimeout(function () { try { ['b1', 'b2', 'b3'].forEach(function (b) { renderBlock(b); }); } catch (e) { } }, 300); });
   }
   var ok = false;
   function instalar() {
