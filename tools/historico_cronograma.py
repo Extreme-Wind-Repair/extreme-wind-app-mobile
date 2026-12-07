@@ -48,6 +48,19 @@ def br(iso):
 def dd(a, b):
     try: return (datetime.date.fromisoformat(b[:10]) - datetime.date.fromisoformat(a[:10])).days
     except Exception: return None
+def baixar_pdf(tok, caminho):
+    arg = json.dumps({"path": "ns:%s/%s" % (NS, caminho)}, ensure_ascii=True)
+    return http("https://content.dropboxapi.com/2/files/download", {"Authorization": "Bearer " + tok, "Dropbox-API-Arg": arg}, b"", 240)
+def link_drive(url, ch, ev_id, nome, dados):
+    """07/12/2026: copia do PDF no Drive da conta (via receptor), link publico de download. Se falhar, devolve ''."""
+    try:
+        corpo = json.dumps({"chave": ch, "acao": "pdfdrive", "id": ev_id, "nome": nome, "b64": base64.b64encode(dados).decode()}).encode()
+        r = json.loads(http(url, {"Content-Type": "text/plain;charset=utf-8"}, corpo, 240))
+        if r.get("ok") and r.get("link"): return r["link"]
+        log("[AVISO] Drive recusou (%s)" % str(r.get("error"))[:60])
+    except Exception as e:
+        log("[AVISO] sem link do Drive (%s)" % str(e)[:120])
+    return ""
 def seguro(n): return re.sub(r'[\\/:*?"<>|]+', "-", str(n or "projeto")).strip()[:80] or "projeto"
 
 def pdf(ev, www="www"):
@@ -112,13 +125,19 @@ def main():
     tok = token(); ok = 0
     for it in semlink:  # PDFs ja gravados antes que ainda nao tem link de download
         lk = link_pdf(tok, PASTA + "/" + it["arquivo"])
+        if not lk:
+            try: lk = link_drive(url, ch, it["id"], it["arquivo"], baixar_pdf(tok, PASTA + "/" + it["arquivo"]))
+            except Exception as e: log("[AVISO] nao baixei o PDF para o Drive (%s)" % str(e)[:100])
+            continue  # o receptor ja gravou o link
         if lk: http(url + "?" + urllib.parse.urlencode({"chave": ch, "acao": "link", "id": it["id"], "link": lk}), t=60)
     for ev in pend:
         data = (ev.get("quando") or "")[:10] or datetime.date.today().isoformat()
         nome = "%s - %s - %s.pdf" % (data, seguro(ev.get("nome")), "avancou p Bloco 1" if ev["evento"] == "avancar" else "excluido cancelado")
-        subir(tok, PASTA + "/" + nome, pdf(ev, os.environ.get("WWW_DIR", "www")))
+        dados_pdf = pdf(ev, os.environ.get("WWW_DIR", "www"))
+        subir(tok, PASTA + "/" + nome, dados_pdf)
         lk = link_pdf(tok, PASTA + "/" + nome)
         http(url + "?" + urllib.parse.urlencode({"chave": ch, "acao": "feito", "id": ev["id"], "arquivo": nome, "link": lk}), t=60)
+        if not lk: link_drive(url, ch, ev["id"], nome, dados_pdf)  # Dropbox sem permissao de link: cai para o Drive
         ok += 1
     log("PDFs gravados: %d de %d." % (ok, len(pend))); return 0
 
