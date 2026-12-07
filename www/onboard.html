@@ -836,8 +836,8 @@ const PROP_MOD={
  N3:{nome:'N3 · Técnico Especialista Vertical',cargo:'Técnico Especialista Vertical',nivel:'NIVEL 3',contrato:'Intermitente',zona:'Brasil',vh:'',hs:'190',dsrh:'31',per:'30',n2:'',pds:'1200',bmax:'1400',btk:'850',
   req:'Certificado de acesso por cordas N3;\nGwo BST;\nGwo ART;\nGwo BR;\nTodos os Certificados devem estar válidos e com os módulos e relatório Winda.',
   extras:'Plano Odontológico SulAmérica 100% gratuito',modal:'A contratação poderá realizar-se de qualquer uma das empresas e filiais da EXTREME WIND.',desc:PROP_TXT_CARGO,disc:true}};
-/* Tabela função → valor/hora → nível (planilha enviada pelo Robson em 07/12/2026). A linha 3 veio sem nome ("??") e a N2 18,36 repete o nome da 15,24: confirmar. */
-const PROP_FUNC=[{n:'Técnico em Compósitos',vh:'11,90',m:'N1',nivel:'NIVEL 1 – TÉCNICO EM COMPOSITOS'},{n:'Técnico em Compósitos I',vh:'13,34',m:'N1',nivel:'NIVEL 1 – TÉCNICO EM COMPOSITOS I'},{n:'(nome a confirmar)',vh:'14,50',m:'N1',nivel:'NIVEL 1'},{n:'Técnico em Compósitos II',vh:'15,24',m:'N2',nivel:'NIVEL 2 - TÉCNICO EM COMPOSITOS II'},{n:'Técnico em Compósitos II',vh:'18,36',m:'N2',nivel:'NIVEL 2 - TÉCNICO EM COMPOSITOS II'},{n:'Líder Especialista em Compósitos',vh:'22,89',m:'N3',nivel:'NIVEL 3'}];
+/* Tabela função → valor/hora → nível (planilha enviada pelo Robson em 07/12/2026). Removidas a pedido: linha "??" (14,50) e N2 18,36. */
+const PROP_FUNC=[{n:'Técnico em Compósitos',vh:'11,90',m:'N1',nivel:'NIVEL 1 – TÉCNICO EM COMPOSITOS'},{n:'Técnico em Compósitos I',vh:'13,34',m:'N1',nivel:'NIVEL 1 – TÉCNICO EM COMPOSITOS I'},{n:'Técnico em Compósitos II',vh:'15,24',m:'N2',nivel:'NIVEL 2 - TÉCNICO EM COMPOSITOS II'},{n:'Líder Especialista em Compósitos',vh:'22,89',m:'N3',nivel:'NIVEL 3'}];
 let PROP={};try{PROP=JSON.parse(localStorage.getItem('ew_prop_proto')||'{}')}catch(_){}
 const propSalva=()=>{try{localStorage.setItem('ew_prop_proto',JSON.stringify(PROP))}catch(_){}};
 const brl=n=>'R$ '+(Number(n)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
