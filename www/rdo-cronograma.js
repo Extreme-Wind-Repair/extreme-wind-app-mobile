@@ -25,6 +25,7 @@ const ordC=ge=>ge?[0,1,2,3,4,5,6,7]:[1,2,3,0,4,5,6,7];
 const dtOf=e=>(e.feito&&e.feito!=='sd')?e.feito:e.prazo;
 const f11=e=>!e.st&&e.id==='1.1';
 let P=null;   /* estado do card em uso (todas as funcoes abaixo trabalham sobre P) */
+const ESTADOS={};   /* ParkID -> estado do card (usado pelo botao Substituir tecnico) */
 /* k = tipo da etapa. GE: Data Life primeiro. Demais (Siemens/Nordex): ordem Prevent. */
 const ETAPAS=[
  {dica:'2 dias úteis',get t(){return P.ge?'Aprovação Data Life':'Aprovação Prevent (Tdoc)'},get rp(){return P.ge?'na Aprovação Data Life':'na Aprovação Prevent (Tdoc)'},get full(){return (P.ge?'Aprovação Data Life':'Aprovação Prevent (Tdoc)')+' (padrão 2 dias úteis)';}},
@@ -376,7 +377,7 @@ function montar(panel){
   if(!p||p.Placeholder||(p.Bloco!=='b2'&&p.Bloco!=='b3'))return;
   css();
   const host=document.createElement('div');host.className='rdc';panel.insertBefore(host,panel.firstChild);panel.classList.add('rdc-on');
-  try{const S=montarEstado(p);S.host=host;ligar(S);render(S);}
+  try{const S=montarEstado(p);S.host=host;ESTADOS[p.ParkID]=S;ligar(S);render(S);}
   catch(e){console.error('[RDCron]',e);panel.classList.remove('rdc-on');host.remove();}
 }
 function varrer(){['b2','b3'].forEach(id=>{const c=document.getElementById(id);if(c)c.querySelectorAll('.panel[data-parkid]').forEach(montar);});}
@@ -384,6 +385,6 @@ function iniciar(){
   varrer();
   ['b2','b3'].forEach(id=>{const c=document.getElementById(id);if(!c)return;new MutationObserver(()=>varrer()).observe(c,{childList:true});});
 }
-window.RDCron={varrer,versao:1,desligar(){document.querySelectorAll('.rdc').forEach(h=>{h.closest('.panel').classList.remove('rdc-on','rdc-old');h.remove();});}};
+window.RDCron={varrer,versao:1,estado(id){const S=ESTADOS[id];return S?{tit:S.tit.map(t=>t?t.nome:null),bkp:S.bkp.map(t=>t?t.nome:null),ge:!!S.ge}:null;},async substituir(id,g,ti,mot,nome){const S=ESTADOS[id];if(!S)return false;P=S;await retirar(S,g,ti,mot);P=S;await indicar(S,g,ti,nome);return true;},desligar(){document.querySelectorAll('.rdc').forEach(h=>{h.closest('.panel').classList.remove('rdc-on','rdc-old');h.remove();});}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
 })();
