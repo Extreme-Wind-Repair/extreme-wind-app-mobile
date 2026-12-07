@@ -3071,7 +3071,7 @@
     const nome = (p.NomeParque || '').trim() || 'este projeto';
     if (!confirm('Avançar "' + nome + '" para o bloco "' + BLOCO_LABEL[destino] + '"?')) return;
     const origem = p.Bloco;
-    if (destino === 'b1' && (origem === 'b2' || origem === 'b3') && !(await exigirEspecialista(p, 'avançar'))) return;
+    if ((origem === 'b2' || origem === 'b3') && !(await exigirEspecialista(p, 'avançar'))) return;
     if (destino === 'b1' && origem === 'b2'){
       const okH = await registrarHistorico('avancar', p, origem);
       if (!okH) alert('Atenção: não consegui gravar o histórico deste projeto na nuvem. O card será movido mesmo assim; avise o Robson.');
