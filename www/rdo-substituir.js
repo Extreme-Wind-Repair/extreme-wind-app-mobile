@@ -55,7 +55,7 @@
 
   function parquesAtivos(todos, clis) {
     var D = G('DATA'); var L = (D && D.parques) || [];
-    return L.filter(function (p) { return p && !p.Placeholder && (todos ? (p.Bloco === 'b1' || p.Bloco === 'b2' || p.Bloco === 'b3') && (!clis || clis.indexOf(String(p.Fabricante || '').toLowerCase()) >= 0) : p.Bloco === 'b1'); });
+    return L.filter(function (p) { return p && !p.Placeholder && (todos ? p.Bloco === 'b1' && (!clis || clis.indexOf(String(p.Fabricante || '').toLowerCase()) >= 0) : p.Bloco === 'b1'); });
   }
   function nomeParque(p) { return String(p.NomeParque || p.ParkID || '').trim(); }
 
@@ -63,7 +63,7 @@
   function passo1() {
     var L = parquesAtivos(ST && ST.todos, ST && ST.clis);
     if (!L.length) { abrir('<h3>Substituir técnico</h3><p>Nenhum projeto nos Blocos 2 ou 3.</p><button class="rds-btn cn">Fechar</button>'); bx.querySelector('.cn').onclick = fechar; return; }
-    abrir('<h3>Substituir técnico</h3><p>Em qual projeto?</p><button class="op" data-todos="1"><b>' + (ST.todos ? 'Só os parques ativos (Bloco 1)' : 'TODOS OS PROJETOS') + '</b><small>' + (ST.todos ? 'Voltar para a lista do Bloco 1' : 'Inclui também os projetos dos Blocos 2 e 3') + '</small></button>' + L.map(function (p, i) { return '<button class="op" data-i="' + i + '"><b>' + esc(nomeParque(p)) + '</b><small>Bloco ' + String(p.Bloco).replace('b', '') + '</small></button>'; }).join('') + '<button class="rds-btn cn">Cancelar</button>');
+    abrir('<h3>Substituir técnico</h3><p>Em qual projeto?</p><button class="op" data-todos="1"><b>' + (ST.todos ? 'Só os parques ativos (Bloco 1)' : 'TODOS OS PROJETOS') + '</b><small>' + (ST.todos ? 'Voltar para a lista do Bloco 1' : 'Escolher por cliente: Siemens, GE ou Nordex') + '</small></button>' + L.map(function (p, i) { return '<button class="op" data-i="' + i + '"><b>' + esc(nomeParque(p)) + '</b><small>Bloco ' + String(p.Bloco).replace('b', '') + '</small></button>'; }).join('') + '<button class="rds-btn cn">Cancelar</button>');
     bx.onclick = function (e) {
       if (e.target.closest('.cn')) return fechar();
       var o = e.target.closest('.op'); if (!o) return;
