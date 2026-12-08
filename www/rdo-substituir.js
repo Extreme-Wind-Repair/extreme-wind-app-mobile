@@ -187,10 +187,66 @@
     b.onclick = passo1; nb.insertAdjacentElement('afterend', b);
   }
   function iniciar() {
-    instalar();
+    instalar(); ligarAvanco();
     new MutationObserver(function () { instalar(); }).observe(document.body, { childList: true, subtree: true });
-    var n = 0, t = setInterval(function () { instalar(); if (++n > 40) clearInterval(t); }, 1500);
+    var n = 0, t = setInterval(function () { instalar(); ligarAvanco(); if (++n > 40) clearInterval(t); }, 1500);
   }
-  window.RDSubstituir = { abrir: passo1, versao: 1 };
+  /* ===== pergunta ao AVANCAR o card do Bloco 2 para o Bloco 1 (07/12/2026, Robson): quem continua, vai para backup ou sai ===== */
+  function perguntaAvanco(p) {
+    return new Promise(function (resolve) {
+      var E = window.RDCron && window.RDCron.estado ? window.RDCron.estado(p.ParkID) : null;
+      if (!E || !E.tit.some(Boolean)) return resolve(true);
+      var nm = nomeParque(p);
+      function fim(v) { fechar(); resolve(v); }
+      function passoA() {
+        abrir('<h3>' + esc(nm) + '</h3><p>Vai para Parques Ativos. Alguém da equipe sai ou vai para backup?</p>' +
+          E.tit.map(function (n, i) { return n ? '<label>Titular ' + (i + 1) + ' · ' + esc(curto(n)) + '</label><select data-ti="' + i + '"><option value="">Continua no projeto</option><option value="b">Vai para backup</option><option value="s">Sai do projeto</option></select>' : ''; }).join('') +
+          '<button class="rds-btn okb" id="rdsAv">Continuar e avançar</button><button class="rds-btn cn">Cancelar avanço</button>');
+        bx.onclick = function (e) {
+          if (e.target.closest('.cn')) return fim(false);
+          if (e.target.id !== 'rdsAv') return;
+          var L = [];
+          Array.prototype.forEach.call(bx.querySelectorAll('select[data-ti]'), function (s) { if (s.value) L.push({ ti: +s.dataset.ti, a: s.value }); });
+          decidir(L, 0);
+        };
+      }
+      function decidir(L, k) {
+        if (k >= L.length) return aplicar(L);
+        var d = L[k], nome = E.tit[d.ti];
+        if (d.a === 's') {
+          abrir('<h3>' + esc(curto(nome)) + ' sai do projeto</h3><p>Qual o motivo?</p>' + MOTIVOS.map(function (m, i) { return '<button class="op" data-m="' + i + '">' + esc(m) + '</button>'; }).join('') + '<button class="rds-btn cn">Cancelar avanço</button>');
+          bx.onclick = function (e) { if (e.target.closest('.cn')) return fim(false); var o = e.target.closest('.op'); if (!o) return; d.mot = MOTIVOS[+o.dataset.m]; decidir(L, k + 1); };
+        } else {
+          var usados = L.filter(function (x) { return x.a === 'b' && x.j != null; }).map(function (x) { return x.j; });
+          abrir('<h3>' + esc(curto(nome)) + ' vai para backup</h3><p>Quem sobe para titular no lugar?</p>' + E.bkp.map(function (n, j) { return usados.indexOf(j) >= 0 ? '' : '<button class="op" data-j="' + j + '"><b>Backup ' + (j + 1) + '</b> · ' + (n ? esc(curto(n)) : 'vaga livre') + '</button>'; }).join('') + '<button class="rds-btn cn">Cancelar avanço</button>');
+          bx.onclick = function (e) { if (e.target.closest('.cn')) return fim(false); var o = e.target.closest('.op'); if (!o) return; d.j = +o.dataset.j; decidir(L, k + 1); };
+        }
+      }
+      function aplicar(L) {
+        if (!L.length) return fim(true);
+        abrir('<h3>' + esc(nm) + '</h3><div class="rds-msg">Atualizando a equipe…</div>');
+        var seq = Promise.resolve();
+        L.forEach(function (d) { seq = seq.then(function () { return d.a === 's' ? window.RDCron.retirar(p.ParkID, 't', d.ti, d.mot) : window.RDCron.trocar(p.ParkID, d.j, d.ti); }); });
+        seq.then(function () { fim(true); }).catch(function (er) {
+          bx.innerHTML = '<h3>Erro</h3><div class="rds-msg rds-err">' + esc(er && er.message) + '. Confira a equipe antes de avançar de novo.</div><button class="rds-btn cn">Fechar</button>';
+          bx.onclick = function () { fim(false); };
+        });
+      }
+      passoA();
+    });
+  }
+  function ligarAvanco() {
+    var o = window.exigirEspecialista;
+    if (typeof o !== 'function') return false;
+    if (o.__rds) return true;
+    var w = function (p, acao) {
+      return Promise.resolve(o.apply(this, arguments)).then(function (ok) {
+        if (!ok || acao !== 'avançar' || !p || p.Bloco !== 'b2') return ok;
+        return perguntaAvanco(p);
+      });
+    };
+    w.__rds = 1; window.exigirEspecialista = w; return true;
+  }
+  window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 2 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
