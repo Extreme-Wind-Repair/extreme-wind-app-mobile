@@ -385,6 +385,6 @@ function iniciar(){
   varrer();
   ['b2','b3'].forEach(id=>{const c=document.getElementById(id);if(!c)return;new MutationObserver(()=>varrer()).observe(c,{childList:true});});
 }
-window.RDCron={varrer,versao:1,estado(id){const S=ESTADOS[id];return S?{tit:S.tit.map(t=>t?t.nome:null),bkp:S.bkp.map(t=>t?t.nome:null),ge:!!S.ge}:null;},async substituir(id,g,ti,mot,nome){const S=ESTADOS[id];if(!S)return false;P=S;await retirar(S,g,ti,mot);P=S;await indicar(S,g,ti,nome);return true;},desligar(){document.querySelectorAll('.rdc').forEach(h=>{h.closest('.panel').classList.remove('rdc-on','rdc-old');h.remove();});}};
+window.RDCron={varrer,versao:1,estado(id){const S=ESTADOS[id];return S?{tit:S.tit.map(t=>t?t.nome:null),bkp:S.bkp.map(t=>t?t.nome:null),ge:!!S.ge}:null;},async trocar(id,bi,ti){const S=ESTADOS[id];if(!S)return false;P=S;await trocar(S,bi,ti);return true;},async retirar(id,g,ti,mot){const S=ESTADOS[id];if(!S)return false;P=S;await retirar(S,g,ti,mot);return true;},async substituir(id,g,ti,mot,nome){const S=ESTADOS[id];if(!S)return false;P=S;await retirar(S,g,ti,mot);P=S;await indicar(S,g,ti,nome);return true;},desligar(){document.querySelectorAll('.rdc').forEach(h=>{h.closest('.panel').classList.remove('rdc-on','rdc-old');h.remove();});}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
 })();
