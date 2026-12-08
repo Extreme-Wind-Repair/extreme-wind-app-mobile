@@ -230,18 +230,46 @@ function passoTodos3() {
 var L = ordemB1(ST.clis);
 abrir('<h3>Técnico para todos os projetos</h3><p>Clientes: ' + esc(ST.clis.map(function (c) { return c.toUpperCase(); }).join(', ')) + ' · ' + L.length + ' projetos do Bloco 1</p>' +
 '<div class="rds-g"><div><label>Cliente (logo)</label><select id="rdsCli">' + CLIENTES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === ST.clis[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div>' +
-'<div><label>Atividade</label><select id="rdsAtv">' + opts(ATIVIDADES, 'Selecione…') + '</select></div>' +
+'<div><label>Atividade</label><select id="rdsAtv">' + opts(ATIVIDADES.concat([['visita_tecnica', 'Visita Técnica']]), 'Selecione…') + '</select></div>' +
 '<div><label>Abrangência</label><select id="rdsAbr"><option value="brasil" selected>Brasil</option><option value="exterior">Exterior</option></select></div>' +
 '<div><label>Local (UF)</label><select id="rdsUf"><option value="">Não informar</option>' + UFS.map(function (u) { return '<option value="' + u + '">' + u + '</option>'; }).join('') + '</select></div></div>' +
-'<div id="rdsErr"></div><button class="rds-btn okb" id="rdsBusca">Buscar técnicos</button><button class="rds-btn cn">Voltar</button>');
+'<div id="rdsErr"></div><button class="rds-btn okb" id="rdsBusca">Buscar técnicos</button><button class="rds-btn" id="rdsManual">Escolher o técnico pelo nome</button><button class="rds-btn cn">Voltar</button>');
 bx.onclick = function (e) {
 if (e.target.closest('.cn')) { ST = {}; return passo1(); }
-if (e.target.id !== 'rdsBusca') return;
+if (e.target.id !== 'rdsBusca' && e.target.id !== 'rdsManual') return;
 var v = function (id) { return bx.querySelector('#' + id).value; };
+var aSel = bx.querySelector('#rdsAtv'); ST.atvNome = aSel.value ? aSel.options[aSel.selectedIndex].text : '';
+if (e.target.id === 'rdsManual' || v('rdsAtv') === 'visita_tecnica') return passoManual();
 if (!v('rdsAtv')) { bx.querySelector('#rdsErr').innerHTML = '<div class="rds-msg rds-err">Escolha a atividade.</div>'; return; }
 ST.f = { cli: v('rdsCli'), atv: v('rdsAtv'), abr: v('rdsAbr'), uf: v('rdsAbr') === 'exterior' ? '' : v('rdsUf'), dt: '', qtd: '3' };
 ST.n = 0; ST.vistos = {}; ST.lista = []; ST.E = { tit: [], bkp: [] };
 passoTodos4();
+};
+}
+function passoManual() {
+var inpCss = 'width:100%;font:600 13px \'Open Sans\',sans-serif;padding:8px 10px;border:1px solid #9CC7E8;border-radius:6px;box-sizing:border-box;background:#fff;color:#1E2B38';
+abrir('<h3>Escolher o técnico</h3><p>' + esc(ST.atvNome ? 'Atividade: ' + ST.atvNome + ' · ' : '') + 'Digite o nome ou a matrícula.</p><input id="rdsQ" type="text" autocomplete="off" placeholder="Nome ou matrícula" style="' + inpCss + '"><div id="rdsRes"></div><button class="rds-btn cn">Voltar</button>');
+var inp = bx.querySelector('#rdsQ'), res = bx.querySelector('#rdsRes'); inp.focus();
+function nz(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
+function mostrar() {
+var q = nz(inp.value), dig = q.replace(/\D/g, ''), tk = q.split(' ').filter(Boolean), L = [];
+if (tk.length) L = (ST.tecs || []).filter(function (x) { if (/^\d+$/.test(q)) return x.mat.indexOf(dig) === 0; return tk.every(function (t) { return x.n.split(' ').some(function (w) { return w.indexOf(t) === 0; }); }); }).slice(0, 8);
+ST.res = L;
+res.innerHTML = L.map(function (x, i) { return '<button class="op" data-i="' + i + '"><b>' + esc(x.nome) + '</b> · ' + esc(x.mat) + '<small>' + esc((x.nivel ? x.nivel + ' · ' : '') + (x.uf || '—') + ' · ' + (x.sit || '—')) + '</small></button>'; }).join('') || (tk.length ? '<div class="rds-msg">Nenhum técnico encontrado.</div>' : '');
+}
+inp.oninput = mostrar;
+if (!ST.tecs) {
+res.innerHTML = '<div class="rds-msg">Carregando a lista de técnicos…</div>';
+EWAuth.post({ action: 'indicarEquipes', modo: 'tecnicos' }).then(function (j) {
+if (!(j && j.ok && j.tecnicos)) throw new Error('Lista de técnicos indisponível');
+ST.tecs = j.tecnicos.map(function (r) { return { mat: String(r[0]), nome: String(r[1] || ''), nivel: r[2] || '', uf: r[3] || '', sit: r[4] || '', n: nz(r[1]) }; });
+mostrar();
+}).catch(function (e) { res.innerHTML = '<div class="rds-msg rds-err">' + esc(e.message) + '</div>'; });
+}
+bx.onclick = function (e) {
+if (e.target.closest('.cn')) return passoTodos3();
+var o = e.target.closest('.op'); if (!o) return;
+var x = ST.res[+o.dataset.i]; ST.novo = { nome: x.nome, mat: x.mat }; passoTodos5();
 };
 }
 function desenharTodos(msg) {
@@ -283,7 +311,7 @@ bx.innerHTML = '<h3>Card criado</h3><div class="rds-msg">O card de <b>' + esc(ST
 }
 function criarCardTec(L) {
 var D = G('DATA'), ap = G('apiPost'), nome = ST.novo.nome, id = 'b3-tec-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-var J = { tipo: 'tec-todos', tecnico: nome, abertura: hojeISO(), clis: ST.clis, projs: L.map(function (p) { return { id: p.ParkID, n: nomeParque(p), c: String(p.Fabricante || '') }; }), apr: {} };
+var J = { tipo: 'tec-todos', tecnico: nome, abertura: hojeISO(), clis: ST.clis, projs: L.map(function (p) { return { id: p.ParkID, n: nomeParque(p), c: String(p.Fabricante || '') }; }), apr: {}, atv: ST.atvNome || '' };
 var tpl = { ParkID: id, Bloco: 'b3', Ordem: 999, Fabricante: '', NomeParque: 'TÉCNICO · ' + nome, Supervisor: '', Cliente: '', Cidade: '', Estado: '', Cintos: '', Status: 'standby', ColunasEquipe: 'Nome — Estado,Certificação,Observação', Placeholder: false };
 return Promise.resolve(ap({ action: 'addRow', sheet: 'RD_Parques', template: tpl })).then(function (r) {
 if (!r || r.ok === false) throw new Error((r && r.error) || 'erro ao criar o card');
@@ -301,7 +329,7 @@ var old = pn.querySelector(':scope>.rdtt'); if (old) old.remove();
 var projs = J.projs || [], apr = J.apr || {}, n = projs.filter(function (x) { return apr[x.id]; }).length;
 var dias = Math.max(0, Math.floor((new Date(hojeISO()) - new Date(J.abertura || hojeISO())) / 864e5));
 var ord = [], grp = {}; projs.forEach(function (x) { var k = String(x.c || '').toUpperCase(); if (!grp[k]) { grp[k] = []; ord.push(k); } grp[k].push(x); });
-var h = '<h4>' + esc(J.tecnico || p.NomeParque) + ' · todos os projetos</h4><div class="rdtt-n"><span>' + n + ' de ' + projs.length + ' aprovados</span><span>Aberto há ' + dias + (dias === 1 ? ' dia' : ' dias') + (dtBR(J.abertura) ? ' (' + dtBR(J.abertura) + ')' : '') + '</span></div>';
+var h = '<h4>' + esc(J.tecnico || p.NomeParque) + ' · todos os projetos' + (J.atv ? ' · ' + esc(J.atv) : '') + '</h4><div class="rdtt-n"><span>' + n + ' de ' + projs.length + ' aprovados</span><span>Aberto há ' + dias + (dias === 1 ? ' dia' : ' dias') + (dtBR(J.abertura) ? ' (' + dtBR(J.abertura) + ')' : '') + '</span></div>';
 ord.forEach(function (k) {
 var a = grp[k].filter(function (x) { return apr[x.id]; }).length;
 h += '<div class="rdtt-c">' + esc(k) + ' · ' + a + '/' + grp[k].length + '</div><div class="rdtt-g">' + grp[k].map(function (x) { return '<label class="' + (apr[x.id] ? 'ok' : '') + '"><input type="checkbox" data-id="' + esc(x.id) + '"' + (apr[x.id] ? ' checked' : '') + '> ' + esc(x.n) + (apr[x.id] ? '<small>' + dtBR(apr[x.id]) + '</small>' : '') + '</label>'; }).join('') + '</div>';
@@ -427,6 +455,6 @@ function ligarAvanco() {
     w.__rds = 1; window.exigirEspecialista = w; return true;
   }
   iniciarTec();
-window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 4 };
+window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 5 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
