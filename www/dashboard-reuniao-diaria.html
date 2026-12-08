@@ -3615,7 +3615,7 @@
       const i = ORDEM_ESTADOS.indexOf(v);
       return i === -1 ? 20 : i;
     }
-    if (/\([A-Z]{2}\)|MEXICO|ARGENTINA|URUGUAI|CHILE|PERU|COLOMBIA|ESPANHA|EUA|USA|ESTADOS UNIDOS/.test(v)) return 100;
+    if (/\([A-Z]{2}\)|MEXICO|\(MEX\)|\bMEX\b|ARGENTINA|URUGUAI|CHILE|PERU|COLOMBIA|ESPANHA|EUA|USA|ESTADOS UNIDOS/.test(v)) return 100;
     return 20;
   }
   function geRank(p){
