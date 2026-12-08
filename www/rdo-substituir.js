@@ -75,7 +75,7 @@
   function passoClientes() {
     var NOMES = [['siemens', 'SIEMENS'], ['ge', 'GE'], ['nordex', 'NORDEX']];
     abrir('<h3>Todos os projetos</h3><p>De qual cliente? Marque um ou mais.</p>' +
-      NOMES.map(function (n) { return '<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font:600 13px \'Open Sans\',sans-serif;text-transform:none;color:inherit"><input type="checkbox" data-c="' + n[0] + '"> ' + n[1] + '</label>'; }).join('') +
+      NOMES.map(function (n) { return '<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font:600 13px \'Open Sans\',sans-serif;text-transform:none;color:#1E2B38"><input type="checkbox" data-c="' + n[0] + '"> ' + n[1] + '</label>'; }).join('') +
       '<button class="rds-btn" id="rdsTres">Marcar os 3</button><button class="rds-btn okb" id="rdsCliOk">Continuar</button><button class="rds-btn cn">Voltar</button>');
     bx.onclick = function (e) {
       if (e.target.closest('.cn')) { ST = {}; return passo1(); }
