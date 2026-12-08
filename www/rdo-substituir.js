@@ -49,6 +49,9 @@
 '.rdtt label small{font-weight:400;opacity:.85;margin-left:auto}',
 '/* 08/12/2026 (Robson): campo OBS. removido dos cards dos Blocos 2 e 3 (dados ja salvos ficam na planilha) */',
 '.rdc .obs{display:none!important}',
+'/* 08/12/2026 (Robson): backup que ja esta ativo em outro projeto: caixa inteira em laranja */',
+'.ap-name[data-ew-onde]{background:rgba(242,140,40,.22)!important;border-color:#F28C28!important}',
+'.ap-name[data-ew-onde] .ap-text,.ap-name[data-ew-onde] .ap-handle,.ap-name[data-ew-onde] .ap-del{color:#F28C28!important}',
 '#b3Toolbar{position:relative}',
     '#rdsBtn{position:absolute;right:0;top:0;display:inline-flex;align-items:center;gap:6px;background:var(--brand,#016596);color:#fff;font-weight:600;font-size:14px;padding:9px 16px;border-radius:8px;border:none;cursor:pointer}'
   ].join('\n');
