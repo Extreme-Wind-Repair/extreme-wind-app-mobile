@@ -63,7 +63,12 @@
 '.rdtt-bar i{display:block;height:100%;background:#22B24C}',
 '.rdtt-sub{color:#E1EEF6;font:600 14px "Open Sans",sans-serif;margin-top:2px}',
 '.rdtt-i{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#9CC7E8);border-radius:8px;padding:4px 8px}',
-'.rdtt-i.ok{background:rgba(1,101,150,.25);border-color:#016596}',
+'.rdtt-i.ok{background:rgba(34,178,76,.18);border-color:#22B24C}',
+'.rdtt-p{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}',
+'.rdtt-p b{font:700 13px "Open Sans",sans-serif}',
+'.rdtt-p span{font:400 12.5px "Open Sans",sans-serif;opacity:.92}',
+'.rdtt-b{background:#016596;color:#fff;border:0;border-radius:6px;padding:6px 12px;font:700 12px Montserrat,sans-serif;cursor:pointer}',
+'.rdtt-u{background:transparent;border:1px solid var(--line,#9CC7E8);color:inherit;border-radius:6px;padding:4px 8px;cursor:pointer}',
 '.rdtt .rdtt-i label{flex:1;border:0;padding:2px 0;background:transparent;color:inherit}',
 '.rdtt-dt{font:600 12px "Open Sans",sans-serif;padding:2px 4px;border:1px solid var(--line,#9CC7E8);border-radius:6px;background:var(--panel,#fff);color:var(--text,#1E2B38)}',
 '.rdtt-cls{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px}',
@@ -340,7 +345,7 @@ bx.innerHTML = '<h3>Card criado</h3><div class="rds-msg">O card de <b>' + esc(ST
 }
 function criarCardTec(L) {
 var D = G('DATA'), ap = G('apiPost'), nome = ST.novo.nome, id = 'b3-tec-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-var J = { tipo: 'tec-todos', tecnico: nome, abertura: hojeISO(), clis: ST.clis, projs: L.map(function (p) { return { id: p.ParkID, n: nomeParque(p), c: String(p.Fabricante || '') }; }), apr: {}, atv: ST.atvNome || '', abr: ST.abr || '' };
+var J = { tipo: 'tec-todos', tecnico: nome, abertura: hojeISO(), clis: ST.clis, projs: L.map(function (p) { return { id: p.ParkID, n: nomeParque(p), c: String(p.Fabricante || '') }; }), apr: {}, et: {}, ed: {}, atv: ST.atvNome || '', abr: ST.abr || '' };
 var tpl = { ParkID: id, Bloco: 'b3', Ordem: 999, Fabricante: '', NomeParque: 'TÉCNICO · ' + nome, Supervisor: '', Cliente: '', Cidade: '', Estado: '', Cintos: '', Status: 'standby', ColunasEquipe: 'Nome — Estado,Certificação,Observação', Placeholder: false };
 return Promise.resolve(ap({ action: 'addRow', sheet: 'RD_Parques', template: tpl })).then(function (r) {
 if (!r || r.ok === false) throw new Error((r && r.error) || 'erro ao criar o card');
@@ -352,33 +357,43 @@ D.parques.push(p); try { G('renderBlock')('b3'); } catch (e) { } setTimeout(varr
 });
 }
 function dtBR(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] : ''; }
+var ETP_GE = ['Aprovação Data Life', 'Abertura no sistema do cliente', 'Documentação técnico / veículo', 'E-mail para o cliente', 'Aprovação do cliente', 'Agendamento da integração', 'Mobilização (Almox., Frotas, Log.)', 'Liberado para integração'];
+var ETP_OUT = ['Aprovação Prevent (Tdoc)', 'Abertura no sistema do cliente', 'Documentação técnico / veículo', 'Solicitando Análise por e-mail', 'Aprovação do cliente', 'Agendamento da integração', 'Mobilização (Almox., Frotas, Log.)', 'Liberado para integração'];
+function etapaNome(c, i) { return (/^ge$/i.test(String(c || '').trim()) ? ETP_GE : ETP_OUT)[i]; }
 function desenharTec(pn, p) {
 var J = {}; try { J = JSON.parse(p.Cronograma || '{}') || {}; } catch (e) { }
 var old = pn.querySelector(':scope>.rdtt'); if (old) old.remove();
 pn.classList.add('rdtt-on');
-var projs = J.projs || [], apr = J.apr || {}, n = projs.filter(function (x) { return apr[x.id]; }).length, pct = projs.length ? Math.round(n * 100 / projs.length) : 0;
+var T = ETP_GE.length, projs = J.projs || [], et = J.et || {}, ed = J.ed || {};
+var feitas = projs.reduce(function (s, x) { return s + Math.min(T, et[x.id] || 0); }, 0), tot = projs.length * T, pct = tot ? Math.round(feitas * 100 / tot) : 0;
+var comp = projs.filter(function (x) { return (et[x.id] || 0) >= T; }).length;
 var dias = Math.max(0, Math.floor((new Date(hojeISO()) - new Date(J.abertura || hojeISO())) / 864e5));
 var ord = [], grp = {}; projs.forEach(function (x) { var k = String(x.c || '').toUpperCase(); if (!grp[k]) { grp[k] = []; ord.push(k); } grp[k].push(x); });
 var h = '<div class="rdtt-top"><div><h4>' + esc(J.tecnico || p.NomeParque) + '</h4><div class="rdtt-sub">Todos os projetos' + (J.atv ? ' · ' + esc(J.atv) : '') + (J.abr ? ' · ' + (J.abr === 'exterior' ? 'Exterior' : 'Brasil') : '') + '</div></div>' +
-'<div class="rdtt-st"><div class="rdtt-box"><small>Aberto há</small><b>' + dias + (dias === 1 ? ' dia' : ' dias') + '</b><small>desde ' + dtBR(J.abertura) + '</small></div><div class="rdtt-box"><small>Avanço</small><b>' + pct + '%</b><small>' + n + ' de ' + projs.length + ' projetos</small></div></div></div>' +
+'<div class="rdtt-st"><div class="rdtt-box"><small>Aberto há</small><b>' + dias + (dias === 1 ? ' dia' : ' dias') + '</b><small>desde ' + dtBR(J.abertura) + '</small></div><div class="rdtt-box"><small>Avanço</small><b>' + pct + '%</b><small>' + feitas + ' de ' + tot + ' etapas · ' + comp + '/' + projs.length + ' liberados</small></div></div></div>' +
 '<div class="rdtt-bar"><i style="width:' + pct + '%"></i></div><div class="rdtt-cls">';
 ord.forEach(function (k) {
-var a = grp[k].filter(function (x) { return apr[x.id]; }).length;
-h += '<div class="rdtt-cl"><div class="rdtt-c">' + esc(k) + ' · ' + a + '/' + grp[k].length + '</div><div class="rdtt-g">' + grp[k].map(function (x) {
-return '<div class="rdtt-i' + (apr[x.id] ? ' ok' : '') + '"><label><input type="checkbox" data-id="' + esc(x.id) + '"' + (apr[x.id] ? ' checked' : '') + '> <span>' + esc(x.n) + '</span></label>' + (apr[x.id] ? '<input type="date" class="rdtt-dt" data-dt="' + esc(x.id) + '" value="' + esc(apr[x.id]) + '" title="Data da aprovação">' : '') + '</div>';
+var g = grp[k], f = g.reduce(function (s, x) { return s + Math.min(T, et[x.id] || 0); }, 0), gp = Math.round(f * 100 / (g.length * T));
+h += '<div class="rdtt-cl"><div class="rdtt-c">' + esc(k) + ' · ' + gp + '%</div><div class="rdtt-g">' + g.map(function (x) {
+var n = Math.min(T, et[x.id] || 0), ok = n >= T, ult = (ed[x.id] || [])[n - 1];
+return '<div class="rdtt-i' + (ok ? ' ok' : '') + '"><div class="rdtt-p"><b>' + esc(x.n) + '</b><span>' + (ok ? 'Liberado para integração · concluído' : 'Etapa ' + (n + 1) + ' de ' + T + ' · ' + esc(etapaNome(x.c, n))) + (ult ? ' · anterior em ' + dtBR(ult) : '') + '</span></div>' +
+(ok ? '' : '<button type="button" class="rdtt-b" data-ok="' + esc(x.id) + '">Concluir</button>') + (n > 0 ? '<button type="button" class="rdtt-u" data-un="' + esc(x.id) + '" title="Desfazer a última etapa">↶</button>' : '') + '</div>';
 }).join('') + '</div></div>';
 });
 h += '</div>';
 var box = document.createElement('div'); box.className = 'rdtt'; box.innerHTML = h; pn.insertBefore(box, pn.firstChild);
 function salva() {
-J.apr = apr; p.Cronograma = JSON.stringify(J);
+J.et = et; J.ed = ed; p.Cronograma = JSON.stringify(J);
 Promise.resolve(G('apiPost')({ action: 'updateCell', sheet: 'RD_Parques', row: p._row, field: 'Cronograma', value: p.Cronograma })).catch(function () { });
 desenharTec(pn, p);
 }
-box.addEventListener('change', function (e) {
-var d = e.target && e.target.dataset; if (!d) return;
-if (d.id) { if (e.target.checked) apr[d.id] = hojeISO(); else delete apr[d.id]; return salva(); }
-if (d.dt) { if (e.target.value) apr[d.dt] = e.target.value; else apr[d.dt] = hojeISO(); return salva(); }
+box.addEventListener('click', function (e) {
+var b = e.target.closest && e.target.closest('button'); if (!b) return;
+var id = b.dataset.ok || b.dataset.un; if (!id) return;
+var n = Math.min(T, et[id] || 0); ed[id] = ed[id] || [];
+if (b.dataset.ok) { if (n >= T) return; ed[id][n] = hojeISO(); et[id] = n + 1; }
+else { if (n <= 0) return; et[id] = n - 1; ed[id].length = n - 1; }
+salva();
 });
 }
 function topoTec() {
@@ -501,6 +516,6 @@ function ligarAvanco() {
     w.__rds = 1; window.exigirEspecialista = w; return true;
   }
   iniciarTec();
-window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 8 };
+window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 9 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
