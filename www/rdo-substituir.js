@@ -47,6 +47,8 @@
 '.rdtt label{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line,#9CC7E8);border-radius:8px;cursor:pointer;font:600 12px "Open Sans",sans-serif}',
 '.rdtt label.ok{background:#016596;border-color:#016596;color:#fff}',
 '.rdtt label small{font-weight:400;opacity:.85;margin-left:auto}',
+'/* 08/12/2026 (Robson): campo OBS. removido dos cards dos Blocos 2 e 3 (dados ja salvos ficam na planilha) */',
+'.rdc .obs{display:none!important}',
 '#b3Toolbar{position:relative}',
     '#rdsBtn{position:absolute;right:0;top:0;display:inline-flex;align-items:center;gap:6px;background:var(--brand,#016596);color:#fff;font-weight:600;font-size:14px;padding:9px 16px;border-radius:8px;border:none;cursor:pointer}'
   ].join('\n');
