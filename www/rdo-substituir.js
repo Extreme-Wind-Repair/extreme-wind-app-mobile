@@ -66,6 +66,10 @@
 '.rdtt-i.ok{background:rgba(1,101,150,.25);border-color:#016596}',
 '.rdtt .rdtt-i label{flex:1;border:0;padding:2px 0;background:transparent;color:inherit}',
 '.rdtt-dt{font:600 12px "Open Sans",sans-serif;padding:2px 4px;border:1px solid var(--line,#9CC7E8);border-radius:6px;background:var(--panel,#fff);color:var(--text,#1E2B38)}',
+'.rdtt-cls{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px}',
+'.rdtt-cl{border:1px solid var(--line,#9CC7E8);border-radius:10px;padding:10px;background:rgba(255,255,255,.03)}',
+'.rdtt-cl .rdtt-c{margin:0 0 8px;font-size:12px}',
+'.rdtt-cl .rdtt-g{grid-template-columns:1fr}',
 '#b3Toolbar{position:relative}',
     '#rdsBtn{position:absolute;right:0;top:0;display:inline-flex;align-items:center;gap:6px;background:var(--brand,#016596);color:#fff;font-weight:600;font-size:14px;padding:9px 16px;border-radius:8px;border:none;cursor:pointer}'
   ].join('\n');
@@ -357,13 +361,14 @@ var dias = Math.max(0, Math.floor((new Date(hojeISO()) - new Date(J.abertura || 
 var ord = [], grp = {}; projs.forEach(function (x) { var k = String(x.c || '').toUpperCase(); if (!grp[k]) { grp[k] = []; ord.push(k); } grp[k].push(x); });
 var h = '<div class="rdtt-top"><div><h4>' + esc(J.tecnico || p.NomeParque) + '</h4><div class="rdtt-sub">Todos os projetos' + (J.atv ? ' · ' + esc(J.atv) : '') + (J.abr ? ' · ' + (J.abr === 'exterior' ? 'Exterior' : 'Brasil') : '') + '</div></div>' +
 '<div class="rdtt-st"><div class="rdtt-box"><small>Aberto há</small><b>' + dias + (dias === 1 ? ' dia' : ' dias') + '</b><small>desde ' + dtBR(J.abertura) + '</small></div><div class="rdtt-box"><small>Avanço</small><b>' + pct + '%</b><small>' + n + ' de ' + projs.length + ' projetos</small></div></div></div>' +
-'<div class="rdtt-bar"><i style="width:' + pct + '%"></i></div>';
+'<div class="rdtt-bar"><i style="width:' + pct + '%"></i></div><div class="rdtt-cls">';
 ord.forEach(function (k) {
 var a = grp[k].filter(function (x) { return apr[x.id]; }).length;
-h += '<div class="rdtt-c">' + esc(k) + ' · ' + a + '/' + grp[k].length + '</div><div class="rdtt-g">' + grp[k].map(function (x) {
+h += '<div class="rdtt-cl"><div class="rdtt-c">' + esc(k) + ' · ' + a + '/' + grp[k].length + '</div><div class="rdtt-g">' + grp[k].map(function (x) {
 return '<div class="rdtt-i' + (apr[x.id] ? ' ok' : '') + '"><label><input type="checkbox" data-id="' + esc(x.id) + '"' + (apr[x.id] ? ' checked' : '') + '> <span>' + esc(x.n) + '</span></label>' + (apr[x.id] ? '<input type="date" class="rdtt-dt" data-dt="' + esc(x.id) + '" value="' + esc(apr[x.id]) + '" title="Data da aprovação">' : '') + '</div>';
-}).join('') + '</div>';
+}).join('') + '</div></div>';
 });
+h += '</div>';
 var box = document.createElement('div'); box.className = 'rdtt'; box.innerHTML = h; pn.insertBefore(box, pn.firstChild);
 function salva() {
 J.apr = apr; p.Cronograma = JSON.stringify(J);
@@ -376,7 +381,15 @@ if (d.id) { if (e.target.checked) apr[d.id] = hojeISO(); else delete apr[d.id]; 
 if (d.dt) { if (e.target.value) apr[d.dt] = e.target.value; else apr[d.dt] = hojeISO(); return salva(); }
 });
 }
+function topoTec() {
+Array.prototype.forEach.call(document.querySelectorAll('.panel[data-parkid^="b3-tec-"]'), function (el) {
+var par = el.parentElement; if (!par) return;
+var first = Array.prototype.filter.call(par.children, function (c) { return c.classList && c.classList.contains('panel') && c.dataset.parkid; })[0];
+if (first && first !== el && String(first.dataset.parkid).indexOf('b3-tec-') !== 0) par.insertBefore(el, first);
+});
+}
 function varrerTec() {
+topoTec();
 var D = G('DATA'); ((D && D.parques) || []).forEach(function (p) {
 if (p.Bloco !== 'b3' || String(p.Cronograma || '').indexOf('"tipo":"tec-todos"') < 0) return;
 Array.prototype.forEach.call(document.querySelectorAll('.panel[data-parkid="' + p.ParkID + '"]'), function (pn) { if (!pn.querySelector(':scope>.rdtt')) desenharTec(pn, p); });
@@ -488,6 +501,6 @@ function ligarAvanco() {
     w.__rds = 1; window.exigirEspecialista = w; return true;
   }
   iniciarTec();
-window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 6 };
+window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 7 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
