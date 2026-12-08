@@ -252,6 +252,7 @@ abrir('<h3>Escolher o técnico</h3><p>' + esc(ST.atvNome ? 'Atividade: ' + ST.at
 var inp = bx.querySelector('#rdsQ'), res = bx.querySelector('#rdsRes'); inp.focus();
 function nz(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
 function mostrar() {
+if (!ST.tecs) { res.innerHTML = '<div class="rds-msg">Carregando a lista de técnicos…</div>'; return; }
 var q = nz(inp.value), dig = q.replace(/\D/g, ''), tk = q.split(' ').filter(Boolean), L = [];
 if (tk.length) L = (ST.tecs || []).filter(function (x) { if (/^\d+$/.test(q)) return x.mat.indexOf(dig) === 0; return tk.every(function (t) { return x.n.split(' ').some(function (w) { return w.indexOf(t) === 0; }); }); }).slice(0, 8);
 ST.res = L;
