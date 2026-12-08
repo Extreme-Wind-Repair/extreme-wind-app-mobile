@@ -38,7 +38,16 @@
     '#rdsOv .cn{background:transparent;text-align:center;color:var(--cinza,#5E6B7A)}',
     '#rdsOv .rds-msg{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--gelo,#E1EEF6);color:var(--noite,#03456F)}',
     '#rdsOv .rds-err{background:#fdecea;color:#8a1c12}',
-    '#b3Toolbar{position:relative}',
+    '.rdtt{margin:0 0 10px;padding:12px 14px;border:1px solid var(--line,#9CC7E8);border-radius:10px;background:var(--panel,#fff);color:var(--text,#1E2B38);font:400 13px "Open Sans",sans-serif}',
+'.rdtt h4{margin:0 0 4px;font:800 14px Montserrat,sans-serif;text-transform:uppercase}',
+'.rdtt .rdtt-n{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}',
+'.rdtt .rdtt-n span{background:#016596;color:#fff;border-radius:8px;padding:4px 10px;font:700 12px Montserrat,sans-serif}',
+'.rdtt .rdtt-c{margin:8px 0 4px;font:800 11px Montserrat,sans-serif;text-transform:uppercase;color:var(--ceu,#3477C3)}',
+'.rdtt .rdtt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}',
+'.rdtt label{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line,#9CC7E8);border-radius:8px;cursor:pointer;font:600 12px "Open Sans",sans-serif}',
+'.rdtt label.ok{background:#016596;border-color:#016596;color:#fff}',
+'.rdtt label small{font-weight:400;opacity:.85;margin-left:auto}',
+'#b3Toolbar{position:relative}',
     '#rdsBtn{position:absolute;right:0;top:0;display:inline-flex;align-items:center;gap:6px;background:var(--brand,#016596);color:#fff;font-weight:600;font-size:14px;padding:9px 16px;border-radius:8px;border:none;cursor:pointer}'
   ].join('\n');
   function css() { if (document.getElementById('rdsCss')) return; var s = document.createElement('style'); s.id = 'rdsCss'; s.textContent = CSS; document.head.appendChild(s); }
@@ -83,7 +92,7 @@
       if (e.target.id !== 'rdsCliOk') return;
       var cs = []; Array.prototype.forEach.call(bx.querySelectorAll('input[data-c]'), function (i) { if (i.checked) cs.push(i.dataset.c); });
       if (!cs.length) return;
-      ST = { todos: true, clis: cs }; passo1();
+      ST = { todos: true, clis: cs }; passoTodos3();
     };
   }
   function estadoPark(p) {
@@ -208,7 +217,113 @@
     };
   }
 
-  /* botao ao lado do "+ Novo projeto" */
+  /* ===== Tecnico em TODOS OS PROJETOS (08/12/2026, Robson): card individual no Bloco 3, sem etapas; caixinhas por projeto, por cliente, na ordem do Bloco 1 ===== */
+function hojeISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function ordemB1(clis) {
+var D = G('DATA'), m = {}, vis = []; ((D && D.parques) || []).forEach(function (p) { m[p.ParkID] = p; });
+Array.prototype.forEach.call(document.querySelectorAll('.panel[data-parkid]'), function (e) { var p = m[e.dataset.parkid]; if (p && !p.Placeholder && p.Bloco === 'b1' && vis.indexOf(p) < 0 && (!clis || clis.indexOf(String(p.Fabricante || '').toLowerCase()) >= 0)) vis.push(p); });
+return vis.length ? vis : parquesAtivos(true, clis);
+}
+function passoTodos3() {
+var L = ordemB1(ST.clis);
+abrir('<h3>Técnico para todos os projetos</h3><p>Clientes: ' + esc(ST.clis.map(function (c) { return c.toUpperCase(); }).join(', ')) + ' · ' + L.length + ' projetos do Bloco 1</p>' +
+'<div class="rds-g"><div><label>Cliente (logo)</label><select id="rdsCli">' + CLIENTES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === ST.clis[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div>' +
+'<div><label>Atividade</label><select id="rdsAtv">' + opts(ATIVIDADES, 'Selecione…') + '</select></div>' +
+'<div><label>Abrangência</label><select id="rdsAbr"><option value="brasil" selected>Brasil</option><option value="exterior">Exterior</option></select></div>' +
+'<div><label>Local (UF)</label><select id="rdsUf"><option value="">Não informar</option>' + UFS.map(function (u) { return '<option value="' + u + '">' + u + '</option>'; }).join('') + '</select></div></div>' +
+'<div id="rdsErr"></div><button class="rds-btn okb" id="rdsBusca">Buscar técnicos</button><button class="rds-btn cn">Voltar</button>');
+bx.onclick = function (e) {
+if (e.target.closest('.cn')) { ST = {}; return passo1(); }
+if (e.target.id !== 'rdsBusca') return;
+var v = function (id) { return bx.querySelector('#' + id).value; };
+if (!v('rdsAtv')) { bx.querySelector('#rdsErr').innerHTML = '<div class="rds-msg rds-err">Escolha a atividade.</div>'; return; }
+ST.f = { cli: v('rdsCli'), atv: v('rdsAtv'), abr: v('rdsAbr'), uf: v('rdsAbr') === 'exterior' ? '' : v('rdsUf'), dt: '', qtd: '3' };
+ST.n = 0; ST.vistos = {}; ST.lista = []; ST.E = { tit: [], bkp: [] };
+passoTodos4();
+};
+}
+function desenharTodos(msg) {
+var h = '<h3>Técnico para todos os projetos</h3><p>Quem entra?</p>';
+if (!ST.lista.length) h += '<div class="rds-msg">Nenhum técnico sugerido com esses critérios.</div>';
+h += ST.lista.map(function (m, i) {
+return '<button class="op" data-i="' + i + '"' + (m.indisp ? ' disabled' : '') + '><b>' + esc(m.nome) + '</b>' + (m.nivel ? ' (' + esc(m.nivel) + ')' : '') + (nota1(m.nota) ? ' · Nota ' + nota1(m.nota) : '') +
+'<small>' + (m.indisp ? 'INDISPONÍVEL hoje — RH entrar em contato' : (m.hist ? 'Experiência comprovada na atividade' : 'Sem histórico comprovado na atividade')) + '</small></button>';
+}).join('');
+if (msg) h += '<div class="rds-msg rds-err">' + esc(msg) + '</div>';
+h += '<button class="rds-btn" id="rdsMais">Mais sugestões</button><button class="rds-btn cn">Cancelar</button>';
+bx.innerHTML = h;
+}
+function passoTodos4() {
+abrir('<h3>Técnico para todos os projetos</h3><div class="rds-msg">Buscando técnicos…</div>');
+buscar().then(function () { desenharTodos(); }).catch(function (e) { desenharTodos('Não consegui buscar (' + e.message + ').'); });
+bx.onclick = function (e) {
+if (e.target.closest('.cn')) return fechar();
+if (e.target.id === 'rdsMais') { ST.n++; e.target.disabled = true; e.target.textContent = 'Buscando…'; buscar().then(function (n) { desenharTodos(n ? '' : 'Não há mais sugestões.'); }).catch(function (er) { desenharTodos('Não consegui buscar (' + er.message + ').'); }); return; }
+var o = e.target.closest('.op'); if (!o || o.disabled) return;
+ST.novo = ST.lista[+o.dataset.i]; passoTodos5();
+};
+}
+function resumoClientes(L) {
+var c = {}, ord = []; L.forEach(function (p) { var k = String(p.Fabricante || '').toUpperCase(); if (!c[k]) { c[k] = 0; ord.push(k); } c[k]++; });
+return ord.map(function (k) { return k + ' ' + c[k]; }).join(' · ');
+}
+function passoTodos5() {
+var L = ordemB1(ST.clis);
+abrir('<h3>Confirmar</h3><div class="rds-msg"><b>' + esc(ST.novo.nome) + '</b> será incluído em <b>' + L.length + ' projetos</b> do Bloco 1 (' + esc(resumoClientes(L)) + ').<br>Será criado um card do técnico no Bloco 3 para a documentação, com uma caixinha por projeto para marcar a aprovação.</div><button class="rds-btn okb" id="rdsOk">Criar card</button><button class="rds-btn cn">Cancelar</button>');
+bx.onclick = function (e) {
+if (e.target.closest('.cn')) return fechar();
+if (e.target.id !== 'rdsOk') return;
+e.target.disabled = true; e.target.textContent = 'Criando…';
+criarCardTec(L).then(function () {
+bx.innerHTML = '<h3>Card criado</h3><div class="rds-msg">O card de <b>' + esc(ST.novo.nome) + '</b> está no Bloco 3. Marque cada projeto conforme o técnico for aprovado.</div><button class="rds-btn cn">Fechar</button>'; bx.onclick = fechar;
+}).catch(function (er) { bx.innerHTML = '<h3>Erro</h3><div class="rds-msg rds-err">' + esc(er && er.message) + '. Confira o Bloco 3 antes de repetir.</div><button class="rds-btn cn">Fechar</button>'; bx.onclick = fechar; });
+};
+}
+function criarCardTec(L) {
+var D = G('DATA'), ap = G('apiPost'), nome = ST.novo.nome, id = 'b3-tec-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+var J = { tipo: 'tec-todos', tecnico: nome, abertura: hojeISO(), clis: ST.clis, projs: L.map(function (p) { return { id: p.ParkID, n: nomeParque(p), c: String(p.Fabricante || '') }; }), apr: {} };
+var tpl = { ParkID: id, Bloco: 'b3', Ordem: 999, Fabricante: '', NomeParque: 'TÉCNICO · ' + nome, Supervisor: '', Cliente: '', Cidade: '', Estado: '', Cintos: '', Status: 'standby', ColunasEquipe: 'Nome — Estado,Certificação,Observação', Placeholder: false };
+return Promise.resolve(ap({ action: 'addRow', sheet: 'RD_Parques', template: tpl })).then(function (r) {
+if (!r || r.ok === false) throw new Error((r && r.error) || 'erro ao criar o card');
+var row = r.result && r.result.newRow, p = {}; Object.keys(tpl).forEach(function (k) { p[k] = tpl[k]; }); p.Cronograma = JSON.stringify(J); p._row = row;
+return Promise.resolve(ap({ action: 'updateCell', sheet: 'RD_Parques', row: row, field: 'Cronograma', value: p.Cronograma })).then(function (r2) {
+if (r2 && r2.ok === false) throw new Error(r2.error || 'erro ao gravar os projetos do card');
+D.parques.push(p); try { G('renderBlock')('b3'); } catch (e) { } setTimeout(varrerTec, 400); return p;
+});
+});
+}
+function dtBR(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] : ''; }
+function desenharTec(pn, p) {
+var J = {}; try { J = JSON.parse(p.Cronograma || '{}') || {}; } catch (e) { }
+var old = pn.querySelector(':scope>.rdtt'); if (old) old.remove();
+var projs = J.projs || [], apr = J.apr || {}, n = projs.filter(function (x) { return apr[x.id]; }).length;
+var dias = Math.max(0, Math.floor((new Date(hojeISO()) - new Date(J.abertura || hojeISO())) / 864e5));
+var ord = [], grp = {}; projs.forEach(function (x) { var k = String(x.c || '').toUpperCase(); if (!grp[k]) { grp[k] = []; ord.push(k); } grp[k].push(x); });
+var h = '<h4>' + esc(J.tecnico || p.NomeParque) + ' · todos os projetos</h4><div class="rdtt-n"><span>' + n + ' de ' + projs.length + ' aprovados</span><span>Aberto há ' + dias + (dias === 1 ? ' dia' : ' dias') + (dtBR(J.abertura) ? ' (' + dtBR(J.abertura) + ')' : '') + '</span></div>';
+ord.forEach(function (k) {
+var a = grp[k].filter(function (x) { return apr[x.id]; }).length;
+h += '<div class="rdtt-c">' + esc(k) + ' · ' + a + '/' + grp[k].length + '</div><div class="rdtt-g">' + grp[k].map(function (x) { return '<label class="' + (apr[x.id] ? 'ok' : '') + '"><input type="checkbox" data-id="' + esc(x.id) + '"' + (apr[x.id] ? ' checked' : '') + '> ' + esc(x.n) + (apr[x.id] ? '<small>' + dtBR(apr[x.id]) + '</small>' : '') + '</label>'; }).join('') + '</div>';
+});
+var box = document.createElement('div'); box.className = 'rdtt'; box.innerHTML = h; pn.insertBefore(box, pn.firstChild);
+box.addEventListener('change', function (e) {
+var id = e.target && e.target.dataset && e.target.dataset.id; if (!id) return;
+if (e.target.checked) apr[id] = hojeISO(); else delete apr[id];
+J.apr = apr; p.Cronograma = JSON.stringify(J);
+Promise.resolve(G('apiPost')({ action: 'updateCell', sheet: 'RD_Parques', row: p._row, field: 'Cronograma', value: p.Cronograma })).catch(function () { });
+desenharTec(pn, p);
+});
+}
+function varrerTec() {
+var D = G('DATA'); ((D && D.parques) || []).forEach(function (p) {
+if (p.Bloco !== 'b3' || String(p.Cronograma || '').indexOf('"tipo":"tec-todos"') < 0) return;
+Array.prototype.forEach.call(document.querySelectorAll('.panel[data-parkid="' + p.ParkID + '"]'), function (pn) { if (!pn.querySelector(':scope>.rdtt')) desenharTec(pn, p); });
+});
+}
+function iniciarTec() {
+function go() { css(); varrerTec(); var c = document.getElementById('b3'); if (c) new MutationObserver(varrerTec).observe(c, { childList: true }); var n = 0, t = setInterval(function () { varrerTec(); if (++n > 30) clearInterval(t); }, 1500); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+}
+/* botao ao lado do "+ Novo projeto" */
   function achaBotao() {
     return Array.prototype.filter.call(document.querySelectorAll('button'), function (b) { return /^\s*\+?\s*Novo projeto\s*$/i.test(b.textContent) && b.id !== 'rdsBtn'; })[0];
   }
@@ -309,6 +424,7 @@ function ligarAvanco() {
     };
     w.__rds = 1; window.exigirEspecialista = w; return true;
   }
-  window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 3 };
+  iniciarTec();
+window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 4 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
