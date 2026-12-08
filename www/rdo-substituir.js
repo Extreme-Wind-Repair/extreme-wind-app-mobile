@@ -53,27 +53,45 @@
   function fechar() { if (ov) ov.style.display = 'none'; }
   function abrir(html) { overlay(); css(); bx.innerHTML = html; ov.style.display = 'flex'; }
 
-  function parquesAtivos() {
+  function parquesAtivos(todos) {
     var D = G('DATA'); var L = (D && D.parques) || [];
-    return L.filter(function (p) { return p && !p.Placeholder && (p.Bloco === 'b2' || p.Bloco === 'b3'); });
+    return L.filter(function (p) { return p && !p.Placeholder && (p.Bloco === 'b1' || (todos && (p.Bloco === 'b2' || p.Bloco === 'b3'))); });
   }
   function nomeParque(p) { return String(p.NomeParque || p.ParkID || '').trim(); }
 
   /* passo 1: projeto */
   function passo1() {
-    var L = parquesAtivos();
+    var L = parquesAtivos(ST && ST.todos);
     if (!L.length) { abrir('<h3>Substituir técnico</h3><p>Nenhum projeto nos Blocos 2 ou 3.</p><button class="rds-btn cn">Fechar</button>'); bx.querySelector('.cn').onclick = fechar; return; }
-    abrir('<h3>Substituir técnico</h3><p>Em qual projeto?</p>' + L.map(function (p, i) { return '<button class="op" data-i="' + i + '"><b>' + esc(nomeParque(p)) + '</b><small>Bloco ' + String(p.Bloco).replace('b', '') + '</small></button>'; }).join('') + '<button class="rds-btn cn">Cancelar</button>');
+    abrir('<h3>Substituir técnico</h3><p>Em qual projeto?</p><button class="op" data-todos="1"><b>' + (ST.todos ? 'Só os parques ativos (Bloco 1)' : 'TODOS OS PROJETOS') + '</b><small>' + (ST.todos ? 'Voltar para a lista do Bloco 1' : 'Inclui também os projetos dos Blocos 2 e 3') + '</small></button>' + L.map(function (p, i) { return '<button class="op" data-i="' + i + '"><b>' + esc(nomeParque(p)) + '</b><small>Bloco ' + String(p.Bloco).replace('b', '') + '</small></button>'; }).join('') + '<button class="rds-btn cn">Cancelar</button>');
     bx.onclick = function (e) {
       if (e.target.closest('.cn')) return fechar();
       var o = e.target.closest('.op'); if (!o) return;
-      ST = { p: L[+o.dataset.i] }; passo2();
+      if (o.dataset.todos) { ST = { todos: !ST.todos }; return passo1(); }
+      ST = { p: L[+o.dataset.i], todos: ST.todos }; passo2();
     };
+  }
+
+  function estadoPark(p) {
+    if (p.Bloco !== 'b1') return window.RDCron && window.RDCron.estado ? window.RDCron.estado(p.ParkID) : null;
+    var D = G('DATA'), rows = ((D && D.equipe) || []).filter(function (e) { return e.ParkID === p.ParkID; }).sort(function (a, b) { return a.Ordem - b.Ordem; });
+    return { tit: rows.map(function (r) { return String(r.Val1 || '').trim() || null; }), bkp: [], b1: true };
+  }
+  /* Bloco 1 (parque ativo): troca direto na equipe do card; o Portal acompanha pela sincronia de 10 min */
+  function aplicarB1(p, ti, nome) {
+    var D = G('DATA'), rows = ((D && D.equipe) || []).filter(function (e) { return e.ParkID === p.ParkID; }).sort(function (a, b) { return a.Ordem - b.Ordem; }), r = rows[ti];
+    if (!r) return Promise.reject(new Error('linha da equipe não encontrada'));
+    return Promise.resolve(G('apiPost')({ action: 'updateCell', sheet: 'RD_Equipe', row: r._row, field: 'Val1', value: nome })).then(function (resp) {
+      if (resp && resp.ok === false) throw new Error(resp.error || 'o servidor recusou a troca');
+      r.Val1 = nome;
+      try { var rb = G('renderBlock'); if (typeof rb === 'function') rb('b1'); } catch (e) { }
+      return true;
+    });
   }
 
   /* passo 2: quem sai */
   function passo2() {
-    var E = window.RDCron && window.RDCron.estado ? window.RDCron.estado(ST.p.ParkID) : null;
+    var E = estadoPark(ST.p);
     if (!E) { abrir('<h3>Substituir técnico</h3><div class="rds-msg rds-err">Não consegui abrir o cronograma deste projeto. Abra o card (para ele carregar) e tente de novo.</div><button class="rds-btn cn">Fechar</button>'); bx.onclick = fechar; return; }
     ST.E = E;
     var itens = [];
@@ -97,7 +115,7 @@
   function passo3() {
     var uf = ufDoParque(ST.p), ext = /\(([^)]+)\)/.test(String(ST.p.Cidade || ''));
     abrir('<h3>Substituir ' + esc(curto(ST.sai.n)) + '</h3><p>' + esc(nomeParque(ST.p)) + ' · ' + esc(ST.sai.t) + '</p>' +
-      '<label>Motivo da saída</label><select id="rdsMot">' + MOTIVOS.map(function (m, i) { return '<option value="' + i + '">' + esc(m) + '</option>'; }).join('') + '</select>' +
+      (ST.p.Bloco === 'b1' ? '' : '<label>Motivo da saída</label><select id="rdsMot">' + MOTIVOS.map(function (m, i) { return '<option value="' + i + '">' + esc(m) + '</option>'; }).join('') + '</select>') +
       '<div class="rds-g"><div><label>Cliente (logo)</label><select id="rdsCli">' + opts(CLIENTES, 'Selecione…') + '</select></div>' +
       '<div><label>Atividade</label><select id="rdsAtv">' + opts(ATIVIDADES, 'Selecione…') + '</select></div>' +
       '<div><label>Abrangência</label><select id="rdsAbr"><option value="brasil"' + (ext ? '' : ' selected') + '>Brasil</option><option value="exterior"' + (ext ? ' selected' : '') + '>Exterior</option></select></div>' +
@@ -109,7 +127,7 @@
       var v = function (id) { return bx.querySelector('#' + id).value; };
       var cli = v('rdsCli'), atv = v('rdsAtv');
       if (!cli || !atv) { bx.querySelector('#rdsErr').innerHTML = '<div class="rds-msg rds-err">Escolha cliente e atividade.</div>'; return; }
-      ST.mot = MOTIVOS[+v('rdsMot')];
+      ST.mot = ST.p.Bloco === 'b1' ? '' : MOTIVOS[+v('rdsMot')];
       ST.f = { cli: cli, atv: atv, abr: v('rdsAbr'), uf: v('rdsAbr') === 'exterior' ? '' : v('rdsUf'), dt: '', qtd: '3' };
       ST.n = 0; ST.vistos = {}; ST.lista = [];
       passo4();
@@ -163,13 +181,13 @@
 
   /* passo 5: confirmar e aplicar */
   function passo5() {
-    abrir('<h3>Confirmar substituição</h3><p>' + esc(nomeParque(ST.p)) + '</p><div class="rds-msg"><b>' + esc(curto(ST.sai.n)) + '</b> sai (' + esc(ST.mot) + ')<br><b>' + esc(ST.novo.nome) + '</b> entra como ' + esc(ST.sai.t) + '.<br>O novo técnico começa o cronograma do zero.</div><button class="rds-btn okb" id="rdsOk">Confirmar</button><button class="rds-btn cn">Cancelar</button>');
+    abrir('<h3>Confirmar substituição</h3><p>' + esc(nomeParque(ST.p)) + '</p><div class="rds-msg"><b>' + esc(curto(ST.sai.n)) + '</b> sai' + (ST.mot ? ' (' + esc(ST.mot) + ')' : '') + '<br><b>' + esc(ST.novo.nome) + '</b> entra como ' + esc(ST.sai.t) + '.' + (ST.p.Bloco === 'b1' ? '' : '<br>O novo técnico começa o cronograma do zero.') + '</div><button class="rds-btn okb" id="rdsOk">Confirmar</button><button class="rds-btn cn">Cancelar</button>');
     bx.onclick = function (e) {
       if (e.target.closest('.cn')) return fechar();
       if (e.target.id !== 'rdsOk') return;
       e.target.disabled = true; e.target.textContent = 'Aplicando…';
-      window.RDCron.substituir(ST.p.ParkID, ST.sai.g, ST.sai.i, ST.mot, ST.novo.nome).then(function (ok) {
-        bx.innerHTML = ok ? '<h3>Substituição feita</h3><div class="rds-msg"><b>' + esc(ST.novo.nome) + '</b> entrou no lugar de ' + esc(curto(ST.sai.n)) + ' em ' + esc(nomeParque(ST.p)) + '. O histórico guarda o motivo da saída.</div><button class="rds-btn cn">Fechar</button>' :
+      (ST.p.Bloco === 'b1' ? aplicarB1(ST.p, ST.sai.i, ST.novo.nome) : window.RDCron.substituir(ST.p.ParkID, ST.sai.g, ST.sai.i, ST.mot, ST.novo.nome)).then(function (ok) {
+        bx.innerHTML = ok ? '<h3>Substituição feita</h3><div class="rds-msg"><b>' + esc(ST.novo.nome) + '</b> entrou no lugar de ' + esc(curto(ST.sai.n)) + ' em ' + esc(nomeParque(ST.p)) + '.' + (ST.p.Bloco === 'b1' ? ' O Portal atualiza em até 10 minutos.' : ' O histórico guarda o motivo da saída.') + '</div><button class="rds-btn cn">Fechar</button>' :
           '<h3>Não foi possível</h3><div class="rds-msg rds-err">Não consegui aplicar no card. Nada foi alterado.</div><button class="rds-btn cn">Fechar</button>';
         bx.onclick = fechar;
       }).catch(function (er) { bx.innerHTML = '<h3>Erro</h3><div class="rds-msg rds-err">' + esc(er && er.message) + '. Confira o card antes de repetir.</div><button class="rds-btn cn">Fechar</button>'; bx.onclick = fechar; });
@@ -184,7 +202,7 @@
     var nb = achaBotao(); if (!nb || document.getElementById('rdsBtn')) return;
     if (!permitido()) return;
     css(); var b = document.createElement('button'); b.id = 'rdsBtn'; b.type = 'button'; b.className = nb.className; b.textContent = 'Substituir técnico';
-    b.onclick = passo1; nb.insertAdjacentElement('afterend', b);
+    b.onclick = function () { ST = {}; passo1(); }; nb.insertAdjacentElement('afterend', b);
   }
   function iniciar() {
     instalar(); ligarAvanco();
