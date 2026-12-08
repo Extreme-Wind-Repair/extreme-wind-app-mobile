@@ -2809,6 +2809,7 @@
       const box = document.getElementById('histRes');
       if (!box) return;
       if (!HIST_URL){ box.textContent = 'Histórico ainda não configurado.'; return; }
+      if (!q && !['histDe','histAte','histTipo'].some(function(id){ const e = document.getElementById(id); return e && e.value; })){ box.innerHTML = ''; return; }   /* 07/12/2026 (Robson): sem busca/filtro nao lista nada */
       box.textContent = 'Buscando…';
       try {
         const r = await fetch(HIST_URL + '?acao=buscar&chave=' + encodeURIComponent(HIST_KEY) + '&q=' + encodeURIComponent(q));
@@ -2825,7 +2826,7 @@
         });
         if (!itens.length){ box.textContent = total ? ('Nenhum cronograma nesse filtro (' + total + ' no histórico para essa busca).') : 'Nenhum cronograma encontrado.'; return; }
         const filtrado = itens.length !== total;
-        box.innerHTML = '<div style="padding:3px 0; opacity:.85">' + itens.length + ' cronograma' + (itens.length === 1 ? '' : 's') + (filtrado ? ' (de ' + total + ' na busca)' : '') + '</div>' + itens.map(function(it){
+        box.innerHTML = itens.map(function(it){
           const d = String(it.quando || '').slice(0, 10).split('-').reverse().join('/');
           const ev = it.evento === 'avancar' ? 'foi para Parques Ativos' : 'excluído (cancelado)';
           const pend = !it.arquivo ? ' <i>(PDF sendo gerado, aguarde até 30 min)</i>' : (!it.link ? ' <i>(link de download sendo gerado, aguarde até 30 min)</i>' : '');
@@ -2849,7 +2850,6 @@
       tmr = setTimeout(function(){ buscar(q); }, 350);
     });
     document.addEventListener('focusin', function(ev){
-      if (ev.target && ev.target.id === 'histQ' && !document.getElementById('histRes').innerHTML) buscar(ev.target.value.trim());
     });
   })();
   /* ============ Banco de projetos (cliente final / cidade / UF) -- 05/12/2026, Robson ============
