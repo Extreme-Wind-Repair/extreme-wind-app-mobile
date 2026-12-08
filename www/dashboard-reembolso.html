@@ -172,7 +172,7 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
     <tr><td>Junho</td><td class="num">4</td><td class="num">R$ 4.296,27</td><td class="num">51</td><td class="num">R$ 84,24</td></tr>
     <tr><td>Maio</td><td class="num">5</td><td class="num">R$ 5.508,86</td><td class="num">66</td><td class="num">R$ 83,47</td></tr>
     <tr><td>Abril</td><td class="num">4</td><td class="num">R$ 6.868,34</td><td class="num">79</td><td class="num">R$ 86,94</td></tr>
-    <tr><td>Março</td><td class="num">4</td><td class="num">R$ 7.126,67</td><td class="num">90</td><td class="num">R$ 79,19</td></tr>
+    <tr><td>Março</td><td class="num">4</td><td class="num">R$ 7.050,42</td><td class="num">90</td><td class="num">R$ 78,34</td></tr>
     <tr><td>Fevereiro</td><td class="num">5</td><td class="num">R$ 5.231,32</td><td class="num">81</td><td class="num">R$ 64,58</td></tr>
     <tr><td>Janeiro</td><td class="num">4</td><td class="num">R$ 3.786,48</td><td class="num">54</td><td class="num">R$ 70,12</td></tr>
     </tbody>
@@ -181,10 +181,10 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
 </div>
 
 <script>
-  var reembolsoEvoLabels = ["Média 2025","1º Tri 2026","2º Tri 2026","3º Tri 2026","W40","W41","W42","W43","W44","W45","W46","W47","W48"];
-  var reembolsoEvoValores = [2865.45,5369.94,5554.06,2321.16,3586.75,2734.44,3374.49,2731.5,2806.3,2851.31,4881.06,2676.05,2183.39];
-  var reembolsoEvoTecnicos = [43,75,65,31,32,36,34,28,28,null,null,null,null];
-  var reembolsoEvoTipos = ["ano","trimestre","trimestre","trimestre","semana","semana","semana","semana","semana","semana","semana","semana","semana"];
+  var reembolsoEvoLabels = ["Média 2025","1º Tri 2026","2º Tri 2026","3º Tri 2026","W40","W41","W42","W43","W44","W45","W46","W47","W48","W49"];
+  var reembolsoEvoValores = [2865.45,5346.48,5554.06,2321.16,3586.75,2734.44,3374.49,2731.5,2806.3,2851.31,4881.06,2676.05,2183.39,3468.41];
+  var reembolsoEvoTecnicos = [43,75,65,31,32,36,34,28,28,null,null,null,null,null];
+  var reembolsoEvoTipos = ["ano","trimestre","trimestre","trimestre","semana","semana","semana","semana","semana","semana","semana","semana","semana","semana"];
 
   var coresPorTipo = { ano: '#5C7A93', trimestre: '#1C8CE8', semana: '#12BFA8' };
   var barColors = reembolsoEvoTipos.map(function(t){ return coresPorTipo[t] || '#1C8CE8'; });
@@ -268,9 +268,9 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
 
 <script>
   var reembolsoSubLabels = ["01 - SERVIÇOS - MOB/DESMOB","02 - MATERIAL - DIVERSOS","01 - SERVIÇOS - LOGÍSTICA ENVIO/RETORNO MATÉRIA-PRIMA","01 - SERVIÇOS - BORRACHARIA DIVERSOS","01 - SERVIÇOS - MANUTENÇÃO","02 - MATERIAL - MAQUINÁRIO + ATIVO MOBILIZADO","02 - MATERIAL - EPI","01 - SERVIÇOS - TRANSPORTE","01 - SERVIÇOS - DIVERSOS","02 - MATERIAL - ESCRITÓRIO"];
-  var reembolsoSubValores = [51779.9,42644.55,33734.74,22375.74,15351.74,10671.19,9426.7,5822.52,2419.65,2367.73];
-  var reembolsoSubQtd = [520,816,305,305,185,103,192,72,137,59];
-  var reembolsoSubCumPct = [25.9,47.2,64.1,75.3,82.9,88.3,93.0,95.9,97.1,98.3];
+  var reembolsoSubValores = [53128.64,43164.46,34224.41,22798.74,15351.74,10671.19,9476.7,6002.42,2559.84,2379.73];
+  var reembolsoSubQtd = [532,830,314,309,185,103,193,75,141,60];
+  var reembolsoSubCumPct = [26.1,47.4,64.2,75.5,83.0,88.3,92.9,95.9,97.1,98.3];
 
   // Vermelho suave nas barras cujo PROPRIO valor ja passa de 80% do eixo de
   // valor (R$) do grafico -- e o corte que fica visualmente "acima da linha
@@ -404,9 +404,9 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
   // -- por isso este grafico nao tem linha de referencia de 80%, so a curva
   // de % acumulado.
   var reembolsoDescTop2Labels = ["Translados Mobs ou Desmobs","Fita Crepe","Abastecimento de Combustível","Potes de Químicos","Rolos de Laminação","Material de Limpeza","Utensílhos","Impressões de Documentações EHS","Pilotos","Disco Lixa"];
-  var reembolsoDescTop2Valores = [39598.18,7710.9,5687.7,3741.19,2469.99,2411.13,1530.31,1408.45,1251.5,1144.18];
-  var reembolsoDescTop2Qtd = [381,122,32,79,37,35,53,53,42,20];
-  var reembolsoDescTop2CumPct = [41.9,50.1,56.1,60.1,62.7,65.3,66.9,68.4,69.7,70.9];
+  var reembolsoDescTop2Valores = [40946.92,7877.57,5687.7,3741.19,2469.99,2411.13,1546.31,1408.45,1251.5,1144.18];
+  var reembolsoDescTop2Qtd = [393,124,32,79,37,35,55,53,42,20];
+  var reembolsoDescTop2CumPct = [42.5,50.7,56.6,60.5,63.1,65.6,67.2,68.6,69.9,71.1];
 
   var reembolsoDescTop2ValorMax = Math.max.apply(null, reembolsoDescTop2Valores);
   var reembolsoDescTop2AxisMax = Math.ceil(reembolsoDescTop2ValorMax / 500) * 500;
@@ -497,8 +497,8 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
 
 <script>
   var reembolsoCliLabels = ["GE","SIEMENS","NORDEX / LWS","Não identificado"];
-  var reembolsoCliValores = [119325.65,46172.33,32421.38,2092.96];
-  var reembolsoCliPct = [59.7,23.1,16.2,1.0];
+  var reembolsoCliValores = [120929.1,47299.24,32854.43,2092.96];
+  var reembolsoCliPct = [59.5,23.3,16.2,1.0];
   var reembolsoCliNProjetos = [12,17,6,2];
 
   var coresPorCliente = {
