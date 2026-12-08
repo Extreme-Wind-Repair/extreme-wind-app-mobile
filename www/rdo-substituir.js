@@ -53,25 +53,39 @@
   function fechar() { if (ov) ov.style.display = 'none'; }
   function abrir(html) { overlay(); css(); bx.innerHTML = html; ov.style.display = 'flex'; }
 
-  function parquesAtivos(todos) {
+  function parquesAtivos(todos, clis) {
     var D = G('DATA'); var L = (D && D.parques) || [];
-    return L.filter(function (p) { return p && !p.Placeholder && (p.Bloco === 'b1' || (todos && (p.Bloco === 'b2' || p.Bloco === 'b3'))); });
+    return L.filter(function (p) { return p && !p.Placeholder && (todos ? (p.Bloco === 'b1' || p.Bloco === 'b2' || p.Bloco === 'b3') && (!clis || clis.indexOf(String(p.Fabricante || '').toLowerCase()) >= 0) : p.Bloco === 'b1'); });
   }
   function nomeParque(p) { return String(p.NomeParque || p.ParkID || '').trim(); }
 
   /* passo 1: projeto */
   function passo1() {
-    var L = parquesAtivos(ST && ST.todos);
+    var L = parquesAtivos(ST && ST.todos, ST && ST.clis);
     if (!L.length) { abrir('<h3>Substituir técnico</h3><p>Nenhum projeto nos Blocos 2 ou 3.</p><button class="rds-btn cn">Fechar</button>'); bx.querySelector('.cn').onclick = fechar; return; }
     abrir('<h3>Substituir técnico</h3><p>Em qual projeto?</p><button class="op" data-todos="1"><b>' + (ST.todos ? 'Só os parques ativos (Bloco 1)' : 'TODOS OS PROJETOS') + '</b><small>' + (ST.todos ? 'Voltar para a lista do Bloco 1' : 'Inclui também os projetos dos Blocos 2 e 3') + '</small></button>' + L.map(function (p, i) { return '<button class="op" data-i="' + i + '"><b>' + esc(nomeParque(p)) + '</b><small>Bloco ' + String(p.Bloco).replace('b', '') + '</small></button>'; }).join('') + '<button class="rds-btn cn">Cancelar</button>');
     bx.onclick = function (e) {
       if (e.target.closest('.cn')) return fechar();
       var o = e.target.closest('.op'); if (!o) return;
-      if (o.dataset.todos) { ST = { todos: !ST.todos }; return passo1(); }
-      ST = { p: L[+o.dataset.i], todos: ST.todos }; passo2();
+      if (o.dataset.todos) { if (ST.todos) { ST = {}; return passo1(); } return passoClientes(); }
+      ST = { p: L[+o.dataset.i], todos: ST.todos, clis: ST.clis }; passo2();
     };
   }
 
+  function passoClientes() {
+    var NOMES = [['siemens', 'SIEMENS'], ['ge', 'GE'], ['nordex', 'NORDEX']];
+    abrir('<h3>Todos os projetos</h3><p>De qual cliente? Marque um ou mais.</p>' +
+      NOMES.map(function (n) { return '<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font:600 13px \'Open Sans\',sans-serif;text-transform:none;color:inherit"><input type="checkbox" data-c="' + n[0] + '"> ' + n[1] + '</label>'; }).join('') +
+      '<button class="rds-btn" id="rdsTres">Marcar os 3</button><button class="rds-btn okb" id="rdsCliOk">Continuar</button><button class="rds-btn cn">Voltar</button>');
+    bx.onclick = function (e) {
+      if (e.target.closest('.cn')) { ST = {}; return passo1(); }
+      if (e.target.id === 'rdsTres') { Array.prototype.forEach.call(bx.querySelectorAll('input[data-c]'), function (i) { i.checked = true; }); return; }
+      if (e.target.id !== 'rdsCliOk') return;
+      var cs = []; Array.prototype.forEach.call(bx.querySelectorAll('input[data-c]'), function (i) { if (i.checked) cs.push(i.dataset.c); });
+      if (!cs.length) return;
+      ST = { todos: true, clis: cs }; passo1();
+    };
+  }
   function estadoPark(p) {
     if (p.Bloco !== 'b1') return window.RDCron && window.RDCron.estado ? window.RDCron.estado(p.ParkID) : null;
     var D = G('DATA'), rows = ((D && D.equipe) || []).filter(function (e) { return e.ParkID === p.ParkID; }).sort(function (a, b) { return a.Ordem - b.Ordem; });
