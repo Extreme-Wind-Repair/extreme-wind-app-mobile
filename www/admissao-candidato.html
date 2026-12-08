@@ -69,10 +69,18 @@ a.link{color:var(--ceu);font-weight:600;cursor:pointer}
 <main id="app"></main>
 <script>
 /* PROTÓTIPO do app do candidato: dados fictícios, nada é enviado nem gravado em servidor. Guarda só neste navegador. */
+var API='https://script.google.com/macros/s/AKfycbzQnusju7GoNLwyHhTLCbN5n2WtOgCwHlIChUBeElk5hVMFWEyZ3c8ZqPjae2weGm6B/exec';/* ponte do servidor (Apps Script). Vazio = protótipo local. */
+var TK='';try{TK=sessionStorage.getItem('ew_tk')||''}catch(e){}
+function api(b){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
 var KEY='ew_adm_cand_proto';
 var D={ok:false,pre:{nome:'CANDIDATO TESTE (fictício)',fone:'(00) 90000-0000',email:'teste@exemplo.com',cidade:'Rio das Ostras',uf:'RJ',nasc:''},f:{},deps:[],docs:{},sec:0,sent:false};
-try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv)D=sv}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+if(!API)try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv)D=sv}catch(e){}
+var _st=null;
+function sync(){clearTimeout(_st);_st=setTimeout(function(){if(!TK)return;api({a:'form',t:TK,pct:pct(),data:{f:D.f,deps:D.deps,sent:D.sent}}).catch(function(){})},1200)}
+function save(){if(API){sync();return}try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+function aplica(r){if(r.t){TK=r.t;try{sessionStorage.setItem('ew_tk',TK)}catch(e){}}D.ok=true;D.pre.nome=r.nome||D.pre.nome;D.pre.fone=r.fone||D.pre.fone;var f=r.form||{};D.f=f.f||{};D.deps=f.deps||[];D.sent=!!f.sent;D.docs=r.docs||{};D.aso=r.aso||null}
+function sair(){TK='';try{sessionStorage.removeItem('ew_tk')}catch(e){}D={ok:false,pre:{nome:'',fone:'',email:'',cidade:'',uf:'',nasc:''},f:{},deps:[],docs:{},sec:0,sent:false};login()}
+function sobe(k,blob,cb){var r=new FileReader();r.onload=function(){api({a:'doc',t:TK,key:k,mime:blob.type||'application/octet-stream',b64:String(r.result).split(',')[1]}).then(function(x){cb(!!x.ok,x.erro)}).catch(function(){cb(false,'Sem conexão. Tente de novo.')})};r.readAsDataURL(blob)}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function cpfOk(c){c=String(c).replace(/\D/g,'');if(c.length!==11||/^(\d)\1+$/.test(c))return false;for(var t=9;t<11;t++){var s=0;for(var i=0;i<t;i++)s+=+c[i]*(t+1-i);var d=(s*10)%11%10;if(d!==+c[t])return false}return true}
@@ -99,6 +107,7 @@ function head(t,sub){return '<h2 style="font-size:20px;margin:6px 0 2px">'+t+'</
 function login(){hero();
  $('app').innerHTML=chico('01_bom_dia','Chico Ventânia','Eu vou te ajudar a concluir a sua admissão, passo a passo.')+'<div class="card"><div class="lab">Entrar</div>'+head('Seu acesso','Use seu CPF e a sua data de nascimento.')+'<label>CPF</label><input id="lc" inputmode="numeric" placeholder="000.000.000-00" oninput="this.value=mCpf(this.value)"><label>Data de nascimento</label><input id="ld" type="date"><div class="err" id="le"></div><div style="margin-top:16px"><button class="btn" onclick="entrar()">Entrar</button></div><div class="demo">Demonstração: CPF 529.982.247-25 e qualquer data. No portal real, os dados são conferidos com o cadastro do RH.</div></div>'}
 function entrar(){var c=$('lc').value,d=$('ld').value,e=$('le');if(!cpfOk(c)){e.textContent='CPF inválido.';return}if(!d){e.textContent='Informe a data de nascimento.';return}
+ if(API){e.textContent='Entrando...';api({a:'login',cpf:c,nasc:d}).then(function(r){if(!r.ok){e.textContent=r.erro||'Não foi possível entrar.';return}aplica(r);D.pre.nasc=d;if(!D.f.cpf)D.f.cpf=c;if(!D.f.nasc)D.f.nasc=d;home()}).catch(function(){e.textContent='Sem conexão. Tente de novo.'});return}
  D.ok=true;D.pre.nasc=d;D.pre.cpf=c;if(!D.f.cpf)D.f.cpf=c;if(!D.f.nasc)D.f.nasc=d;save();home()}
 function home(){var p=pct(),dk=docsOk(),fOk=p>=100,tot=DOCS.length;hero();
  var msg=D.sent?'Tudo enviado. Bom trabalho!':fOk?'Formulário pronto. Agora é só enviar os documentos.':p?'Você já está em '+p+'%. Vamos continuar?':'Bem-vindo, '+esc(D.pre.nome.split(' ')[0])+'! São só 3 passos.';
@@ -107,9 +116,9 @@ function home(){var p=pct(),dk=docsOk(),fOk=p>=100,tot=DOCS.length;hero();
  '<div class="tile'+(fOk?' ok':'')+'"><div class="num">2</div><div style="flex:1"><h3>Seu formulário</h3><div class="bar"><i style="width:'+p+'%"></i></div><small>'+p+'% preenchido</small></div><button class="btn" onclick="D.sec=0;telaForm()">'+(p>20?'Continuar':'Começar')+'</button></div>'+
  '<div class="tile'+(fOk?'':' off')+'"><div class="num">3</div><div style="flex:1"><h3>Envio de documentos</h3><small>'+(fOk?dk+' de '+tot+' enviados':'Libera depois do formulário')+'</small></div><button class="btn" '+(fOk?'':'disabled')+' onclick="docs()">Enviar</button></div>'+
  (D.sent?'<div class="note"><b>Tudo enviado.</b> O RH vai conferir seus documentos e avisar se faltar algo.</div>':'')+
- '<div class="demo">Protótipo com dados fictícios. <a class="link" onclick="reset()">Recomeçar</a> · <a class="link" onclick="docs()">Ir direto aos documentos (teste)</a></div>'}
+ (API?'<div class="demo"><a class="link" onclick="sair()">Sair</a></div>':'<div class="demo">Protótipo com dados fictícios. <a class="link" onclick="reset()">Recomeçar</a> · <a class="link" onclick="docs()">Ir direto aos documentos (teste)</a></div>')}
 /* Protótipo: o app lê o agendamento que o RH salvou no portal (mesmo navegador). No sistema real, vem do servidor. */
-function asoLer(){try{var a=JSON.parse(localStorage.getItem('ew_aso_proto')||'{}');return a['-1']||null}catch(e){return null}}
+function asoLer(){if(API)return D.aso||null;try{var a=JSON.parse(localStorage.getItem('ew_aso_proto')||'{}');return a['-1']||null}catch(e){return null}}
 function reset(){D={ok:false,pre:D.pre,f:{},deps:[],docs:{},sec:0,sent:false};save();login()}
 function fld(f){var k=f[0],t=f[2],o=f[3],pre=f[4]&&!(D.f[k]!=null&&D.f[k]!==D.pre[k]),v=D.f[k]!=null?D.f[k]:(D.pre[k]||''),tag=f[4]?'<span class="tag">Confirme</span>':'',cl=pre&&v?' pre':'',h='<label>'+f[1]+tag+'</label>';
  if(t==='s')return h+'<select id="f_'+k+'" class="'+cl.trim()+'"><option value="">Selecione</option>'+o.map(function(x){return '<option'+(x===v?' selected':'')+'>'+x+'</option>'}).join('')+'</select>';
@@ -145,11 +154,11 @@ function qual(im){var w=im.width,h=im.height;if(Math.min(w,h)<700)return 'A foto
  var n=0,a=0,b=0,yy,xx,l;for(yy=1;yy<ch-1;yy++)for(xx=1;xx<cw-1;xx++){i=yy*cw+xx;l=4*g[i]-g[i-1]-g[i+1]-g[i-cw]-g[i+cw];a+=l;b+=l*l;n++}
  var v=b/n-(a/n)*(a/n);if(v<60)return 'A foto está borrada ou sem foco. Segure firme e tente de novo.';return ''}
 function envia(k,inp){var f=inp.files&&inp.files[0];if(!f)return;if(f.size>15*1024*1024){alert('Arquivo grande demais (máx. 15 MB).');return}if(!/^image\//.test(f.type)&&f.type!=='application/pdf'){ERR[k]='Formato não aceito. Envie foto ou PDF.';docs();return}if(f.size<5*1024){ERR[k]='Arquivo vazio ou pequeno demais.';docs();return}
- var done=function(sz){D.docs[k]=f.name+' · '+Math.max(1,Math.round(sz/1024))+' KB';save();docs()};
- if(/^image\//.test(f.type)){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var m=1600,w=im.width,h=im.height,s=Math.min(1,m/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);var q=qual(im);if(q){ERR[k]=q;docs();return}delete ERR[k];c.toBlob(function(b){done(b?b.size:f.size)},'image/jpeg',.8)};im.onerror=function(){done(f.size)};im.src=r.result};r.readAsDataURL(f)}else done(f.size)}
+ var done=function(sz,blob){var fin2=function(){D.docs[k]=f.name+' · '+Math.max(1,Math.round(sz/1024))+' KB';save();docs()};if(!API||!TK){fin2();return}sobe(k,blob||f,function(ok,msg){if(!ok){ERR[k]=msg||'Falha no envio. Tente de novo.';docs();return}fin2()})};
+ if(/^image\//.test(f.type)){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var m=1600,w=im.width,h=im.height,s=Math.min(1,m/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);var q=qual(im);if(q){ERR[k]=q;docs();return}delete ERR[k];c.toBlob(function(b){done(b?b.size:f.size,b)},'image/jpeg',.8)};im.onerror=function(){done(f.size)};im.src=r.result};r.readAsDataURL(f)}else done(f.size)}
 function fim(){var f=DOCS.filter(function(d){return d[0]!=='cnh'&&d[0]!=='res2'&&!D.docs[d[0]]});if(f.length){$('de').textContent='Faltam: '+f.map(function(x){return x[1]}).join(', ')+'.';return}D.sent=true;save();fin()}
 function fin(){hero('Evolução em campo.');$('app').innerHTML='<div class="card done"><img src="assets/chico_08_bom_trabalho.webp" alt="Chico Ventânia"><h2 style="font-size:20px">Tudo enviado!</h2><p style="color:var(--cinza);font-size:14px;margin:6px 0 14px">O RH vai conferir seus documentos e te avisar se faltar algo. Seja bem-vindo à Extreme Wind.</p><button class="btn" onclick="home()">Voltar ao início</button></div>'}
-if(D.ok)home();else login();
+if(API&&TK){api({a:'estado',t:TK}).then(function(r){if(r.ok){aplica(r);home()}else{TK='';login()}}).catch(function(){login()})}else if(!API&&D.ok)home();else login();
 </script>
 </body>
 </html>

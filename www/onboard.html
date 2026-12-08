@@ -317,6 +317,7 @@ const MODS=[
  {g:'4 · Documental',id:'inddoc',ic:'📊',t:'Indicadores'},
  {g:'Administração',id:'audit',ic:'🔎',t:'Auditoria'},
  {g:'Administração',id:'acessos',ic:'🔐',t:'Acessos'},
+ {g:'Administração',id:'ponte',ic:'🔌',t:'Ponte do servidor'},
  {g:'Administração',id:'regras',ic:'⚙️',t:'Listas e regras'}
 ];
 /* Indicadores gerais: cada indicador é uma linha {t:'Nome',v:'valor',n:'nota'}. Vazio = mostra espaço reservado. Nunca inventar número. */
@@ -853,6 +854,27 @@ const ASO_CLIN=[{n:'Clínica de exemplo A',c:'Rio das Ostras',u:'RJ',e:'Endereç
 let ASO={};try{ASO=JSON.parse(localStorage.getItem('ew_aso_proto')||'{}')}catch(_){}
 const asoSalva=()=>{try{localStorage.setItem('ew_aso_proto',JSON.stringify(ASO))}catch(_){}};
 const asoDt=d=>String(d||'').split('-').reverse().join('/');
+
+/* ---------- Ponte do servidor (Apps Script): candidato de teste, ASO e acompanhamento ---------- */
+const SRV='https://script.google.com/macros/s/AKfycbzQnusju7GoNLwyHhTLCbN5n2WtOgCwHlIChUBeElk5hVMFWEyZ3c8ZqPjae2weGm6B/exec';
+const srvKey=()=>{try{return localStorage.getItem('ew_rhkey')||''}catch(_){return ''}};
+const srvMap=()=>{try{return JSON.parse(localStorage.getItem('ew_srv_map')||'{}')}catch(_){return {}}};
+const srvApi=b=>fetch(SRV,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({k:srvKey()},b))}).then(r=>r.json());
+let SRVL=null,SRVMSG='';
+const srvAso=(pid,a)=>{const id=srvMap()[pid];if(!id||!srvKey())return Promise.resolve(null);return srvApi({a:'rh_aso',id,aso:{clin:a.clin,end:a.end,fone:a.fone,dt:a.dt,hr:a.hr,ob:a.ob}})};
+function ponteView(){const k=srvKey(),m=srvMap(),IN='width:100%;padding:8px 10px;border-radius:12px;border:1px solid var(--nevoa);font:600 13px Montserrat;box-sizing:border-box';
+ return head('Administração','Ponte do servidor','Liga o app do candidato ao portal: login, formulário, documentos e ASO.')
+ +`<div class="card"><div class="lab">1 · Chave do RH</div><div class="note" style="margin:6px 0">Fica só neste navegador. Sem ela, o portal não cria candidato nem envia ASO.</div><div class="row"><input id="sv_k" type="password" value="${escH(k)}" placeholder="Cole a chave do RH" style="${IN};max-width:320px"><button class="btn sm" onclick="srvChave()">Guardar</button></div></div>
+ <div class="card" style="margin-top:12px"><div class="lab">2 · Cadastrar candidato de teste</div><div class="note" style="margin:6px 0">CPF e nascimento vão ao servidor por conexão segura e ficam guardados só como código (hash). O candidato entra no app com esses dois dados.</div>
+ <div class="grid2 keep" style="gap:10px"><label style="font-size:12px;color:var(--cinza)">Nome completo<input id="sv_n" style="${IN}"></label><label style="font-size:12px;color:var(--cinza)">CPF<input id="sv_c" inputmode="numeric" style="${IN}"></label><label style="font-size:12px;color:var(--cinza)">Nascimento<input id="sv_d" type="date" style="${IN}"></label><label style="font-size:12px;color:var(--cinza)">Celular<input id="sv_f" style="${IN}"></label></div>
+ <div class="row" style="margin-top:10px"><button class="btn" onclick="srvCria()">Cadastrar e usar como candidato de teste</button><button class="btn sec" onclick="srvLista()">Atualizar lista</button></div>
+ <div style="margin-top:8px;font-size:13px;color:var(--noite)">${escH(SRVMSG)}</div></div>
+ <div class="card" style="margin-top:12px"><div class="lab">3 · Candidatos no servidor</div>${SRVL?(SRVL.length?`<table><tr><th>ID</th><th>Nome</th><th>Formulário</th><th>Documentos</th><th>Teste</th></tr>${SRVL.map(c=>`<tr><td>${escH(c.id)}</td><td>${escH(c.nome)}</td><td>${c.form||0}%</td><td>${c.docs||0}</td><td>${m['-1']===c.id?'<span class="chip ok">usado nos testes</span>':'<button class="btn sm sec" onclick="srvUsa(\''+escH(c.id)+'\')">Usar nos testes</button>'}</td></tr>`).join('')}</table>`:'<div class="note">Nenhum candidato ainda.</div>'):'<div class="note">Clique em "Atualizar lista".</div>'}</div>`}
+function srvChave(){try{localStorage.setItem('ew_rhkey',document.getElementById('sv_k').value.trim())}catch(_){}SRVMSG='Chave guardada neste navegador.';go('ponte')}
+function srvUsa(id){const m=srvMap();m['-1']=id;try{localStorage.setItem('ew_srv_map',JSON.stringify(m))}catch(_){}go('ponte')}
+function srvLista(){srvApi({a:'rh_lista'}).then(r=>{if(r.ok){SRVL=r.lista;SRVMSG=''}else SRVMSG='Servidor: '+(r.erro||'falha');go('ponte')}).catch(()=>{SRVMSG='Sem conexão com o servidor.';go('ponte')})}
+function srvCria(){const g=i=>document.getElementById(i).value.trim();SRVMSG='Cadastrando...';srvApi({a:'rh_cria',nome:g('sv_n'),cpf:g('sv_c'),nasc:g('sv_d'),fone:g('sv_f'),funcao:'Técnico em Compósitos'}).then(r=>{if(r.ok){srvUsa0(r.id);SRVMSG=(r.ja?'Já existia: ':'Cadastrado: ')+r.id+'. Usado nos testes de ASO.';srvLista()}else{SRVMSG='Erro: '+(r.erro||'falha');go('ponte')}}).catch(()=>{SRVMSG='Sem conexão com o servidor.';go('ponte')})}
+function srvUsa0(id){const m=srvMap();m['-1']=id;try{localStorage.setItem('ew_srv_map',JSON.stringify(m))}catch(_){}}
 const asoChip=id=>ASO[id]?`<span class="chip ok">ASO agendado · ${asoDt(ASO[id].dt)} ${ASO[id].hr}</span>`:'';
 function asoForm(pid){const c=propPessoa(pid);if(!c)return;const cid=String(c.cid||'').split('/'),cc=cid[0]||'',uf=cid[1]||'',a=ASO[pid]||{},IN='width:100%;padding:8px 10px;border-radius:12px;border:1px solid var(--nevoa);font:600 13px Montserrat;box-sizing:border-box',op=x=>`<option value="${ASO_CLIN.indexOf(x)}"${a.i===ASO_CLIN.indexOf(x)?' selected':''}>${escH(x.n)} · ${escH(x.c)}/${x.u}</option>`,
  perto=ASO_CLIN.filter(x=>x.u===uf),outras=ASO_CLIN.filter(x=>x.u!==uf);
@@ -865,7 +887,7 @@ function asoForm(pid){const c=propPessoa(pid);if(!c)return;const cid=String(c.ci
  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="fecha()">Fechar</button><button class="btn" onclick="asoGrava(${pid})">Salvar agendamento</button></div>`)}
 function asoGrava(pid){const c=propPessoa(pid);if(!c)return;const i=+document.getElementById('as_c').value,d=document.getElementById('as_d').value,h=document.getElementById('as_h').value;
  if(!d||!h){document.getElementById('as_e').textContent='Informe a data e o horário.';return}
- const x=ASO_CLIN[i];ASO[pid]={i,clin:x.n,end:x.e,fone:x.f,cid:x.c+'/'+x.u,dt:d,hr:h,ob:document.getElementById('as_o').value.trim()};asoSalva();
+ const x=ASO_CLIN[i];ASO[pid]={i,clin:x.n,end:x.e,fone:x.f,cid:x.c+'/'+x.u,dt:d,hr:h,ob:document.getElementById('as_o').value.trim()};asoSalva();srvAso(pid,ASO[pid]).then(r=>{if(r)aviso(r.ok?'ASO enviado ao app do candidato.':'Servidor: '+(r.erro||'falha'))}).catch(()=>aviso('Sem conexão com o servidor. ASO salvo só neste navegador.'));
  LOG.unshift({q:nowTxt(),w:'RH',o:`ASO de ${propNm(c)} agendado em ${asoDt(d)} às ${h} (${x.n}). Protótipo.`});fecha();go('contr');aviso('ASO agendado. O candidato vê no app (protótipo).')}
 const propChip=id=>(PROP[id]?`<span class="chip ${PROP_ST[PROP[id].st][0]}">${PROP_ST[PROP[id].st][1]}</span>`:'')+asoChip(id);
 const propBtn=id=>propBtn0(id)+`<button class="btn sm sec" onclick="asoForm(${id})">${ASO[id]?'Alterar ASO':'Agendar ASO'}</button>`;
@@ -1160,6 +1182,7 @@ como:()=>head('Principal','Como funciona','Regras que o portal usa. Consulta, n�
  ${(()=>{const X=indMes();return `<div class="note" style="margin:14px 0"><b>De onde vêm os números.</b> ${X.corte?`Até ${X.corte}: planilha base (currículos, entrevista RH e técnica pelas datas que ela tem). A partir de ${X.corte}: tudo que o portal registra, com data.`:'Ainda não há registro do portal. Tudo vem da planilha base.'} Só <b>${X.comData}</b> de ${PEOPLE.length} currículos têm data de inscrição na planilha base, então os meses antigos de currículos recebidos ficam abaixo do real. <b>Contratações finalizadas e vagas canceladas só existem a partir do registro do portal</b> (a planilha base não tem essas datas). Os números começam a contar quando as ações são feitas no portal: abrir e cancelar vaga, selecionar, dar feedback de entrevista e marcar contratação finalizada.</div>`})()}`,
 contr:()=>novosAdm()+board('adm'),
 minicv:()=>mcvView(),
+ponte:()=>ponteView(),
 fichas:()=>head('Pessoas','Fichas','Uma ficha única por pessoa. Cada setor vê só o que seu perfil permite.')
  +`<div class="filters"><select><option>Todos os status</option><option>Ativo parque</option><option>Reservas</option><option>Aguardando convocação</option><option>Indisponível</option></select><select><option>Todas as funções</option></select><select><option>Todos os clientes</option></select></div>
  <div class="card" style="overflow-x:auto"><table><tr><th>Mat.</th><th>Nome</th><th>Função</th><th>Status</th>${can('contato')||can('contato_min')?'<th>Telefone</th>':''}${can('cpf')?'<th>CPF</th>':''}${can('contrato')?'<th>Contrato</th>':''}${can('salario')?'<th>Salário</th>':''}${can('aso')?'<th>ASO</th>':''}</tr>
