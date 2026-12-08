@@ -267,18 +267,48 @@
       passoA();
     });
   }
-  function ligarAvanco() {
+  /* trava (08/12/2026, Robson): sem Estado/Cidade o card nao entra no Bloco 1 (a ordem do Bloco 1 depende do Estado) */
+function garantirLocal(p) {
+return new Promise(function (resolve) {
+var est = String(p.Estado || '').trim();
+if (!est) { try { var EP = G('ESTADO_PADRAO'); est = String((EP && EP[p.ParkID]) || '').trim(); } catch (e) { } }
+var cid = String(p.Cidade || '').trim();
+if (est && cid) return resolve(true);
+function fim(v) { fechar(); resolve(v); }
+var inp = 'style="width:100%;font:600 13px \'Open Sans\',sans-serif;padding:6px 8px;border:1px solid var(--line,#9CC7E8);border-radius:6px;box-sizing:border-box"';
+abrir('<h3>' + esc(nomeParque(p)) + '</h3><p>Antes de ir para Parques Ativos, informe o local do projeto. O Estado define a ordem no Bloco 1.</p>' +
+(cid ? '' : '<label>Cidade</label><input id="rdsCid" type="text" ' + inp + '>') +
+(est ? '' : '<label>Estado (UF)</label><select id="rdsEst"><option value="">Selecione…</option>' + UFS.map(function (u) { return '<option value="' + u + '">' + u + '</option>'; }).join('') + '<option value="EXT">Exterior</option></select><div id="rdsExtW" style="display:none"><label>Estado/província e país (ex.: Nuevo León (MX))</label><input id="rdsExt" type="text" ' + inp + '></div>') +
+'<div id="rdsErr"></div><button class="rds-btn okb" id="rdsLocOk">Salvar e continuar</button><button class="rds-btn cn">Cancelar avanço</button>');
+bx.onchange = function (e) { if (e.target.id === 'rdsEst') { var w = bx.querySelector('#rdsExtW'); if (w) w.style.display = e.target.value === 'EXT' ? 'block' : 'none'; } };
+bx.onclick = function (e) {
+if (e.target.closest('.cn')) return fim(false);
+if (e.target.id !== 'rdsLocOk') return;
+var q = function (id) { var el = bx.querySelector('#' + id); return el ? String(el.value || '').trim() : ''; };
+var nc = cid || q('rdsCid'), ne = est;
+if (!est) { var s = q('rdsEst'); ne = s === 'EXT' ? q('rdsExt') : s; }
+if (!nc || !ne) { bx.querySelector('#rdsErr').innerHTML = '<div class="rds-msg rds-err">Preencha ' + (!nc ? 'a cidade' : '') + (!nc && !ne ? ' e ' : '') + (!ne ? 'o estado' : '') + '.</div>'; return; }
+e.target.disabled = true; e.target.textContent = 'Salvando…';
+var ap = G('apiPost'), seq = Promise.resolve();
+function grava(campo, valor) { seq = seq.then(function () { return ap({ action: 'updateCell', sheet: 'RD_Parques', row: p._row, field: campo, value: valor }); }).then(function (r) { if (r && r.ok === false) throw new Error(r.error || 'o servidor recusou'); p[campo] = valor; }); }
+if (!cid) grava('Cidade', nc);
+if (!String(p.Estado || '').trim()) grava('Estado', ne);
+seq.then(function () { fim(true); }).catch(function (er) { bx.innerHTML = '<h3>Erro</h3><div class="rds-msg rds-err">' + esc(er && er.message) + '. O card não foi avançado.</div><button class="rds-btn cn">Fechar</button>'; bx.onclick = function () { fim(false); }; });
+};
+});
+}
+function ligarAvanco() {
     var o = window.exigirEspecialista;
     if (typeof o !== 'function') return false;
     if (o.__rds) return true;
     var w = function (p, acao) {
       return Promise.resolve(o.apply(this, arguments)).then(function (ok) {
         if (!ok || acao !== 'avançar' || !p || p.Bloco !== 'b2') return ok;
-        return perguntaAvanco(p);
+        return garantirLocal(p).then(function (okL) { return okL ? perguntaAvanco(p) : false; });
       });
     };
     w.__rds = 1; window.exigirEspecialista = w; return true;
   }
-  window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 2 };
+  window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 3 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
