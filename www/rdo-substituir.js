@@ -38,7 +38,8 @@
     '#rdsOv .cn{background:transparent;text-align:center;color:var(--cinza,#5E6B7A)}',
     '#rdsOv .rds-msg{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--gelo,#E1EEF6);color:var(--noite,#03456F)}',
     '#rdsOv .rds-err{background:#fdecea;color:#8a1c12}',
-    '#rdsBtn{margin-left:8px}'
+    '#b3Toolbar{position:relative}',
+    '#rdsBtn{position:absolute;right:0;top:0;display:inline-flex;align-items:center;gap:6px;background:var(--brand,#016596);color:#fff;font-weight:600;font-size:14px;padding:9px 16px;border-radius:8px;border:none;cursor:pointer}'
   ].join('\n');
   function css() { if (document.getElementById('rdsCss')) return; var s = document.createElement('style'); s.id = 'rdsCss'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -182,7 +183,7 @@
   function instalar() {
     var nb = achaBotao(); if (!nb || document.getElementById('rdsBtn')) return;
     if (!permitido()) return;
-    var b = document.createElement('button'); b.id = 'rdsBtn'; b.type = 'button'; b.className = nb.className; b.textContent = 'Substituir técnico';
+    css(); var b = document.createElement('button'); b.id = 'rdsBtn'; b.type = 'button'; b.className = nb.className; b.textContent = 'Substituir técnico';
     b.onclick = passo1; nb.insertAdjacentElement('afterend', b);
   }
   function iniciar() {
