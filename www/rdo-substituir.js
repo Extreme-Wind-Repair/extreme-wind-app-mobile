@@ -52,6 +52,20 @@
 '/* 08/12/2026 (Robson): backup que ja esta ativo em outro projeto: caixa inteira em laranja */',
 '.ap-name[data-ew-onde]{background:rgba(242,140,40,.22)!important;border-color:#F28C28!important}',
 '.ap-name[data-ew-onde] .ap-text,.ap-name[data-ew-onde] .ap-handle,.ap-name[data-ew-onde] .ap-del{color:#F28C28!important}',
+'/* 08/12/2026: card do tecnico em todos os projetos - esconde o layout antigo e organiza os blocos */',
+'.panel.rdtt-on>.panel-head,.panel.rdtt-on>table,.panel.rdtt-on>.aprovados-box,.panel.rdtt-on .btn-advance-block{display:none!important}',
+'.rdtt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}',
+'.rdtt-st{display:flex;gap:8px}',
+'.rdtt-box{background:#016596;color:#fff;border-radius:10px;padding:8px 14px;min-width:130px;text-align:center}',
+'.rdtt-box small{display:block;font:700 10px Montserrat,sans-serif;text-transform:uppercase;opacity:.9}',
+'.rdtt-box b{display:block;font:800 22px Montserrat,sans-serif}',
+'.rdtt-bar{height:8px;border-radius:4px;background:var(--gelo,#E1EEF6);margin:10px 0 4px;overflow:hidden}',
+'.rdtt-bar i{display:block;height:100%;background:#22B24C}',
+'.rdtt-sub{color:var(--cinza,#5E6B7A);font:600 12px "Open Sans",sans-serif}',
+'.rdtt-i{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#9CC7E8);border-radius:8px;padding:4px 8px}',
+'.rdtt-i.ok{background:rgba(1,101,150,.25);border-color:#016596}',
+'.rdtt .rdtt-i label{flex:1;border:0;padding:2px 0;background:transparent;color:inherit}',
+'.rdtt-dt{font:600 12px "Open Sans",sans-serif;padding:2px 4px;border:1px solid var(--line,#9CC7E8);border-radius:6px;background:var(--panel,#fff);color:var(--text,#1E2B38)}',
 '#b3Toolbar{position:relative}',
     '#rdsBtn{position:absolute;right:0;top:0;display:inline-flex;align-items:center;gap:6px;background:var(--brand,#016596);color:#fff;font-weight:600;font-size:14px;padding:9px 16px;border-radius:8px;border:none;cursor:pointer}'
   ].join('\n');
@@ -224,23 +238,30 @@
 
   /* ===== Tecnico em TODOS OS PROJETOS (08/12/2026, Robson): card individual no Bloco 3, sem etapas; caixinhas por projeto, por cliente, na ordem do Bloco 1 ===== */
 function hojeISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-function ordemB1(clis) {
+function ehExterior(p) {
+var EP = G('ESTADO_PADRAO') || {}, s = String((p.Estado || EP[p.ParkID] || '') + ' ' + (p.Cidade || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+return /\((MX|MEX|USA|UY|CL|AR|CO)\)|MEXICO|ARGENTINA|URUGUAI|CHILE|COLOMBIA|ESPANHA|ESTADOS UNIDOS/.test(s);
+}
+function ordemB1(clis, abr) {
 var D = G('DATA'), m = {}, vis = []; ((D && D.parques) || []).forEach(function (p) { m[p.ParkID] = p; });
 Array.prototype.forEach.call(document.querySelectorAll('.panel[data-parkid]'), function (e) { var p = m[e.dataset.parkid]; if (p && !p.Placeholder && p.Bloco === 'b1' && vis.indexOf(p) < 0 && (!clis || clis.indexOf(String(p.Fabricante || '').toLowerCase()) >= 0)) vis.push(p); });
-return vis.length ? vis : parquesAtivos(true, clis);
+var res = vis.length ? vis : parquesAtivos(true, clis);
+return abr ? res.filter(function (p) { return abr === 'exterior' ? ehExterior(p) : !ehExterior(p); }) : res;
 }
 function passoTodos3() {
 var L = ordemB1(ST.clis);
-abrir('<h3>Técnico para todos os projetos</h3><p>Clientes: ' + esc(ST.clis.map(function (c) { return c.toUpperCase(); }).join(', ')) + ' · ' + L.length + ' projetos do Bloco 1</p>' +
+abrir('<h3>Técnico para todos os projetos</h3><p>Clientes: ' + esc(ST.clis.map(function (c) { return c.toUpperCase(); }).join(', ')) + ' · <span id="rdsCnt">' + ordemB1(ST.clis, 'brasil').length + ' projetos do Bloco 1</span></p>' +
 '<div class="rds-g"><div><label>Cliente (logo)</label><select id="rdsCli">' + CLIENTES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === ST.clis[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div>' +
 '<div><label>Atividade</label><select id="rdsAtv">' + opts(ATIVIDADES.concat([['visita_tecnica', 'Visita Técnica']]), 'Selecione…') + '</select></div>' +
 '<div><label>Abrangência</label><select id="rdsAbr"><option value="brasil" selected>Brasil</option><option value="exterior">Exterior</option></select></div>' +
 '<div><label>Local (UF)</label><select id="rdsUf"><option value="">Não informar</option>' + UFS.map(function (u) { return '<option value="' + u + '">' + u + '</option>'; }).join('') + '</select></div></div>' +
 '<div id="rdsErr"></div><button class="rds-btn okb" id="rdsBusca">Buscar técnicos</button><button class="rds-btn" id="rdsManual">Escolher o técnico pelo nome</button><button class="rds-btn cn">Voltar</button>');
+bx.onchange = function (e) { if (e.target.id === 'rdsAbr') { var c = bx.querySelector('#rdsCnt'); if (c) c.textContent = ordemB1(ST.clis, e.target.value).length + ' projetos do Bloco 1'; } };
 bx.onclick = function (e) {
 if (e.target.closest('.cn')) { ST = {}; return passo1(); }
 if (e.target.id !== 'rdsBusca' && e.target.id !== 'rdsManual') return;
 var v = function (id) { return bx.querySelector('#' + id).value; };
+ST.abr = v('rdsAbr');
 var aSel = bx.querySelector('#rdsAtv'); ST.atvNome = aSel.value ? aSel.options[aSel.selectedIndex].text : '';
 if (e.target.id === 'rdsManual' || v('rdsAtv') === 'visita_tecnica') return passoManual();
 if (!v('rdsAtv')) { bx.querySelector('#rdsErr').innerHTML = '<div class="rds-msg rds-err">Escolha a atividade.</div>'; return; }
@@ -302,7 +323,7 @@ var c = {}, ord = []; L.forEach(function (p) { var k = String(p.Fabricante || ''
 return ord.map(function (k) { return k + ' ' + c[k]; }).join(' · ');
 }
 function passoTodos5() {
-var L = ordemB1(ST.clis);
+var L = ordemB1(ST.clis, ST.abr);
 abrir('<h3>Confirmar</h3><div class="rds-msg"><b>' + esc(ST.novo.nome) + '</b> será incluído em <b>' + L.length + ' projetos</b> do Bloco 1 (' + esc(resumoClientes(L)) + ').<br>Será criado um card do técnico no Bloco 3 para a documentação, com uma caixinha por projeto para marcar a aprovação.</div><button class="rds-btn okb" id="rdsOk">Criar card</button><button class="rds-btn cn">Cancelar</button>');
 bx.onclick = function (e) {
 if (e.target.closest('.cn')) return fechar();
@@ -315,7 +336,7 @@ bx.innerHTML = '<h3>Card criado</h3><div class="rds-msg">O card de <b>' + esc(ST
 }
 function criarCardTec(L) {
 var D = G('DATA'), ap = G('apiPost'), nome = ST.novo.nome, id = 'b3-tec-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-var J = { tipo: 'tec-todos', tecnico: nome, abertura: hojeISO(), clis: ST.clis, projs: L.map(function (p) { return { id: p.ParkID, n: nomeParque(p), c: String(p.Fabricante || '') }; }), apr: {}, atv: ST.atvNome || '' };
+var J = { tipo: 'tec-todos', tecnico: nome, abertura: hojeISO(), clis: ST.clis, projs: L.map(function (p) { return { id: p.ParkID, n: nomeParque(p), c: String(p.Fabricante || '') }; }), apr: {}, atv: ST.atvNome || '', abr: ST.abr || '' };
 var tpl = { ParkID: id, Bloco: 'b3', Ordem: 999, Fabricante: '', NomeParque: 'TÉCNICO · ' + nome, Supervisor: '', Cliente: '', Cidade: '', Estado: '', Cintos: '', Status: 'standby', ColunasEquipe: 'Nome — Estado,Certificação,Observação', Placeholder: false };
 return Promise.resolve(ap({ action: 'addRow', sheet: 'RD_Parques', template: tpl })).then(function (r) {
 if (!r || r.ok === false) throw new Error((r && r.error) || 'erro ao criar o card');
@@ -330,21 +351,29 @@ function dtBR(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return 
 function desenharTec(pn, p) {
 var J = {}; try { J = JSON.parse(p.Cronograma || '{}') || {}; } catch (e) { }
 var old = pn.querySelector(':scope>.rdtt'); if (old) old.remove();
-var projs = J.projs || [], apr = J.apr || {}, n = projs.filter(function (x) { return apr[x.id]; }).length;
+pn.classList.add('rdtt-on');
+var projs = J.projs || [], apr = J.apr || {}, n = projs.filter(function (x) { return apr[x.id]; }).length, pct = projs.length ? Math.round(n * 100 / projs.length) : 0;
 var dias = Math.max(0, Math.floor((new Date(hojeISO()) - new Date(J.abertura || hojeISO())) / 864e5));
 var ord = [], grp = {}; projs.forEach(function (x) { var k = String(x.c || '').toUpperCase(); if (!grp[k]) { grp[k] = []; ord.push(k); } grp[k].push(x); });
-var h = '<h4>' + esc(J.tecnico || p.NomeParque) + ' · todos os projetos' + (J.atv ? ' · ' + esc(J.atv) : '') + '</h4><div class="rdtt-n"><span>' + n + ' de ' + projs.length + ' aprovados</span><span>Aberto há ' + dias + (dias === 1 ? ' dia' : ' dias') + (dtBR(J.abertura) ? ' (' + dtBR(J.abertura) + ')' : '') + '</span></div>';
+var h = '<div class="rdtt-top"><div><h4>' + esc(J.tecnico || p.NomeParque) + '</h4><div class="rdtt-sub">Todos os projetos' + (J.atv ? ' · ' + esc(J.atv) : '') + (J.abr ? ' · ' + (J.abr === 'exterior' ? 'Exterior' : 'Brasil') : '') + '</div></div>' +
+'<div class="rdtt-st"><div class="rdtt-box"><small>Aberto há</small><b>' + dias + (dias === 1 ? ' dia' : ' dias') + '</b><small>desde ' + dtBR(J.abertura) + '</small></div><div class="rdtt-box"><small>Avanço</small><b>' + pct + '%</b><small>' + n + ' de ' + projs.length + ' projetos</small></div></div></div>' +
+'<div class="rdtt-bar"><i style="width:' + pct + '%"></i></div>';
 ord.forEach(function (k) {
 var a = grp[k].filter(function (x) { return apr[x.id]; }).length;
-h += '<div class="rdtt-c">' + esc(k) + ' · ' + a + '/' + grp[k].length + '</div><div class="rdtt-g">' + grp[k].map(function (x) { return '<label class="' + (apr[x.id] ? 'ok' : '') + '"><input type="checkbox" data-id="' + esc(x.id) + '"' + (apr[x.id] ? ' checked' : '') + '> ' + esc(x.n) + (apr[x.id] ? '<small>' + dtBR(apr[x.id]) + '</small>' : '') + '</label>'; }).join('') + '</div>';
+h += '<div class="rdtt-c">' + esc(k) + ' · ' + a + '/' + grp[k].length + '</div><div class="rdtt-g">' + grp[k].map(function (x) {
+return '<div class="rdtt-i' + (apr[x.id] ? ' ok' : '') + '"><label><input type="checkbox" data-id="' + esc(x.id) + '"' + (apr[x.id] ? ' checked' : '') + '> <span>' + esc(x.n) + '</span></label>' + (apr[x.id] ? '<input type="date" class="rdtt-dt" data-dt="' + esc(x.id) + '" value="' + esc(apr[x.id]) + '" title="Data da aprovação">' : '') + '</div>';
+}).join('') + '</div>';
 });
 var box = document.createElement('div'); box.className = 'rdtt'; box.innerHTML = h; pn.insertBefore(box, pn.firstChild);
-box.addEventListener('change', function (e) {
-var id = e.target && e.target.dataset && e.target.dataset.id; if (!id) return;
-if (e.target.checked) apr[id] = hojeISO(); else delete apr[id];
+function salva() {
 J.apr = apr; p.Cronograma = JSON.stringify(J);
 Promise.resolve(G('apiPost')({ action: 'updateCell', sheet: 'RD_Parques', row: p._row, field: 'Cronograma', value: p.Cronograma })).catch(function () { });
 desenharTec(pn, p);
+}
+box.addEventListener('change', function (e) {
+var d = e.target && e.target.dataset; if (!d) return;
+if (d.id) { if (e.target.checked) apr[d.id] = hojeISO(); else delete apr[d.id]; return salva(); }
+if (d.dt) { if (e.target.value) apr[d.dt] = e.target.value; else apr[d.dt] = hojeISO(); return salva(); }
 });
 }
 function varrerTec() {
@@ -459,6 +488,6 @@ function ligarAvanco() {
     w.__rds = 1; window.exigirEspecialista = w; return true;
   }
   iniciarTec();
-window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 5 };
+window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 6 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
