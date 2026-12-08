@@ -61,14 +61,14 @@
 '.rdtt-box b{display:block;font:800 22px Montserrat,sans-serif}',
 '.rdtt-bar{height:8px;border-radius:4px;background:var(--gelo,#E1EEF6);margin:10px 0 4px;overflow:hidden}',
 '.rdtt-bar i{display:block;height:100%;background:#22B24C}',
-'.rdtt-sub{color:var(--cinza,#5E6B7A);font:600 12px "Open Sans",sans-serif}',
+'.rdtt-sub{color:#E1EEF6;font:600 14px "Open Sans",sans-serif;margin-top:2px}',
 '.rdtt-i{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#9CC7E8);border-radius:8px;padding:4px 8px}',
 '.rdtt-i.ok{background:rgba(1,101,150,.25);border-color:#016596}',
 '.rdtt .rdtt-i label{flex:1;border:0;padding:2px 0;background:transparent;color:inherit}',
 '.rdtt-dt{font:600 12px "Open Sans",sans-serif;padding:2px 4px;border:1px solid var(--line,#9CC7E8);border-radius:6px;background:var(--panel,#fff);color:var(--text,#1E2B38)}',
 '.rdtt-cls{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px}',
 '.rdtt-cl{border:1px solid var(--line,#9CC7E8);border-radius:10px;padding:10px;background:rgba(255,255,255,.03)}',
-'.rdtt-cl .rdtt-c{margin:0 0 8px;font-size:12px}',
+'.rdtt-cl .rdtt-c{margin:0 0 8px;font-size:14px;color:#9CC7E8}',
 '.rdtt-cl .rdtt-g{grid-template-columns:1fr}',
 '#b3Toolbar{position:relative}',
     '#rdsBtn{position:absolute;right:0;top:0;display:inline-flex;align-items:center;gap:6px;background:var(--brand,#016596);color:#fff;font-weight:600;font-size:14px;padding:9px 16px;border-radius:8px;border:none;cursor:pointer}'
@@ -501,6 +501,6 @@ function ligarAvanco() {
     w.__rds = 1; window.exigirEspecialista = w; return true;
   }
   iniciarTec();
-window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 7 };
+window.RDSubstituir = { abrir: passo1, perguntaAvanco: perguntaAvanco, versao: 8 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
