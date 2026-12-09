@@ -449,7 +449,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   function achaBotao() {
     return Array.prototype.filter.call(document.querySelectorAll('button'), function (b) { return /^\s*\+?\s*Novo projeto\s*$/i.test(b.textContent) && b.id !== 'rdsBtn'; })[0];
   }
-  function instalar() {
+  function instalarCards() { if (!permitido()) return; var D = G('DATA'), L = (D && D.parques) || []; if (!document.getElementById('rdsCardCss')) { var s = document.createElement('style'); s.id = 'rdsCardCss'; s.textContent = '.rds-card-btn{display:block;margin:8px 0 4px auto;background:var(--brand,#016596);color:#fff;font:600 13px "Open Sans",sans-serif;padding:7px 14px;border:0;border-radius:8px;cursor:pointer}'; document.head.appendChild(s); } Array.prototype.forEach.call(document.querySelectorAll('#b1 .panel[data-parkid]:not(.blank-panel)'), function (el) { if (el.querySelector(':scope > .rds-card-btn')) return; var t = el.querySelector(':scope > table'); if (!t) return; var p = L.filter(function (x) { return x && x.ParkID === el.dataset.parkid && !x.Placeholder; })[0]; if (!p) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'rds-card-btn'; b.textContent = 'Substituir técnico'; b.onclick = function () { css(); ST = { p: p }; passo2(); }; t.insertAdjacentElement('afterend', b); }); } function instalar() { try { instalarCards(); } catch (e) { }
     var nb = achaBotao(); if (!nb || document.getElementById('rdsBtn')) return;
     if (!permitido()) return;
     css(); var b = document.createElement('button'); b.id = 'rdsBtn'; b.type = 'button'; b.className = nb.className; b.textContent = 'Substituir técnico';
