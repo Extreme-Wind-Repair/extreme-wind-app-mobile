@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Propostas por função — revisão</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--t:#055384;--e:#016596;--ar:#4A6791;--ceu:#3477C3;--gelo:#E1EEF6;--noite:#03456F;--graf:#1E2B38;--cinza:#5E6B7A;
+--dv:#FFF4D6;--dvb:#E0A800;--er:#FDE3DC;--erb:#D9472B;--ok:#E6F4EA;--okb:#2E8B57}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 'Open Sans',sans-serif;color:var(--graf);background:#fff}
+header{background:linear-gradient(135deg,#055384,#016596,#2F6E9C);color:#fff;padding:22px 24px}
+h1{font:800 20px Montserrat;margin:0;text-transform:uppercase;letter-spacing:.3px}header p{margin:4px 0 0;opacity:.9}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+.leg{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px;font-size:13px}
+.leg span{padding:4px 10px;border-radius:99px;border:1px solid}
+.l-dv{background:var(--dv);border-color:var(--dvb)}.l-er{background:var(--er);border-color:var(--erb)}.l-ok{background:var(--ok);border-color:var(--okb)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+button{font:700 12px Montserrat;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;background:var(--e);color:#fff}
+button.g{background:#fff;color:var(--e);border:1px solid var(--e)}
+.tab{background:#fff;color:var(--e);border:1px solid var(--e)}.tab.on{background:var(--e);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.card{border:1px solid #cfdde8;border-radius:12px;overflow:hidden;background:#fff}
+.card h2{margin:0;padding:10px 14px;background:var(--gelo);font:700 14px Montserrat;color:var(--noite)}
+.card h2 small{display:block;font:400 12px 'Open Sans';color:var(--cinza)}
+.row{padding:8px 14px;border-top:1px solid #eef3f7;border-left:5px solid transparent}
+.row b{display:block;font:700 11px Montserrat;text-transform:uppercase;color:var(--e);letter-spacing:.3px}
+.row .v{margin-top:2px;white-space:pre-line}
+.row.dv{background:var(--dv);border-left-color:var(--dvb)}.row.er{background:var(--er);border-left-color:var(--erb)}.row.okc{background:var(--ok);border-left-color:var(--okb)}
+.note{font-size:12px;color:#6b4a00;margin-top:3px}.row.er .note{color:#8a2a14}
+.act{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.act button{padding:4px 9px;font-size:11px}.act input{font:13px 'Open Sans';padding:4px 6px;border:1px solid #999;border-radius:6px;min-width:190px;flex:1}
+.q{font-size:12px;font-weight:600;margin-top:5px}
+#out{display:none;margin-top:16px;width:100%;height:240px;font:12px monospace}
+</style></head><body>
+<header><h1>Propostas por função — revisão de valores</h1><p>Base montada com o MENOR valor nos pontos duvidosos. Campos coloridos pedem sua decisão: manter ou alterar (há alternativas prontas).</p></header>
+<main>
+<div class="leg"><span class="l-er">Vermelho: possível erro nos documentos</span><span class="l-dv">Amarelo: valor/regra a confirmar</span><span class="l-ok">Verde: confirmado por você</span><span>Sem cor: consistente nos documentos</span></div>
+<div class="bar"><button class="tab on" data-g="tec">Técnico vertical</button><button class="tab" data-g="adm">Administrativo</button><button class="g" id="exp">Exportar decisões (JSON)</button><button class="g" id="rst">Limpar decisões</button><span id="cnt"></span></div>
+<div id="app" class="grid"></div><textarea id="out" readonly></textarea>
+</main>
+<script src="propostas-base.js"></script>
+<script>
+var C=window.PROPOSTAS_BASE.cargos,K='ew_prop_rev2',D={};try{D=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}
+var grp='tec',ed={};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function render(){
+ var h='',pend=0;
+ C.filter(function(c){return c.grupo===grp}).forEach(function(c){
+  h+='<div class="card"><h2>'+esc(c.nome)+'<small>'+esc(c.sub)+'</small></h2>';
+  c.campos.forEach(function(r){
+   var k=c.id+'|'+r.k,dec=D[k],cl=r.status==='erro'?'er':r.status==='duvida'?'dv':'',val=dec&&dec.v!=null?dec.v:r.valor,flag=cl!=='';
+   if(dec)cl='okc';else if(flag)pend++;
+   h+='<div class="row '+cl+'"><b>'+esc(r.rotulo)+'</b><div class="v">'+esc(val)+'</div>';
+   if(dec)h+='<div class="note">'+(dec.v!=null?'Alterado por você (base: '+esc(r.valor.split('\n')[0])+')':'Mantido por você')+'</div><div class="act"><button class="g" data-u="'+esc(k)+'">Desfazer</button></div>';
+   else if(flag){
+    h+='<div class="note">'+esc(r.nota)+'</div><div class="q">Quer alterar este valor?</div><div class="act">';
+    if(ed[k]){h+=r.alternativas.map(function(a,n){return '<button class="g" data-p="'+esc(k)+'" data-n="'+n+'">'+esc(a)+'</button>'}).join('')+'<input id="in-'+esc(k)+'" value="'+esc(r.valor.split('\n')[0])+'"><button data-s="'+esc(k)+'">Salvar</button><button class="g" data-c="'+esc(k)+'">Cancelar</button>'}
+    else h+='<button data-m="'+esc(k)+'">Manter</button><button class="g" data-a="'+esc(k)+'">Alterar</button>';
+    h+='</div>';
+   }
+   h+='</div>';
+  });
+  h+='</div>';
+ });
+ document.getElementById('app').innerHTML=h;
+ document.getElementById('cnt').textContent=pend+' campo(s) aguardando sua decisão nesta aba';
+}
+function find(k){var p=k.split('|'),c=C.filter(function(x){return x.id===p[0]})[0];return c.campos.filter(function(r){return r.k===p[1]})[0]}
+document.addEventListener('click',function(e){
+ var t=e.target;if(t.classList.contains('tab')){grp=t.dataset.g;[].forEach.call(document.querySelectorAll('.tab'),function(b){b.classList.toggle('on',b===t)});render();return}
+ if(t.dataset.m){D[t.dataset.m]={v:null};save();render()}
+ else if(t.dataset.a){ed[t.dataset.a]=1;render()}
+ else if(t.dataset.c){delete ed[t.dataset.c];render()}
+ else if(t.dataset.p){D[t.dataset.p]={v:find(t.dataset.p).alternativas[+t.dataset.n]};delete ed[t.dataset.p];save();render()}
+ else if(t.dataset.s){var v=document.getElementById('in-'+t.dataset.s).value.trim();D[t.dataset.s]={v:v||null};delete ed[t.dataset.s];save();render()}
+ else if(t.dataset.u){delete D[t.dataset.u];save();render()}
+});
+document.getElementById('exp').onclick=function(){
+ var o=[];C.forEach(function(c){c.campos.forEach(function(r){var d=D[c.id+'|'+r.k];if(d)o.push({cargo:c.nome,campo:r.rotulo,base:r.valor.split('\n')[0],decisao:d.v!=null?'alterar':'manter',novo_valor:d.v})})});
+ var x=document.getElementById('out');x.style.display='block';x.value=JSON.stringify(o,null,1);x.select()};
+document.getElementById('rst').onclick=function(){if(confirm('Limpar todas as decisões?')){D={};save();render()}};
+render();
+</script></body></html>
