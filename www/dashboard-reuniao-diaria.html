@@ -3861,6 +3861,32 @@
       /* 23/10/2026: em falha de recarga mantem a lista anterior (nao zera as excecoes) */
     }
   }
+  /* 09/12/2026: VALIDACAO HUMANA do Report EHS. Quem valida e uma pessoa, no Status RD EHS do portal
+     (Autorizado Sim/Nao, aba EHS_AUTORIZACOES da planilha do portal, que e privada). A leitura vem do
+     /exec do portal por GET (?acao=ehsValidacoes: so data, parque e SIM/NAO dos ultimos 21 dias).
+     Validado = SIM -> o dia fica VERDE no quadro, mesmo com DDS "Nao" ou item NAO CONFORME.
+     So leitura; nada e gravado na planilha do RDO. Falha na leitura = quadro como antes. */
+  let REPORT_EHS_VALID = {};   // { 'AAAAMMDD|parque normalizado': 'SIM' | 'NAO' }
+  let REPORT_EHS_VALID_EM = 0;
+  const PORTAL_EHS_VALID_URL = 'https://script.google.com/macros/s/AKfycbyIT6qWi8CXQog8eQ6EHg65_CDVc1JPevbCGUj9wziNuhHDhyWXmOXvk-9shPrNwuxe/exec?acao=ehsValidacoes';
+  function normParqueEhs(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  async function loadValidacoesEhs(){
+    if (Date.now() - REPORT_EHS_VALID_EM < 60000) return;   /* no maximo 1 leitura por minuto */
+    REPORT_EHS_VALID_EM = Date.now();
+    try{
+      const r = await fetch(PORTAL_EHS_VALID_URL, { cache: 'no-store' });
+      const j = await r.json();
+      if (!j || !j.ok || !Array.isArray(j.validacoes)) throw new Error('resposta sem validacoes');
+      const m = {};
+      j.validacoes.forEach(function(v){
+        const d = String(v.data || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (d) m[d[1] + d[2] + d[3] + '|' + normParqueEhs(v.parque)] = String(v.valor || '').toUpperCase();
+      });
+      REPORT_EHS_VALID = m;
+    } catch(err){
+      console.error('Falha ao carregar validacoes do EHS (portal):', err);   /* mantem as anteriores */
+    }
+  }
   const REPORT_EHS_URL = 'https://docs.google.com/spreadsheets/d/' + ANALISE_SHEET_ID + '/gviz/tq?tqx=out:json&headers=1&sheet=' + encodeURIComponent('Reports EHS');
   async function loadReportEhs(){
     try{
@@ -3887,7 +3913,7 @@
       console.error('Falha ao carregar Reports EHS:', err);
       if (!REPORT_EHS || REPORT_EHS.erro) REPORT_EHS = { erro: true, linhas: [] }; /* recarga que falha mantem os dados anteriores */
     }
-    await loadExcecoesEhs();
+    await Promise.all([loadExcecoesEhs(), loadValidacoesEhs()]);
     preencherQuadrosReportEhs();
   }
   /* 23/10/2026 (Robson): o quadro Seguranca/EHS le o Sheets direto e se atualiza sozinho: a cada 2,5 min e ao voltar para a aba. */
@@ -4183,15 +4209,17 @@
       const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() - i);
       dias.push({ k: chave(x), br: String(x.getDate()).padStart(2,'0') + '/' + String(x.getMonth()+1).padStart(2,'0'), fds: (x.getDay() === 0 || x.getDay() === 6) });
     }
-    const temAlerta = function(x){ return /^n[aã]o$/i.test(x.dds) || x.nc.length > 0; };
+    const validado = function(x){ return REPORT_EHS_VALID[x.data + '|' + normParqueEhs(x.parque)] === 'SIM'; };
+    const temAlerta = function(x){ return !validado(x) && (/^n[aã]o$/i.test(x.dds) || x.nc.length > 0); };
     const resumo = function(x){ return 'DDS: ' + (x.dds || '—') + (x.nc.length ? ' · ' + x.nc.length + ' não conforme' + (x.nc.length > 1 ? 's' : '') : ' · tudo conforme'); };
     els.forEach(function(el, k){
       const meus = porCard[k];
       const chips = dias.map(function(dd){
         const l = meus[dd.k] || [];
         if (l.length){
-          const alerta = l.some(temAlerta);
-          const tip = l.map(function(x){ return x.proto + (x.hora ? ' · ' + x.hora : '') + '\n' + resumo(x) + (x.nc.length ? '\n- ' + x.nc.join('\n- ') : ''); }).join('\n\n');
+          const val = l.some(validado);
+          const alerta = !val && l.some(temAlerta);
+          const tip = (val ? 'Validado pelo EHS (Status RD EHS)\n\n' : '') + l.map(function(x){ return x.proto + (x.hora ? ' · ' + x.hora : '') + '\n' + resumo(x) + (x.nc.length ? '\n- ' + x.nc.join('\n- ') : ''); }).join('\n\n');
           return '<span class="ehsr-dia ' + (alerta ? 'warn' : 'ok') + '" title="' + escapeHtml(tip) + '"><b>' + dd.br + '</b>' + (alerta ? '⚠' : '✔') + '</span>';
         }
         const ex = (excCard[k][dd.k] || []).slice(-1)[0];
@@ -4216,7 +4244,7 @@
         exDrive = exU;
       } else if (datas.length){
         const ud = datas[datas.length - 1], x = meus[ud][meus[ud].length - 1];
-        ult = '<div class="ehsr-ult ' + (temAlerta(x) ? 'warn' : 'ok') + '">Último: ' + ud.slice(6,8) + '/' + ud.slice(4,6) + ' · ' + escapeHtml(resumo(x)) +
+        ult = '<div class="ehsr-ult ' + (temAlerta(x) ? 'warn' : 'ok') + '">Último: ' + ud.slice(6,8) + '/' + ud.slice(4,6) + ' · ' + escapeHtml(resumo(x)) + (validado(x) ? ' · validado EHS' : '') +
               (x.pdf && /^https:\/\//.test(x.pdf) ? ' · <a href="' + escapeHtml(x.pdf) + '" target="_blank" rel="noopener">PDF</a>' : '') + '</div>';
       }
       el.innerHTML = '<div class="frota-muted" style="font-size:12.5px">Report EHS (diário)</div><div class="ehsr-dias">' + chips + '</div>' + ult;

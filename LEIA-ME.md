@@ -15,6 +15,14 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.7.0 — 09/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): dia validado pelo EHS fica verde no quadro Segurança / EHS**
+- Quando o EHS marca **Autorizado = Sim** no Status RD EHS do portal, o dia daquele parque fica verde ✔, mesmo com DDS "Não" ou item NÃO CONFORME (que antes deixavam amarelo ⚠). A linha "Último:" ganha "· validado EHS" e a dica do chip começa com "Validado pelo EHS (Status RD EHS)".
+- Nova leitura `loadValidacoesEhs()` no /exec do portal (`?acao=ehsValidacoes`): só data, parque e SIM/NÃO dos últimos 21 dias, no máximo 1 leitura por minuto. Se o portal falhar, mantém a última leitura.
+- Marcado NÃO ou sem marcação = como antes. Nada é gravado em planilha. O Bot EHS não entra nessa regra.
+- Depende do `EhsValidacaoPublica.gs` instalado no Apps Script do portal. Até lá, o quadro funciona como antes.
+- Pacote: `AUTORIZADO_2026-12-09_ehs-validado-verde` (autorizado pelo Robson em 09/12/2026).
+
 ### v1.6.1 — 07/12/2026
 **Envios Logísticos (`www/dashboard-envios-logisticos.html`): sai o quadro "Solicitação de Materiais (portal)"**
 - A pedido do administrador do portal, saem da página o quadro "Solicitação de Materiais (portal)" (tabela `#portalEnvios`) e o contador "No portal, sem lançamento na planilha" (`#acaoCountPortal`). O quadro foi criado na v1.5.0.
