@@ -540,8 +540,8 @@
     nav.appendChild(vTab);
     vPage = document.createElement('div'); vPage.className = 'block-view'; vPage.id = 'vagas';
     var ref = page || document.getElementById('b5'); (ref && ref.parentNode ? ref.parentNode : document.body).insertBefore(vPage, ref ? ref.nextSibling : null);
-    vPage.innerHTML = '<div class="rdoeq-bar"><label class="rdoeq-field">Status<select class="rdoeq-sel" id="rdoeqVFil"></select></label><label class="rdoeq-field">Nível<select class="rdoeq-sel" id="rdoeqVNiv"><option value="">Todos</option><option>N1</option><option>N2</option><option>N3</option><option value="__sem">Sem nível</option></select></label><label class="rdoeq-field">Buscar técnico<input type="search" class="rdoeq-sel" id="rdoeqVBus" placeholder="Nome ou matrícula"></label></div><div id="rdoeqVRes"></div>';
-    vPage.querySelector('#rdoeqVFil').addEventListener('change', vagasTabela); vPage.querySelector('#rdoeqVNiv').addEventListener('change', vagasTabela);
+    vPage.innerHTML = '<div class="rdoeq-bar"><label class="rdoeq-field">Status<select class="rdoeq-sel" id="rdoeqVFil"></select></label><label class="rdoeq-field">Buscar técnico<input type="search" class="rdoeq-sel" id="rdoeqVBus" placeholder="Nome ou matrícula"></label></div><div id="rdoeqVRes"></div>';
+    vPage.querySelector('#rdoeqVFil').addEventListener('change', vagasTabela);
     vPage.querySelector('#rdoeqVBus').addEventListener('input', vagasTabela);
     vPage.addEventListener('change', function (e) { var el = e.target; if (el && el.getAttribute && el.getAttribute('data-vm') && (el.tagName === 'SELECT' || el.tagName === 'INPUT')) vagasSalvar(el.getAttribute('data-vm')); });
     vTab.addEventListener('click', function () {
@@ -576,7 +576,7 @@
     var out = vPage.querySelector('#rdoeqVRes'), fil = vPage.querySelector('#rdoeqVFil').value, q = norm(vPage.querySelector('#rdoeqVBus').value), dig = vPage.querySelector('#rdoeqVBus').value.replace(/\D/g, '');
     var tk = q.split(' ').filter(Boolean);
     var L = vDados.filter(function (t) {
-      if (fil === '__conf') { if (!vConflito(t)) return false; } else if (fil && t.status !== fil) return false; var nv = vPage.querySelector('#rdoeqVNiv').value; if (nv === '__sem') { if (t.nivel) return false; } else if (nv && String(t.nivel || '').toUpperCase() !== nv) return false;
+      if (fil === '__conf') { if (!vConflito(t)) return false; } else if (fil && t.status !== fil) return false;
       if (!tk.length) return true;
       if (/^\s*\d+\s*$/.test(vPage.querySelector('#rdoeqVBus').value)) return t.mat.indexOf(dig) === 0;
       var w = norm(t.nome).split(' '); return tk.every(function (k) { return w.some(function (p) { return p.indexOf(k) === 0; }); });
