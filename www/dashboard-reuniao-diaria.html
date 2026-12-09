@@ -4037,7 +4037,7 @@
         const horas = Object.keys(sl).sort();
         const tip = horas.map(function(h){ return h + ' ' + (sl[h] === true ? '✔ enviado' : (evidEhMotivo(sl[h]) ? '⏸ ' + sl[h].slice(2) : (typeof sl[h] === 'string' && sl[h].indexOf('r:') === 0 ? '✖ não enviado — ' + sl[h].slice(2) : '✖ não enviado'))); }).join('\n');
         const todos = horas.length && horas.every(function(h){ return sl[h] === true; });
-        if (dd.k > hojeK) return '<span class="ehsr-dia neutro" title="Dia ainda não chegou"><b>' + dd.br + '</b>–</span>';
+        if (dd.k > hojeK) return '<span class="ehsr-dia neutro" title="Dia ainda não chegou"><b>' + dd.br + '</b>–</span>'; if (!ex && !horas.some(function(h){ return sl[h] === true; }) && [0,6].indexOf(new Date(+dd.k.slice(0,4), +dd.k.slice(4,6)-1, +dd.k.slice(6,8)).getDay()) >= 0) return '<span class="ehsr-dia neutro" title="Fim de semana sem RDO de trabalho (folga)"><b>' + dd.br + '</b>–</span>';
         if (ultSimK && dd.k < ultSimK){ if (!dd.ant) ultOk = dd.br; return '<span class="ehsr-dia ok" title="' + escapeHtml(tip + '\nQuitado: há envio (SIM) em dia posterior') + '"><b>' + dd.br + '</b>✔</span>'; }
         if (todos){ if (!dd.ant) ultOk = dd.br; return '<span class="ehsr-dia ok" title="' + escapeHtml(tip) + '"><b>' + dd.br + '</b>✔</span>'; }
         /* 30/10/2026 (Robson): hoje SEM nenhum lancamento na planilha (todas as celulas vazias) = sem atualizacao ainda: fica cinza (\u2013), igual aos dias futuros. Com algum lancamento, o vazio vencido segue vermelho. */
