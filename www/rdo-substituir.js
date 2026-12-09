@@ -129,7 +129,7 @@
     return { tit: rows.map(function (r) { return String(r.Val1 || '').trim() || null; }), bkp: [], b1: true };
   }
   /* Bloco 1 (parque ativo): troca direto na equipe do card; o Portal acompanha pela sincronia de 10 min */
-  function aplicarB1(p, ti, nome) {
+  function aplicarB1Direto(p, ti, nome) {
     var D = G('DATA'), rows = ((D && D.equipe) || []).filter(function (e) { return e.ParkID === p.ParkID; }).sort(function (a, b) { return a.Ordem - b.Ordem; }), r = rows[ti];
     if (!r) return Promise.reject(new Error('linha da equipe não encontrada'));
     return Promise.resolve(G('apiPost')({ action: 'updateCell', sheet: 'RD_Equipe', row: r._row, field: 'Val1', value: nome })).then(function (resp) {
