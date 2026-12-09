@@ -210,6 +210,8 @@
   }
   function desenhar(msg) {
     var h = '<h3>Substituir ' + esc(curto(ST.sai.n)) + '</h3><p>' + esc(nomeParque(ST.p)) + ' · quem entra no lugar?</p>';
+    /* 09/12/2026 (Robson): campo para digitar o nome (ou matricula) do tecnico antes das sugestoes */
+    h += '<label>Digitar o nome ou a matrícula do técnico</label><input id="rdsQ1" type="text" autocomplete="off" placeholder="Nome ou matrícula" value="' + esc(ST.q1 || '') + '" style="width:100%;font:600 13px \'Open Sans\',sans-serif;padding:8px 10px;border:1px solid #9CC7E8;border-radius:6px;box-sizing:border-box;background:#fff;color:#1E2B38"><div id="rdsRes1"></div><p style="margin:12px 0 0">Ou escolha uma sugestão:</p>';
     if (!ST.lista.length) h += '<div class="rds-msg">Nenhum substituto sugerido com esses critérios.</div>';
     h += ST.lista.map(function (m, i) {
       return '<button class="op" data-i="' + i + '"' + (m.indisp ? ' disabled' : '') + '><b>' + esc(m.nome) + '</b>' + (m.nivel ? ' (' + esc(m.nivel) + ')' : '') + (nota1(m.nota) ? ' · Nota ' + nota1(m.nota) : '') +
@@ -218,12 +220,41 @@
     if (msg) h += '<div class="rds-msg rds-err">' + esc(msg) + '</div>';
     h += '<button class="rds-btn" id="rdsMais">Mais sugestões</button><button class="rds-btn cn">Cancelar</button>';
     bx.innerHTML = h;
+    var q = bx.querySelector('#rdsQ1'); if (q && ST.q1) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); mostrarBusca1(); }
+  }
+  function nz1(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
+  function mostrarBusca1() {
+    var inp = bx.querySelector('#rdsQ1'), res = bx.querySelector('#rdsRes1'); if (!inp || !res) return;
+    var q = nz1(inp.value), dig = q.replace(/\D/g, ''), tk = q.split(' ').filter(Boolean);
+    if (!tk.length) { res.innerHTML = ''; return; }
+    if (!ST.tecs) { res.innerHTML = '<div class="rds-msg">Carregando a lista de técnicos…</div>'; return; }
+    var jaNoCard = nomesDoCard();
+    var L = ST.tecs.filter(function (x) {
+      if (jaNoCard[x.n]) return false;
+      if (/^\d+$/.test(q)) return x.mat.indexOf(dig) === 0;
+      return tk.every(function (t) { return x.n.split(' ').some(function (w) { return w.indexOf(t) === 0; }); });
+    }).slice(0, 8);
+    ST.res1 = L;
+    res.innerHTML = L.map(function (x, i) { return '<button class="op" data-b="' + i + '"><b>' + esc(x.nome) + '</b> · ' + esc(x.mat) + '<small>' + esc((x.nivel ? x.nivel + ' · ' : '') + (x.uf || '—') + ' · ' + (x.sit || '—')) + '</small></button>'; }).join('') || '<div class="rds-msg">Nenhum técnico encontrado (ou já está neste card).</div>';
+  }
+  function carregarTecs1() {
+    if (ST.tecs || ST.tecsPend) return;
+    if (typeof EWAuth !== 'object' || !EWAuth || !EWAuth.post) return;
+    ST.tecsPend = true;
+    EWAuth.post({ action: 'indicarEquipes', modo: 'tecnicos' }).then(function (j) {
+      if (!(j && j.ok && j.tecnicos)) throw new Error('Lista de técnicos indisponível');
+      ST.tecs = j.tecnicos.map(function (r) { return { mat: String(r[0]), nome: String(r[1] || ''), nivel: r[2] || '', uf: r[3] || '', sit: r[4] || '', n: nz1(r[1]) }; });
+      ST.tecsPend = false; mostrarBusca1();
+    }).catch(function (e) { ST.tecsPend = false; var r = bx.querySelector('#rdsRes1'); if (r) r.innerHTML = '<div class="rds-msg rds-err">' + esc(e.message) + '</div>'; });
   }
   function passo4() {
     abrir('<h3>Substituir ' + esc(curto(ST.sai.n)) + '</h3><div class="rds-msg">Buscando substitutos…</div>');
+    ST.q1 = ''; carregarTecs1();
     buscar().then(function () { desenhar(); }).catch(function (e) { desenhar('Não consegui buscar (' + e.message + ').'); });
+    bx.oninput = function (e) { if (e.target.id === 'rdsQ1') { ST.q1 = e.target.value; carregarTecs1(); mostrarBusca1(); } };
     bx.onclick = function (e) {
       if (e.target.closest('.cn')) return fechar();
+      var ob = e.target.closest('.op[data-b]'); if (ob) { var x = ST.res1[+ob.dataset.b]; ST.novo = { nome: x.nome, mat: x.mat }; return passo5(); }
       if (e.target.id === 'rdsMais') { ST.n++; e.target.disabled = true; e.target.textContent = 'Buscando…'; buscar().then(function (n) { desenhar(n ? '' : 'Não há mais sugestões.'); }).catch(function (er) { desenhar('Não consegui buscar (' + er.message + ').'); }); return; }
       var o = e.target.closest('.op'); if (!o || o.disabled) return;
       ST.novo = ST.lista[+o.dataset.i]; passo5();
