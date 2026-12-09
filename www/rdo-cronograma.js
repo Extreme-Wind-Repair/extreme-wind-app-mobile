@@ -374,7 +374,7 @@ function css(){if(document.getElementById('rdc-css'))return;
 function montar(panel){
   const D=DATAx();if(!D||!panel||panel.querySelector(':scope>.rdc'))return;
   const p=(D.parques||[]).find(x=>x.ParkID===panel.dataset.parkid);
-  if(!p||p.Placeholder||(p.Bloco!=='b2'&&p.Bloco!=='b3'))return; if(String(p.Cronograma||'').indexOf('"tipo":"tec-todos"')>=0)return;
+  if(!p||p.Placeholder||(p.Bloco!=='b2'&&p.Bloco!=='b3'))return; if(String(p.Cronograma||'').indexOf('"tipo":"tec-todos"')>=0||String(p.ParkID||'').indexOf('b3-troca-')===0)return;
   css();
   const host=document.createElement('div');host.className='rdc';panel.insertBefore(host,panel.firstChild);panel.classList.add('rdc-on');
   try{const S=montarEstado(p);S.host=host;ESTADOS[p.ParkID]=S;ligar(S);render(S);}
