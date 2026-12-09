@@ -44,7 +44,6 @@ var BASE=[
    C('salario','Salário-base','R$ 3.352,80'),C('peric','Periculosidade estimada','R$ 1.005,84 (30%, só em projeto)'),C('bruto','Total bruto estimado','R$ 4.358,64 (antes dos descontos legais)'),PDS,BD,BT,ODOC,
    C('total','Total mensal estimado','Fixo + per diem (sem bônus) = R$ '+(4358.64+PD_MES).toLocaleString('pt-BR',{minimumFractionDigits:2}),'duvida','Menor valor adotado: não soma bônus.',['Somar bônus de desempenho máximo (R$ 1.400): R$ 10.958,24'])];
   return c})(),
- tec('t5','Técnico em Compósitos II (N2) — faixa 18,36','Cordas N2 e GWO BR',18.36,reqC('Acesso por cordas N2; GWO BST; GWO ART; GWO BR. Sem algum curso: declara ciência do programa de qualificação e descontos.'),{horaSt:'duvida',horaNota:'Terceira faixa de hora para N2 (15,24 e 18,36). Confirme se é vigente ou específica.',horaAlt:['R$ 15,24']}),
  tec('t6','Técnico Especialista (N3)','Cordas N3, hora 22,89',22.89,reqC('Acesso por cordas N3; GWO BST; GWO ART; GWO BR. Certificados válidos, com módulos e relatório Winda.'),{}),
  {id:'t7',grupo:'tec',nome:'Auxiliar de Qualidade (Inspeção)',sub:'Intermitente, hora 11,90',num:{hora:11.90,clt:clt(11.90),perdiem_semana_campo:1200,perdiem_semana_domicilio:600},campos:[
   C('contrato','Tipo de contrato','Intermitente'),C('setor','Setor','Inspeção'),C('zona','Zona de trabalho','Brasil'),
