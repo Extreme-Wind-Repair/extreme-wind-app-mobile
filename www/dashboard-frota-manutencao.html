@@ -293,10 +293,10 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
   <div class="kpi">
     <div class="label">Conformidade Geral &amp; Ações Pendentes</div>
     <div class="value" style="color:var(--ok)">100%</div>
-    <div class="foot">WK 50 · 16 ações pendentes no total</div>
+    <div class="foot">WK 50 · 11 ações pendentes no total</div>
     <div class="locadoras" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">9</span><span class="l">Emergenciais</span></div>
-      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">7</span><span class="l">Programadas</span></div>
+      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">6</span><span class="l">Emergenciais</span></div>
+      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">5</span><span class="l">Programadas</span></div>
       <div class="loc-badge" style="background:rgba(92,122,147,.24); color:var(--na)"><span class="n">0</span><span class="l">Administrativas</span></div>
     </div>
   </div>
@@ -835,8 +835,8 @@ render();
   </div>
   <div class="collapsible" id="acaoBody">
     <div class="locadoras" style="max-width:420px; margin:6px 0 16px">
-      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">9</span><span class="l">Emergencial</span></div>
-      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">7</span><span class="l">Programado</span></div>
+      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">6</span><span class="l">Emergencial</span></div>
+      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">5</span><span class="l">Programado</span></div>
       <div class="loc-badge" style="background:rgba(92,122,147,.24); color:var(--na)"><span class="n">0</span><span class="l">Administrativa</span></div>
     </div>
     <div class="tablewrap">
@@ -1377,7 +1377,7 @@ const rows = [
 ["TYQ5C48","LOCALIZA","","TUCANO 2/BA","SIEMENS","19/02/2026","9,77","OK","OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UHS5E92","LOCALIZA","","OITIS 1/PI","GE","13/05/2026","7,00","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UVN2B79","LOCALIZA","","OITIS 2/PI","GE","21/02/2026","9,70","OK","N/OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
-["UVY1B09","LOCALIZA","","ADM 1","EXTREME","20/02/2026","9,73","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
+["UVY1B09","LOCALIZA","","ADM 1","EXTREME","20/02/2026","9,73","OK","ATENÇÃO","-","-","-","-","-","None","N/A","N/A"],
 ["TYD9F24","LOCALIZA","","SÃO VITOR/BA","SIEMENS","13/02/2026","9,97","OK","OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UVN9J44","UNIDAS","","LDV 2/PI","GE","18/09/2026","2,73","OK","N/OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UVN9J75","UNIDAS","","LDV 1/PI","GE","18/09/2026","2,73","OK","N/OK","-","OK","-","-","OK","None","N/A","N/A"],
@@ -1671,15 +1671,10 @@ const acaoData = [
   { acao:"TZL6G42 - 1.1 PARA-BRISA TRINCADO", tipo:"CORRETIVA", parque:"TUCANO 1/BA", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Emergencial" },
   { acao:"UHS5E92 - LUZ DE ALERTA DO AIRBAG ACESA", tipo:"CORRETIVA", parque:"OITIS 1/PI", quem:"Sandoval", status:"12/12/2026", obs:"IDA EM SR FERNANDO PARA CONFERIR", categoria:"Emergencial" },
   { acao:"UVN2B79 -  SUBSTITUIR PNEU RASGADO SEGURO", tipo:"CORRETIVA", parque:"OITIS 2/PI", quem:"Sandoval", status:"12/12/2026", obs:"EM CONTATO COM A GERENTE DO CONTRATO", categoria:"Emergencial" },
-  { acao:"UWD1H76 - LANTERNA TRASEIRA ESQUERDA QUEBRADA (COLISÃO DE CICLISTA)", tipo:"CORRETIVA", parque:"UDV 1", quem:"Sandoval", status:"15/12/2026", obs:"ACIONAR A LOCADORA (UNIDAS) PARA TROCA DA LANTERNA", categoria:"Emergencial" },
-  { acao:"NC7492D - CARRO PUXANDO PARA A DIREITA", tipo:"CORRETIVA", parque:"DOLORES 2/MEX", quem:"Sandoval", status:"15/12/2026", obs:"ALINHAMENTO E BALANCEAMENTO / VERIFICAR SUSPENSÃO", categoria:"Emergencial" },
-  { acao:"NC7493D - LIMPADOR DE PARA-BRISA INEFICIENTE", tipo:"CORRETIVA", parque:"DOLORES 3/MEX", quem:"Sandoval", status:"15/12/2026", obs:"TROCAR PALHETAS / REVISAR LIMPADOR", categoria:"Emergencial" },
   { acao:"UVN9J75 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"LDV 1/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"UVN2B79 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"OITIS 2/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"UVN9J44 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"LDV 2/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"NC7492D - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"DOLORES 2/MEX", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
-  { acao:"TXY8H30 - KM ACIMA DO PONTO DE TROCA (40.000 KM)", tipo:"ADMINISTRATIVA", parque:"ADM 1", quem:"Sandoval", status:"12/12/2026", obs:"ALINHAR A TROCA DO VEÍCULO COM A LOCADORA", categoria:"Programada" },
-  { acao:"NC7493D - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"DOLORES 3/MEX", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"NL9061D - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"DOLORES 4/MEX", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" }
 ];
 
