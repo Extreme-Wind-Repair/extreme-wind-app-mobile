@@ -4253,7 +4253,7 @@
       const exDatas = Object.keys(excCard[k]).sort();
       const exUd = exDatas.length ? exDatas[exDatas.length - 1] : '';
       const exU = exUd ? excCard[k][exUd].slice(-1)[0] : null;
-      if (exU && (!datas.length || exUd > datas[datas.length - 1])){
+      if (exU && exUd >= dias[0].k && (!datas.length || exUd > datas[datas.length - 1])){
         /* 22/10/2026: a observacao do stand-by/autorizado vai no campo "Ocorrencia EHS" (negrito, logo abaixo) -- aqui nao repete. */
         ult = '';
         exDrive = exU;
