@@ -163,7 +163,7 @@
     var e = String(p.Estado || '').trim().toUpperCase(); return UFS.indexOf(e) >= 0 ? e : '';
   }
   function opts(arr, vazio) { return '<option value="">' + vazio + '</option>' + arr.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join(''); }
-  function passo3() {
+  function inferirF(p) { var cl = String(p.Fabricante || '').toLowerCase().trim(); var cli = CLIENTES.filter(function (c) { return c[0] === cl || c[1].toLowerCase() === cl; })[0]; if (!cli) return null; var t = nz1(nomeParque(p)) + ' | ' + nz1(p.Tipo || ''), a = ''; if (/\bMCU\b/.test(t)) a = 'mcu'; else if (/\bTIP\b/.test(t)) a = 'troca_tip'; else if (/TOWER/.test(t)) a = 'tower_light'; else if (/HIBRID/.test(t)) a = 'hibrida'; else if (/INSPE/.test(t)) a = /INTERN/.test(t) ? 'inspecao_interna' : (/SOLO/.test(t) ? 'inspecao_solo' : 'inspecao_cordas'); else if (/REPARO/.test(t)) a = /SOLO/.test(t) ? 'reparo_solo' : 'reparo_cordas'; if (!a) return null; var ext = ehExterior(p), uf = ext ? '' : ufDoParque(p), an = ATIVIDADES.filter(function (x) { return x[0] === a; })[0][1]; ST.atvNome = an; ST.crit = cli[1] + ' · ' + an + ' · ' + (ext ? 'Exterior' : 'Brasil' + (uf ? ' · ' + uf : '')); return { cli: cli[0], atv: a, abr: ext ? 'exterior' : 'brasil', uf: uf, dt: '', qtd: '3' }; } function liberar(k) { var add = 0; while (add < k && ST.all.length) { var m = ST.all.shift(); if (m.indisp) continue; ST.lista.push(m); add++; } return add; } function buscarLiberar(k) { var n = liberar(k); if (n >= k) { if (ST.n > 0) ST.n--; return Promise.resolve(n); } return buscar().then(function () { n += liberar(k - n); if (n >= k) return n; ST.n++; return buscar().then(function () { return n + liberar(k - n); }); }); } function passo3() { if (ST.p.Bloco === 'b1') { var f0 = inferirF(ST.p); if (f0) { ST.mot = ''; ST.f = f0; ST.n = 0; ST.vistos = {}; ST.lista = []; ST.all = []; return passo4(); } }
     var uf = ufDoParque(ST.p), ext = /\(([^)]+)\)/.test(String(ST.p.Cidade || ''));
     abrir('<h3>Substituir ' + esc(curto(ST.sai.n)) + '</h3><p>' + esc(nomeParque(ST.p)) + ' · ' + esc(ST.sai.t) + '</p>' +
       (ST.p.Bloco === 'b1' ? '' : '<label>Motivo da saída</label><select id="rdsMot">' + MOTIVOS.map(function (m, i) { return '<option value="' + i + '">' + esc(m) + '</option>'; }).join('') + '</select>') +
@@ -202,14 +202,14 @@
         (eq.membros || []).forEach(function (m) {
           var chave = String(m.mat || m.nome), nn = String(m.nome || '').toUpperCase().replace(/\s+/g, ' ').trim();
           if (!m.nome || ST.vistos[chave] || jaNoCard[nn]) return;
-          ST.vistos[chave] = 1; ST.lista.push(m); novos++;
+          ST.vistos[chave] = 1; (ST.all || ST.lista).push(m); novos++;
         });
       });
       return novos;
     });
   }
   function desenhar(msg) {
-    var h = '<h3>Substituir ' + esc(curto(ST.sai.n)) + '</h3><p>' + esc(nomeParque(ST.p)) + ' · quem entra no lugar?</p>';
+    var h = '<h3>Substituir ' + esc(curto(ST.sai.n)) + '</h3><p>' + esc(nomeParque(ST.p)) + ' · quem entra no lugar?</p>' + (ST.crit ? '<p style="margin:0 0 6px;font-size:12px">Critérios: ' + esc(ST.crit) + '</p>' : '');
     /* 09/12/2026 (Robson): campo para digitar o nome (ou matricula) do tecnico antes das sugestoes */
     h += '<label>Digitar o nome ou a matrícula do técnico</label><input id="rdsQ1" type="text" autocomplete="off" placeholder="Nome ou matrícula" value="' + esc(ST.q1 || '') + '" style="width:100%;font:600 13px \'Open Sans\',sans-serif;padding:8px 10px;border:1px solid #9CC7E8;border-radius:6px;box-sizing:border-box;background:#fff;color:#1E2B38"><div id="rdsRes1"></div><p style="margin:12px 0 0">Ou escolha uma sugestão:</p>';
     if (!ST.lista.length) h += '<div class="rds-msg">Nenhum substituto sugerido com esses critérios.</div>';
@@ -250,12 +250,12 @@
   function passo4() {
     abrir('<h3>Substituir ' + esc(curto(ST.sai.n)) + '</h3><div class="rds-msg">Buscando substitutos…</div>');
     ST.q1 = ''; carregarTecs1();
-    buscar().then(function () { desenhar(); }).catch(function (e) { desenhar('Não consegui buscar (' + e.message + ').'); });
+    (ST.all ? buscarLiberar(5) : buscar()).then(function () { desenhar(); }).catch(function (e) { desenhar('Não consegui buscar (' + e.message + ').'); });
     bx.oninput = function (e) { if (e.target.id === 'rdsQ1') { ST.q1 = e.target.value; carregarTecs1(); mostrarBusca1(); } };
     bx.onclick = function (e) {
       if (e.target.closest('.cn')) return fechar();
       var ob = e.target.closest('.op[data-b]'); if (ob) { var x = ST.res1[+ob.dataset.b]; ST.novo = { nome: x.nome, mat: x.mat }; return passo5(); }
-      if (e.target.id === 'rdsMais') { ST.n++; e.target.disabled = true; e.target.textContent = 'Buscando…'; buscar().then(function (n) { desenhar(n ? '' : 'Não há mais sugestões.'); }).catch(function (er) { desenhar('Não consegui buscar (' + er.message + ').'); }); return; }
+      if (e.target.id === 'rdsMais') { ST.n++; e.target.disabled = true; e.target.textContent = 'Buscando…'; (ST.all ? buscarLiberar(5) : buscar()).then(function (n) { desenhar(n ? '' : 'Não há mais sugestões.'); }).catch(function (er) { desenhar('Não consegui buscar (' + er.message + ').'); }); return; }
       var o = e.target.closest('.op'); if (!o || o.disabled) return;
       ST.novo = ST.lista[+o.dataset.i]; passo5();
     };
