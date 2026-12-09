@@ -35,13 +35,27 @@
   body.focus-mode{padding-top:14px;}
   /* MODO EMBUTIDO (08/10/2026, Robson): dentro do index.html o cabecalho proprio da pagina some (a barra do topo do app ja mostra titulo/caminho/data) e os botoes Modo Diurno/Tela Cheia sobem para a barra do topo, ao lado de "Atualizado". Fora do index.html (pagina aberta direto) nada muda. */
   body.embedded header{display:none;}
-  body.embedded .theme-toggle, body.embedded .fullscreen-toggle{display:none;}
+  /* BAIXAR PDF (11/11/2026, Robson): terceiro botao, abaixo de Tela Cheia */
+  .pdf-toggle{
+    position:fixed; top:112px; right:16px; z-index:200;
+    background:var(--panel); border:1px solid var(--line); color:var(--text);
+    border-radius:20px; padding:9px 18px; font-size:14px; font-weight:700;
+    cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,.25);
+  }
+  .pdf-toggle:disabled{opacity:.7; cursor:progress;}
+  body.focus-mode .pdf-toggle{display:none;}
+  body.embedded .theme-toggle, body.embedded .fullscreen-toggle, body.embedded .pdf-toggle{display:none;}
   body.embedded .sync-inline:not(.err){display:none;}
   body.embedded .sync-inline{margin:0 0 12px;}
   @media (max-width: 640px){
     .fullscreen-toggle{top:auto; bottom:16px; right:16px;}
+    .pdf-toggle{top:auto; bottom:64px; right:16px;}
   }
+  /* durante a geracao do PDF: mostra os blocos 1, 2 e 3 de uma vez (so por instantes) */
+  body.pdf-gerando .block-view#b1, body.pdf-gerando .block-view#b2, body.pdf-gerando .block-view#b3,
+  body.pdf-gerando .block-view#b4, body.pdf-gerando .block-view#b5{display:block !important;}
   @media (min-width: 641px){
+    .pdf-toggle{width:150px; text-align:center; white-space:nowrap;}
     .fullscreen-toggle{width:150px; text-align:center; white-space:nowrap; top:64px;}
     .theme-toggle{width:150px; text-align:center; white-space:nowrap;}
   }
@@ -675,6 +689,7 @@
 
   <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()">☀️ Modo Diurno</button>
   <button class="fullscreen-toggle" id="fullscreenToggleBtn" onclick="toggleFullscreen()">⛶ Tela Cheia</button>
+  <button class="pdf-toggle" id="pdfBtn" onclick="baixarPdfReuniao()">📄 Baixar PDF</button>
 
   <div class="undo-toast" id="undoToast" hidden>
     <span class="undo-msg" id="undoToastMsg"></span>
@@ -4556,12 +4571,107 @@
     });
   });
 
+  /* ============ BAIXAR PDF (11/11/2026, Robson; removido na v1.1.0 e devolvido na v1.8.0, 09/12/2026) ============
+     Um PDF com as 5 abas (Parques Ativos, Mobilizacao, Aprovacao de Documentacoes, Novas Demandas e Temas Diversos), do jeito que aparecem
+     na tela (tema atual: Modo Diurno/Noturno). Cada parque e "fotografado" inteiro (html2canvas) e colocado
+     em paginas A4 deitadas sem cortar no meio; parque mais alto que a pagina e reduzido para caber.
+     As bibliotecas so carregam no 1o clique. */
+  const PDF_LIBS = [
+    'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+  ];
+  function carregarScript(src){
+    return new Promise(function(ok, falha){
+      if (document.querySelector('script[src="' + src + '"]')) return ok();
+      const s = document.createElement('script'); s.src = src; s.onload = function(){ ok(); }; s.onerror = function(){ falha(new Error('Falha ao carregar ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function pdfBtnTexto(txt){
+    const b = document.getElementById('pdfBtn'); if (b) b.textContent = txt;
+    if (window.__rdTopPdf) window.__rdTopPdf.textContent = txt;
+  }
+  let _pdfGerando = false;
+  async function baixarPdfReuniao(){
+    if (_pdfGerando) return;
+    _pdfGerando = true;
+    const btn = document.getElementById('pdfBtn'); if (btn) btn.disabled = true;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* salva a celula em edicao antes */
+    try{
+      pdfBtnTexto('⏳ Preparando…');
+      for (const src of PDF_LIBS) await carregarScript(src);
+      const jsPDF = window.jspdf.jsPDF;
+      document.body.classList.add('pdf-gerando');
+      await new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(r); }); });
+      const BLOCOS = [
+        { id:'b1', nome:'Parques Ativos' },
+        { id:'b2', nome:'Mobilização' },
+        { id:'b3', nome:'Aprovação de Documentações' },
+        { id:'b4', nome:'Novas Demandas' },
+        { id:'b5', nome:'Temas Diversos' }
+      ];
+      const itens = [];
+      BLOCOS.forEach(function(b){
+        const view = document.getElementById((window.RD_HIST && window.RD_HIST.ativo ? 'rdh-' : '') + b.id); /* RD-HISTORICO: no modo historico, o PDF sai da reuniao aberta */
+        Array.prototype.slice.call(view ? view.children : []).forEach(function(el){ if (el.offsetHeight > 0) itens.push({ bloco: b.nome, el: el }); });
+      });
+      const cs = getComputedStyle(document.body);
+      const paraHex = function(c, padrao){
+        const m = String(c || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+        if (!m || (m[4] != null && Number(m[4]) === 0)) return padrao;
+        return '#' + [m[1], m[2], m[3]].map(function(n){ return Number(n).toString(16).padStart(2, '0'); }).join('');
+      };
+      const corFundo = paraHex(cs.backgroundColor, '#0b1e33');
+      const corTexto = paraHex(cs.color, '#ffffff');
+      const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
+      const W = 297, H = 210, M = 8, TOPO = 16;
+      const hoje = (window.RD_HIST && window.RD_HIST.ativo && window.RD_HIST.dataObj) ? window.RD_HIST.dataObj : new Date(); /* RD-HISTORICO: data da reuniao aberta */
+      const dataBR = String(hoje.getDate()).padStart(2,'0') + '/' + String(hoje.getMonth()+1).padStart(2,'0') + '/' + hoje.getFullYear();
+      let y = H, blocoAtual = null, primeira = true;
+      function novaPagina(bloco){
+        if (!primeira) doc.addPage();
+        primeira = false;
+        doc.setFillColor(corFundo); doc.rect(0, 0, W, H, 'F');
+        doc.setTextColor(corTexto); doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+        doc.text('Reunião Diária — ' + bloco, M, 10);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+        doc.text(dataBR + ' · pág. ' + doc.getNumberOfPages(), W - M, 10, { align:'right' });
+        y = TOPO;
+      }
+      for (let i = 0; i < itens.length; i++){
+        pdfBtnTexto('⏳ Gerando PDF ' + (i + 1) + '/' + itens.length);
+        const it = itens[i];
+        const canvas = await html2canvas(it.el, { scale: 1.5, useCORS: true, backgroundColor: corFundo, logging: false,
+          windowWidth: document.documentElement.scrollWidth });
+        let w = W - 2 * M, h = canvas.height * w / canvas.width;
+        const maxH = H - TOPO - M;
+        if (h > maxH){ w = w * maxH / h; h = maxH; }
+        if (it.bloco !== blocoAtual || y + h > H - M){ novaPagina(it.bloco); blocoAtual = it.bloco; }
+        doc.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', M, y, w, h);
+        y += h + 4;
+      }
+      if (!itens.length){ novaPagina('sem dados'); }
+      const nomeArq = 'Reuniao-Diaria-' + hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0') + '-' + String(hoje.getDate()).padStart(2,'0') + '.pdf';
+      doc.save(nomeArq);
+    } catch(err){
+      console.error('Falha ao gerar PDF:', err);
+      alert('Não foi possível gerar o PDF: ' + (err && err.message ? err.message : err));
+    } finally {
+      document.body.classList.remove('pdf-gerando');
+      pdfBtnTexto('📄 Baixar PDF');
+      if (btn) btn.disabled = false;
+      _pdfGerando = false;
+    }
+  }
+
   /* MODO EMBUTIDO (08/10/2026, Robson): ver CSS "body.embedded". Cria os botoes na barra do topo do index.html (mesma origem) e os mostra so quando esta aba esta ativa. */
   function syncTopBtns(){
     try{
       const t = document.getElementById('themeToggleBtn'), f = document.getElementById('fullscreenToggleBtn');
       if (window.__rdTopTheme && t) window.__rdTopTheme.textContent = t.textContent;
       if (window.__rdTopFs && f) window.__rdTopFs.textContent = f.textContent;
+      const pb = document.getElementById('pdfBtn');
+      if (window.__rdTopPdf && pb) window.__rdTopPdf.textContent = pb.textContent;
     }catch(e){}
   }
   (function embutirBotoesNoTopo(){
@@ -4586,6 +4696,7 @@
       }
       window.__rdTopTheme = mk(function(){ toggleTheme(); });
       window.__rdTopFs = mk(function(){ toggleFullscreen(); });
+      window.__rdTopPdf = mk(function(){ baixarPdfReuniao(); });
       badge.parentNode.insertBefore(wrap, badge);
       function vis(){
         const fe = window.frameElement;
@@ -4608,16 +4719,17 @@
      v1.3.0 (02/12/2026, Robson): cópia automática às 12h, 13h e 14h (uma substitui a outra); manual só 1 vez por reunião e, se ficou completo, bloqueia o dia.
      Qualquer cópia COMPLETA substitui uma INCOMPLETA; incompleta nunca substitui completa.
      v2 (02/12/2026, Robson): busca específica (o quê + projeto + equipe + período) com resultado em RESUMO, só do que foi pedido;
-     a reunião inteira só abre pelo botão "Ver reunião do dia" ou pelo calendário. O "Baixar PDF" saiu da página.
+     a reunião inteira só abre pelo botão "Ver reunião do dia" ou pelo calendário.
+     v1.8.0 (09/12/2026, Robson): o "📄 Baixar PDF" voltou; com uma reunião antiga aberta, o PDF sai dela (marcas "RD-HISTORICO" em baixarPdfReuniao).
      Grava num Apps Script PRÓPRIO (planilha "Histórico Reunião Diária"), nunca nas abas RD_* nem no Apps Script da Reunião Diária.
      Para remover: apagar daqui até RD-HISTORICO:FIM. -->
 <style id="rdHistCss">
   .rdh-btn{position:fixed; right:16px; z-index:200; background:var(--panel); border:1px solid var(--line); color:var(--text);
     border-radius:20px; padding:9px 18px; font-size:14px; font-weight:700; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,.25);}
   .rdh-btn:disabled{opacity:.7; cursor:progress;}
-  #rdhGuardarBtn{top:112px;} #rdhAnterioresBtn{top:160px;}
+  #rdhGuardarBtn{top:160px;} #rdhAnterioresBtn{top:208px;}
   @media (min-width: 641px){ .rdh-btn{width:150px; text-align:center; white-space:nowrap;} }
-  @media (max-width: 640px){ #rdhGuardarBtn{top:auto; bottom:64px;} #rdhAnterioresBtn{top:auto; bottom:112px;} }
+  @media (max-width: 640px){ #rdhGuardarBtn{top:auto; bottom:112px;} #rdhAnterioresBtn{top:auto; bottom:160px;} }
   body.focus-mode .rdh-btn, body.embedded .rdh-btn{display:none;}
 
   /* modo histórico: o conteúdo de hoje some (continua carregado por baixo) e entra o retrato do dia */
@@ -4626,6 +4738,7 @@
   body.rd-hist-ativo #kpisBox, body.rd-hist-ativo #blockNav, body.rd-hist-ativo #b3Toolbar, body.rd-hist-ativo #footNote{display:none !important;}
   body.rd-hist-ativo .block-view#b1, body.rd-hist-ativo .block-view#b2, body.rd-hist-ativo .block-view#b3,
   body.rd-hist-ativo .block-view#b4, body.rd-hist-ativo .block-view#b5{display:none !important;}
+  body.pdf-gerando .hist-view{display:block !important;}
   .rdh-faixa{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 14px;
     padding:10px 14px; border-radius:12px; background:var(--panel); border:2px solid var(--warn); color:var(--text);}
   .rdh-faixa .rdh-tit{font-weight:800; font-size:16px;}
@@ -5615,7 +5728,7 @@
 
   /* ---------------- botões ---------------- */
   function criaBotoes(){
-    const pdf = document.getElementById('fullscreenToggleBtn');
+    const pdf = document.getElementById('pdfBtn') || document.getElementById('fullscreenToggleBtn');
     const g = document.createElement('button');
     g.type = 'button'; g.className = 'rdh-btn'; g.id = 'rdhGuardarBtn'; g.textContent = '💾 Guardar Reunião';
     g.addEventListener('click', guardarManual);

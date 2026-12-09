@@ -15,6 +15,14 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.8.0 — 09/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): o botão "📄 Baixar PDF" voltou**
+- É o mesmo PDF de 11/11/2026, que tinha saído na v1.1.0: as 5 abas (Parques Ativos, Mobilização, Aprovação de Documentações, Novas Demandas e Temas Diversos) como aparecem na tela, no tema atual, em A4 deitado, sem cortar parque no meio. O arquivo se chama `Reuniao-Diaria-AAAA-MM-DD.pdf`.
+- Com uma reunião antiga aberta pelo "🕘 Reuniões Anteriores", o PDF sai dessa reunião, com a data dela.
+- Posição do botão: abaixo de "Tela Cheia". "💾 Guardar Reunião" e "🕘 Reuniões Anteriores" descem uma posição. No celular, a mesma ordem, de baixo para cima. Dentro do app, ele aparece também na barra do topo.
+- As bibliotecas (html2canvas e jsPDF) só carregam no primeiro clique. Nada é gravado em planilha.
+- Pacote: `AUTORIZADO_2026-12-09_baixar-pdf-v1.8.0` (autorizado pelo Robson em 09/12/2026).
+
 ### v1.7.0 — 09/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): dia validado pelo EHS fica verde no quadro Segurança / EHS**
 - Quando o EHS marca **Autorizado = Sim** no Status RD EHS do portal, o dia daquele parque fica verde ✔, mesmo com DDS "Não" ou item NÃO CONFORME (que antes deixavam amarelo ⚠). A linha "Último:" ganha "· validado EHS" e a dica do chip começa com "Validado pelo EHS (Status RD EHS)".
