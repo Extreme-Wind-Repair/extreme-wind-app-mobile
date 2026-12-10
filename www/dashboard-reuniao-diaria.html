@@ -570,9 +570,6 @@
   td.bonus-td, th.bonus-th{width:1%; min-width:0; padding-left:5px; padding-right:5px; text-align:center; white-space:nowrap;}
   th.bonus-group{text-align:center; font-weight:800; letter-spacing:.04em; border-left:2px solid var(--line); border-bottom:1px solid var(--line);}
   td.bonus-first, th.bonus-th:first-of-type{border-left:2px solid var(--line);}
-  th.freq-th{font-size:11px; line-height:1.15;} td.freq-td{width:1%; padding-left:8px; padding-right:8px; text-align:center; white-space:nowrap; font-weight:700; font-variant-numeric:tabular-nums;}
-  td.freq-td.freq-nada{color:var(--muted); font-weight:400;} td.freq-first, th.freq-first{border-left:2px solid var(--line);}
-  .freq-eq{font-size:12px; color:var(--muted); margin:6px 2px 0;} .freq-eq b{color:var(--text);}
   .panel > table.has-bonus th, .panel > table.has-bonus td{width:1%; white-space:nowrap;}
   .panel > table.has-bonus .bonus-mot-td, .panel > table.has-bonus th.bonus-mot-th{text-align:left; width:190px; min-width:190px; white-space:normal; padding-left:8px; padding-right:8px;}
   .panel > table.has-bonus .bonus-fill{width:auto;}
@@ -1577,7 +1574,7 @@
       return '<option value="' + o.value + '"' + (p.Status === o.value ? ' selected' : '') + '>' + o.label + '</option>';
     }).join('');
     const cols = colunasEquipe(p);
-    const theadHtml = bonusTheadHtml(cols, p.Bloco === 'b2', p.Bloco === 'b1' && !p.Placeholder);
+    const theadHtml = bonusTheadHtml(cols, p.Bloco === 'b2');
     /* 21/10/2026 (Robson): no Bloco 3 (Aprovação de Documentações) o projeto ainda nao esta ativo --
        sem quadros operacionais (Veículos/Frota, Envios, RDO Último registro/Ontem, Último RDO e
        Segurança/EHS). Ficam so Observações gerais, RH / Tramitação e Compras. */
@@ -1661,7 +1658,7 @@
       '</div>' +
       (p.Bloco === 'b1' && !p.Placeholder ? '<div class="horas-box" data-horas-box data-parkname="' + escapeHtml(p.NomeParque) + '"></div>' : '') +
       (p.Bloco === 'b1' && !p.Placeholder ? '<div class="gantt" data-gantt>' + ganttInnerHtml(p) + '</div>' : '') +
-      '<table' + (bonusSemanas().length ? ' class="has-bonus"' : '') + '>' + theadHtml + '<tbody data-equipe-body></tbody></table>' + (p.Bloco === 'b1' && !p.Placeholder ? freqEquipeHtml(p.NomeParque) : '') +
+      '<table' + (bonusSemanas().length ? ' class="has-bonus"' : '') + '>' + theadHtml + '<tbody data-equipe-body></tbody></table>' +
       '<div class="aprovados-box"><div class="ap-title">Aprovados (backup)</div><div class="ap-names" data-aprovados-body></div></div>' +
       panelFooterHtml(p, extraDeletableBlank) +
     '</div>';
@@ -1789,48 +1786,20 @@
       return '<td contenteditable="true" class="int-td' + (i === 0 ? ' int-first' : '') + (/^ok$/i.test(v) ? ' int-ok' : '') + '" data-field="' + c.f + '" title="Integração ' + c.h + '">' + escapeHtml(v) + '</td>';
     }).join('');
   }
-  /* FREQUENCIA DO MES PASSADO (10/12/2026, pedido do usuario): entre as colunas do tecnico e Bonificacoes, so nos
-     projetos ativos (Bloco 1). Percentuais FIXOS de novembro/2026, calculados pelo bot Ponto x RDO (Solides x RDO):
-     horario errado = entrada depois do inicio do RDO ou saida antes do fim; local errado = marcacao a mais de 10 km
-     da subestacao do parque ou na hospedagem; dif. RDO > 20 min = entrada/saida mais de 20 min antes ou depois do RDO.
-     Tecnico = mes inteiro dele (todos os parques). Tucano: local "—" (subestacao de referencia em confirmacao).
-     O mes atual entra depois, quando os ajustes terminarem. */
-  const FREQ_MES = {"mes":"Nov/26","T":{"29":["55,9%","15,4%","23,5%"],"30":["60,0%","17,9%","26,7%"],"43":["47,5%","53,8%","20,0%"],"44":["50,0%","35,3%","15,8%"],"46":["26,2%","70,7%","9,5%"],"49":["28,9%","83,3%","5,3%"],"51":["28,6%","33,3%","21,4%"],"62":["57,1%","21,4%","21,4%"],"98":["54,2%","0,0%","33,3%"],"105":["11,9%","—","11,9%"],"107":["—","—","—"],"127":["43,8%","0,0%","12,5%"],"130":["50,0%","50,0%","33,3%"],"181":["17,4%","51,2%","15,2%"],"187":["31,2%","0,0%","12,5%"],"189":["26,7%","16,1%","0,0%"],"192":["17,5%","—","20,0%"],"206":["28,9%","16,7%","8,9%"],"207":["2,4%","—","2,4%"],"208":["0,0%","14,3%","0,0%"],"216":["34,8%","38,6%","10,9%"],"221":["10,0%","—","15,0%"],"225":["23,3%","75,0%","13,3%"],"233":["34,1%","70,6%","6,8%"],"236":["42,9%","14,3%","35,7%"],"239":["2,4%","—","2,4%"],"240":["0,0%","25,0%","0,0%"],"248":["50,0%","8,7%","23,1%"],"256":["33,3%","9,1%","25,0%"],"279":["10,9%","20,0%","8,7%"],"285":["37,5%","87,5%","0,0%"],"292":["13,3%","76,7%","3,3%"],"295":["20,5%","20,0%","9,1%"],"296":["5,0%","89,5%","5,0%"],"300":["35,1%","45,9%","13,5%"],"308":["53,1%","0,0%","21,9%"],"316":["42,9%","14,3%","21,4%"],"318":["7,5%","—","7,5%"],"321":["18,8%","6,2%","6,2%"],"325":["36,1%","63,6%","2,8%"],"327":["20,0%","50,0%","10,0%"],"329":["50,0%","41,7%","16,7%"],"345":["0,0%","—","0,0%"],"355":["8,3%","16,7%","8,3%"],"364":["43,8%","—","25,0%"],"374":["42,9%","53,8%","7,1%"],"394":["38,2%","26,5%","11,8%"],"413":["0,0%","45,0%","0,0%"]},"E":{"BAIXA DO FEIJAO 1":["16,7%","54,8%","3,1%"],"CORDEIRO 1":["0,0%","0,0%","0,0%"],"DOLORES 1":["50,5%","24,6%","28,6%"],"DOLORES 2":["30,8%","57,8%","13,3%"],"DOLORES 3":["16,7%","16,7%","0,0%"],"LDV MCU 1":["39,8%","48,6%","10,6%"],"LDV MCU 2":["32,3%","69,9%","6,5%"],"OITIS MCU 1":["29,5%","28,3%","10,7%"],"OITIS MCU 2":["19,0%","30,0%","10,9%"],"SAO VITOR 1":["50,0%","13,8%","21,6%"],"SAO VITOR 2":["42,1%","31,6%","18,4%"],"TUCANO 1":["5,6%","—","4,8%"],"TUCANO 2":["11,7%","—","15,0%"],"UDV 1":["28,6%","10,0%","11,9%"],"UDV 2":["38,9%","8,6%","25,0%"],"UNIAO DOS VENTOS 1":["100,0%","0,0%","50,0%"],"UNIAO DOS VENTOS 2":["50,0%","50,0%","50,0%"]},"G":["28,2%","38,1%","12,6%"]};
-  const FREQ_COLS = [['Horário<br>errado', 'Entrada depois do início do RDO ou saída antes do fim'],
-                     ['Local<br>errado', 'Marcação a mais de 10 km da subestação do parque ou na hospedagem'],
-                     ['Dif. RDO<br>&gt; 20 min', 'Entrada ou saída mais de 20 min antes/depois do horário do RDO']];
-  function freqChave(n){ return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s*-\s*EQ\.?\s*(\d+)/, ' $1').replace(/\s+/g, ' ').trim(); }
-  function freqTheadTop(){ return '<th class="bonus-group freq-group" colspan="3" title="Bot Ponto x RDO — ' + FREQ_MES.mes + '">Frequência · ' + FREQ_MES.mes + '</th>'; }
-  function freqTheadSub(){ return FREQ_COLS.map(function(c, i){ return '<th class="bonus-th freq-th' + (i === 0 ? ' freq-first' : '') + '" title="' + c[1] + '">' + c[0] + '</th>'; }).join(''); }
-  function freqMatDaLinha(row){
-    const raw = String(row.Val1 == null ? '' : row.Val1).trim(), m = raw.match(/^(\d+)\s*[-·]/);
-    if (m) return m[1];
-    const nome = raw.split(/\s+[—-]\s+|\s*=\s*/)[0].trim();
-    return (typeof NOMES_OFICIAIS !== 'undefined') ? (NOMES_OFICIAIS[nomeSemAcento(nome)] || null) : null;
-  }
-  function freqCellsHtml(row){
-    const v = FREQ_MES.T[freqMatDaLinha(row)] || ['—', '—', '—'];
-    return v.map(function(x, i){ return '<td class="freq-td' + (i === 0 ? ' freq-first' : '') + (x === '—' ? ' freq-nada' : '') + '" title="' + FREQ_COLS[i][1] + ' (' + FREQ_MES.mes + ')">' + x + '</td>'; }).join('');
-  }
-  function freqEquipeHtml(nomeParque){
-    const e = FREQ_MES.E[freqChave(nomeParque)] || ['—', '—', '—'], g = FREQ_MES.G;
-    return '<div class="freq-eq">Equipe em ' + FREQ_MES.mes + ': horário errado <b>' + e[0] + '</b> · local errado <b>' + e[1] + '</b> · dif. RDO &gt; 20 min <b>' + e[2] + '</b>' +
-      '&nbsp;&nbsp;|&nbsp;&nbsp;Geral da empresa: ' + g[0] + ' · ' + g[1] + ' · ' + g[2] + '</div>';
-  }
-  function bonusTheadHtml(cols, comIntegracao, comFreq){
+  function bonusTheadHtml(cols, comIntegracao){
     const base = cols.map(function(h){ return '<th rowspan="2">' + escapeHtml(h) + '</th>'; }).join('');
     const sems = bonusSemanas();
-    if (!sems.length && !comIntegracao && !comFreq) return '<thead><tr>' + cols.map(function(h){ return '<th>' + escapeHtml(h) + '</th>'; }).join('') + '</tr></thead>';
+    if (!sems.length && !comIntegracao) return '<thead><tr>' + cols.map(function(h){ return '<th>' + escapeHtml(h) + '</th>'; }).join('') + '</tr></thead>';
     const semHead = sems.map(function(sw, i){
       const h = '<th class="bonus-th" title="' + escapeHtml('Bônus ' + sw.s + ' (' + sw.p + ')' + (sw.parcial ? ' — semana em apuração' : '')) + '">' + escapeHtml(sw.s) + (sw.parcial ? '*' : '') + '</th>';
       return i === 0 ? h + '<th class="bonus-th bonus-mot-th">Motivo da perda</th>' : h;
     }).join('');
     const bonusTop = sems.length ? '<th class="bonus-group" colspan="' + (sems.length + 1) + '">Bonificações</th>' : '';
-    return '<thead><tr>' + base + (comFreq ? freqTheadTop() : '') + bonusTop + (comIntegracao ? integracaoTheadTop() : '') + '<th rowspan="2" class="bonus-fill"></th></tr><tr>' + (comFreq ? freqTheadSub() : '') + semHead + (comIntegracao ? integracaoTheadSub() : '') + '</tr></thead>';
+    return '<thead><tr>' + base + bonusTop + (comIntegracao ? integracaoTheadTop() : '') + '<th rowspan="2" class="bonus-fill"></th></tr><tr>' + semHead + (comIntegracao ? integracaoTheadSub() : '') + '</tr></thead>';
   }
-  function bonusCellHtml(row, comIntegracao, comFreq){
-    const sems = bonusSemanas(), pre = comFreq ? freqCellsHtml(row) : '';
-    if (!sems.length) return pre + (comIntegracao ? integracaoCellsHtml(row) : '') + (comIntegracao || comFreq ? '<td class="bonus-fill"></td>' : '');
+  function bonusCellHtml(row, comIntegracao){
+    const sems = bonusSemanas();
+    if (!sems.length) return comIntegracao ? integracaoCellsHtml(row) + '<td class="bonus-fill"></td>' : '';
     const nome = String(row.Val1 || '').split(/\s+[—-]\s+|\s*=\s*/)[0].trim();
     const p = bonusDoTecnico(nome);
     let out = '';
@@ -1851,7 +1820,7 @@
       out += cell;
       if (first) out += '<td class="bonus-mot-td">' + (motivo ? '<span class="bonus-motivo">' + escapeHtml(motivo) + '</span>' : '') + '</td>';
     });
-    return pre + out + (comIntegracao ? integracaoCellsHtml(row) : '') + '<td class="bonus-fill"></td>';
+    return out + (comIntegracao ? integracaoCellsHtml(row) : '') + '<td class="bonus-fill"></td>';
   }
   /* EXIBICAO CURTA DO NOME (08/10/2026, Robson): na tabela de equipe mostra "MAT · NOME SOBRENOME" (so 2 nomes) + o resto da celula (UF/anotacoes); substituto depois de "=" idem. O valor GRAVADO continua sendo o nome oficial completo: ao clicar para editar aparece o texto bruto (data-raw). Nome fora do banco oficial = mostra como esta. */
   function nomeSemAcento(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim(); }
@@ -1873,7 +1842,7 @@
       td.addEventListener('blur', function(){ td.dataset.raw = td.textContent.trim(); td.textContent = nomeCurtoCelula(td.dataset.raw); });
     });
   }
-  function equipeRowHtml(row, colCount, nomeParque, certIdx, comIntegracao, comFreq){
+  function equipeRowHtml(row, colCount, nomeParque, certIdx, comIntegracao){
     let tds = '';
     for (let i = 1; i <= colCount; i++){
       if (i === certIdx){
@@ -1891,7 +1860,7 @@
       const certCls = certSt ? ' class="cert-cell-' + certSt.cls + '" title="' + escapeHtml(certSt.quando) + '"' : '';
       tds += '<td contenteditable="true"' + certCls + ' data-field="Val' + i + '">' + escapeHtml(row['Val' + i]) + '</td>';
     }
-    tds += bonusCellHtml(row, comIntegracao, comFreq);
+    tds += bonusCellHtml(row, comIntegracao);
     return '<tr data-row="' + row._row + '">' + tds + '</tr>';
   }
 
@@ -1963,7 +1932,7 @@
     const equipeRows = DATA.equipe.filter(function(r){ return r.ParkID === p.ParkID; }).sort(function(a,b){ return a.Ordem - b.Ordem; });
     const colsEq = colunasEquipe(p);
     const certIdx = colsEq.findIndex(function(h){ return /certifica/i.test(h); }) + 1;
-    equipeRows.forEach(function(r){ tbody.appendChild(elTr(equipeRowHtml(r, colCount, p.NomeParque, certIdx, p.Bloco === 'b2', p.Bloco === 'b1' && !p.Placeholder))); });
+    equipeRows.forEach(function(r){ tbody.appendChild(elTr(equipeRowHtml(r, colCount, p.NomeParque, certIdx, p.Bloco === 'b2'))); });
     /* 11/11/2026: Integração -- "ok" fica verde enquanto digita */
     tbody.querySelectorAll('td.int-td').forEach(function(td){
       td.addEventListener('input', function(){ td.classList.toggle('int-ok', /^ok$/i.test(td.textContent.trim())); });

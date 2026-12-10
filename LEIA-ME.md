@@ -15,6 +15,10 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.9.1 — 10/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): sai, por enquanto, o grupo "Frequência · Nov/26"**
+- A pedido do usuário, a tabela da equipe volta a ser como era na v1.8.0 (sem as colunas de frequência e sem a linha da equipe abaixo da tabela). O código da v1.9.0 fica no histórico do Git (commit fb1d18d) para voltar quando for liberado.
+
 ### v1.9.0 — 10/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): grupo "Frequência · Nov/26" na tabela da equipe**
 - Só nos projetos ativos (Parques Ativos). Fica entre as colunas do técnico e Bonificações, com 3 colunas por técnico: **Horário errado**, **Local errado** e **Dif. RDO > 20 min**. Abaixo da tabela, uma linha com o número da equipe e o geral da empresa.
