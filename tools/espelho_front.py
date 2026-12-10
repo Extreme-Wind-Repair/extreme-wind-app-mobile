@@ -47,6 +47,13 @@ AJUSTES = {
          "/* 07/12/2026 (Robson): so treinamentos GLOBAIS (nivel IRATA N1/N2/N3 + GWO). A planilha da Seguranca hoje so tem BST e ART dos GWO; BRT/BTT/BTTE entram aqui quando a coluna existir. CORDAS/ASO/LOTO saem da tela. */\n  var CURSOS = [['bst', 'BST'], ['art', 'ART']];\n  var OBRIG = { bst: 1, art: 1 };"),
         ("try { r = await window.apiPost({ action: 'finalizePark', parkId: id }); }",
          "try { r = await ((typeof EWAuth === 'object' && EWAuth && EWAuth.post) ? EWAuth.post({ action: 'finalizePark', parkId: id }) : window.apiPost({ action: 'finalizePark', parkId: id })); }"),
+        # 09/12/2026 (Robson): filtro por nivel IRATA na aba Vagas (N1, N2, N1+N2, N3, sem nivel). O espelho do Dropbox apagou o filtro as 11:10; este ajuste o recoloca.
+        ("<label class=\"rdoeq-field\">Status<select class=\"rdoeq-sel\" id=\"rdoeqVFil\"></select></label><label class=\"rdoeq-field\">Buscar técnico",
+         "<label class=\"rdoeq-field\">Status<select class=\"rdoeq-sel\" id=\"rdoeqVFil\"></select></label><label class=\"rdoeq-field\">Nível IRATA<select class=\"rdoeq-sel\" id=\"rdoeqVNiv\"><option value=\"\">Todos</option><option>N1</option><option>N2</option><option value=\"__n12\">N1 + N2</option><option>N3</option><option value=\"__sem\">Sem nível</option></select></label><label class=\"rdoeq-field\">Buscar técnico"),
+        ("vPage.querySelector('#rdoeqVFil').addEventListener('change', vagasTabela);",
+         "vPage.querySelector('#rdoeqVFil').addEventListener('change', vagasTabela); vPage.querySelector('#rdoeqVNiv').addEventListener('change', vagasTabela);"),
+        ("else if (fil && t.status !== fil) return false;\n      if (!tk.length) return true;",
+         "else if (fil && t.status !== fil) return false;\n      var nv = vPage.querySelector('#rdoeqVNiv').value, nn = String(t.nivel || '').toUpperCase(); if (nv === '__sem') { if (nn) return false; } else if (nv === '__n12') { if (nn !== 'N1' && nn !== 'N2') return false; } else if (nv && nn !== nv) return false;\n      if (!tk.length) return true;"),
     ],
 }
 
