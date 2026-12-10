@@ -15,6 +15,16 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.9.0 — 10/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): grupo "Frequência · Nov/26" na tabela da equipe**
+- Só nos projetos ativos (Parques Ativos). Fica entre as colunas do técnico e Bonificações, com 3 colunas por técnico: **Horário errado**, **Local errado** e **Dif. RDO > 20 min**. Abaixo da tabela, uma linha com o número da equipe e o geral da empresa.
+- Os percentuais são FIXOS de novembro/2026 (constante `FREQ_MES` no HTML), calculados pelo bot Ponto x RDO (Sólides × RDO):
+  - horário errado = entrada depois do início do RDO ou saída antes do fim;
+  - local errado = marcação a mais de 10 km da subestação do parque ou na hospedagem (5–10 km conta como certo; sem localização e almoço automático 12:00/13:00 ficam fora);
+  - dif. RDO > 20 min = entrada ou saída mais de 20 min antes ou depois do horário do RDO.
+- Número do técnico = mês inteiro dele, em todos os parques; sem dado de novembro aparece "—". Tucano: local "—" até confirmar a subestação de referência.
+- O mês atual entra depois, quando os ajustes do bot terminarem. Nada é gravado em planilha.
+
 ### v1.8.0 — 09/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): o botão "📄 Baixar PDF" voltou**
 - É o mesmo PDF de 11/11/2026, que tinha saído na v1.1.0: as 5 abas (Parques Ativos, Mobilização, Aprovação de Documentações, Novas Demandas e Temas Diversos) como aparecem na tela, no tema atual, em A4 deitado, sem cortar parque no meio. O arquivo se chama `Reuniao-Diaria-AAAA-MM-DD.pdf`.
