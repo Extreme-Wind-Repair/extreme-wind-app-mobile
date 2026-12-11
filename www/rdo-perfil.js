@@ -45,7 +45,7 @@
     if (!A || !A.post) { setTimeout(carregar, 1500); return; }
     pend = true;
     A.post({ action: 'indicarEquipes', modo: 'perfis' }).then(function (j) {
-      if (j && j.ok && j.perfis) { PERF = j.perfis; aplicar(); }
+      if (j && j.ok && j.perfis) { PERF = j.perfis; var FORCA = ['404', '418', '422', '423']; FORCA.forEach(function (m) { var p = String(PERF[m] || '').toUpperCase(); if (!p || p.indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE SENIOR'; }); aplicar(); }
     }).catch(function () { }).then(function () { pend = false; if (!PERF) setTimeout(carregar, 60000); });
   }
 
