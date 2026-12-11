@@ -23,7 +23,13 @@
       '.rdc .nm[data-perfil="A"]{outline:2px dashed #5E6B7A;outline-offset:-2px}' +
       '.rdc .nm[data-perfil]{padding:1px 8px;border-radius:6px;font-weight:700}' +
       '.rdc .nm[data-perfil="L"]{background:#146c2e;color:#fff}' +
-      '.rdc .nm[data-perfil="S"]{background:#a5d6a7;color:#12361a}';
+      '.rdc .nm[data-perfil="S"]{background:#a5d6a7;color:#12361a}' +
+      '.rdop-nm[data-perfil]{border-radius:5px;padding:0 5px;font-weight:700}' +
+      '.rdop-nm[data-perfil="L"]{background:#146c2e;color:#fff}' +
+      '.rdop-nm[data-perfil="S"]{background:#a5d6a7;color:#12361a}' +
+      '.rdop-nm[data-perfil="N"]{background:#a5d6a7;color:#12361a;outline:2px dashed #146c2e;outline-offset:-2px}' +
+      '.rdop-nm[data-perfil="A"]{outline:2px dashed #5E6B7A;outline-offset:-2px}' +
+      '.rdop-irata{display:inline-block;margin-left:3px;padding:0 6px;border-radius:8px;background:#E1EEF6;color:#055384;font:700 10px/16px Montserrat,Arial,sans-serif;vertical-align:middle}';
     document.head.appendChild(s);
   }
 
@@ -90,6 +96,33 @@
     }).catch(function () { NEGADO = true; }).then(function () { VOO = false; agenda(); });
   }
 
+  /* 11/12/2026: cartao "Equipe" do bloco (nomes em texto corrido): marca o perfil e mostra o nivel IRATA (N1/N2/N3) ao lado da UF.
+   * O nivel vem da celula de certificacoes da mesma linha da tabela do parque (ex.: "N1 + BST + ART"). */
+  function cartaoEquipe() {
+    document.querySelectorAll('.chip-value').forEach(function (cv) {
+      if (!cv.querySelector('.ew-mob')) return;
+      Array.prototype.slice.call(cv.childNodes).forEach(function (n) {
+        if (n.nodeType !== 3) return;
+        var q = /^\s*(\d{1,5})\s*-\s*\S/.exec(n.nodeValue || ''); if (!q) return;
+        var nx = n.nextSibling, mob = null, g = 0;
+        while (nx && g++ < 3) { if (nx.nodeType === 1 && nx.querySelector) { mob = nx.matches('.ew-mob-v') ? nx : nx.querySelector('.ew-mob-v'); if (mob) break; } nx = nx.nextSibling; }
+        var sp = document.createElement('span'); sp.className = 'rdop-nm'; sp.setAttribute('data-mat', q[1]);
+        if (mob) sp.setAttribute('data-row', mob.getAttribute('data-row'));
+        sp.appendChild(document.createTextNode(n.nodeValue.replace(/^\s+/, '').replace(/\s+$/, '')));
+        cv.replaceChild(sp, n);
+      });
+      var pn = cv.closest('.panel');
+      cv.querySelectorAll('.rdop-nm').forEach(function (sp) {
+        if (sp.querySelector('.rdop-irata') || !pn || !sp.getAttribute('data-row')) return;
+        var cert = pn.querySelector('tr[data-row="' + sp.getAttribute('data-row') + '"] .cert-td');
+        var lv = cert ? /\bN\s?([123])\b/i.exec(cert.getAttribute('data-raw') || '') : null;
+        if (!lv) return;
+        var b = document.createElement('span'); b.className = 'rdop-irata'; b.textContent = 'N' + lv[1]; b.title = 'IRATA nível ' + lv[1];
+        sp.appendChild(document.createTextNode(' ')); sp.appendChild(b);
+      });
+    });
+  }
+
   function aplicar() {
     if (!PERF) return;
     try { colunaPerfil(); } catch (e) { }
@@ -99,6 +132,8 @@
       var m = /^\s*(\d{1,5})\s*-/.exec(td.textContent || ''); marca(td, m && m[1]);
     });
     document.querySelectorAll('.rdc .nm[data-mat]').forEach(function (e) { marca(e, e.getAttribute('data-mat')); });
+    try { cartaoEquipe(); } catch (e) { }
+    document.querySelectorAll('.rdop-nm[data-mat]').forEach(function (e) { marca(e, e.getAttribute('data-mat')); });
   }
 
   function agenda() { clearTimeout(tm); tm = setTimeout(aplicar, 250); }
