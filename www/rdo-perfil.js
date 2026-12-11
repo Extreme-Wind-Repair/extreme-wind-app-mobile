@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   var PERF = null, pend = false, tm = null;
-  var COD = { 'LIDER': 'L', 'AJUDANTE SENIOR': 'S', 'AJUDANTE SENIOR (NOVO)': 'N' };
+  var COD = { 'LIDER': 'L', 'AJUDANTE SENIOR': 'S', 'AJUDANTE SENIOR (NOVO)': 'N', 'AJUDANTE (NOVO)': 'A' };
 
   function css() {
     if (document.getElementById('rdoPerfilCss')) return;
@@ -19,6 +19,8 @@
       '.nome-curto[data-perfil="S"]{background:#a5d6a7 !important;color:#12361a !important;font-weight:700}' +
       '.nome-curto[data-perfil="N"]{background:#a5d6a7 !important;color:#12361a !important;font-weight:700;outline:2px dashed #146c2e;outline-offset:-2px}' +
       '.rdc .nm[data-perfil="N"]{background:#a5d6a7;color:#12361a;outline:2px dashed #146c2e;outline-offset:-2px}' +
+      '.nome-curto[data-perfil="A"]{outline:2px dashed #5E6B7A;outline-offset:-2px}' +
+      '.rdc .nm[data-perfil="A"]{outline:2px dashed #5E6B7A;outline-offset:-2px}' +
       '.rdc .nm[data-perfil]{padding:1px 8px;border-radius:6px;font-weight:700}' +
       '.rdc .nm[data-perfil="L"]{background:#146c2e;color:#fff}' +
       '.rdc .nm[data-perfil="S"]{background:#a5d6a7;color:#12361a}';
@@ -27,7 +29,7 @@
 
   function marca(el, mat) {
     var p = PERF && mat ? COD[PERF[String(mat)]] : '';
-    if (p) { if (el.getAttribute('data-perfil') !== p) el.setAttribute('data-perfil', p); if (p === 'N') el.title = 'Ajudante Sênior (Novo)'; }
+    if (p) { if (el.getAttribute('data-perfil') !== p) el.setAttribute('data-perfil', p); if (p === 'N') el.title = 'Ajudante Sênior (Novo)'; if (p === 'A') el.title = 'Ajudante (Novo)'; }
     else if (el.hasAttribute('data-perfil')) el.removeAttribute('data-perfil');
   }
 
@@ -47,7 +49,9 @@
     if (!A || !A.post) { setTimeout(carregar, 1500); return; }
     pend = true;
     A.post({ action: 'indicarEquipes', modo: 'perfis' }).then(function (j) {
-      if (j && j.ok && j.perfis) { PERF = j.perfis; var FORCA = ['404', '418', '422', '423']; FORCA.forEach(function (m) { var p = String(PERF[m] || '').toUpperCase(); if (!p || p.indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE SENIOR (NOVO)'; }); aplicar(); }
+      if (j && j.ok && j.perfis) { PERF = j.perfis; var FORCA = ['404', '418', '422', '423']; FORCA.forEach(function (m) { var p = String(PERF[m] || '').toUpperCase(); if (!p || p.indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE SENIOR (NOVO)'; });
+      ['224','103','122','133','134','136','147','157','177','183','232','237','238','262','289','297','320','370','384','386'].forEach(function (m) { var p = String(PERF[m] || '').toUpperCase(); if (!p || p.indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE (NOVO)'; });
+      aplicar(); }
     }).catch(function () { }).then(function () { pend = false; if (!PERF) setTimeout(carregar, 60000); });
   }
 
