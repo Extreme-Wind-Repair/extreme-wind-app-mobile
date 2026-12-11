@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   var PERF = null, pend = false, tm = null;
-  var COD = { 'LIDER': 'L', 'AJUDANTE SENIOR': 'S' };
+  var COD = { 'LIDER': 'L', 'AJUDANTE SENIOR': 'S', 'AJUDANTE SENIOR (NOVO)': 'N' };
 
   function css() {
     if (document.getElementById('rdoPerfilCss')) return;
@@ -17,6 +17,8 @@
     s.textContent =
       '.nome-curto[data-perfil="L"]{background:#146c2e !important;color:#fff !important;font-weight:700}' +
       '.nome-curto[data-perfil="S"]{background:#a5d6a7 !important;color:#12361a !important;font-weight:700}' +
+      '.nome-curto[data-perfil="N"]{background:#a5d6a7 !important;color:#12361a !important;font-weight:700;outline:2px dashed #146c2e;outline-offset:-2px}' +
+      '.rdc .nm[data-perfil="N"]{background:#a5d6a7;color:#12361a;outline:2px dashed #146c2e;outline-offset:-2px}' +
       '.rdc .nm[data-perfil]{padding:1px 8px;border-radius:6px;font-weight:700}' +
       '.rdc .nm[data-perfil="L"]{background:#146c2e;color:#fff}' +
       '.rdc .nm[data-perfil="S"]{background:#a5d6a7;color:#12361a}';
@@ -25,7 +27,7 @@
 
   function marca(el, mat) {
     var p = PERF && mat ? COD[PERF[String(mat)]] : '';
-    if (p) { if (el.getAttribute('data-perfil') !== p) el.setAttribute('data-perfil', p); }
+    if (p) { if (el.getAttribute('data-perfil') !== p) el.setAttribute('data-perfil', p); if (p === 'N') el.title = 'Ajudante Sênior (Novo)'; }
     else if (el.hasAttribute('data-perfil')) el.removeAttribute('data-perfil');
   }
 
@@ -45,7 +47,7 @@
     if (!A || !A.post) { setTimeout(carregar, 1500); return; }
     pend = true;
     A.post({ action: 'indicarEquipes', modo: 'perfis' }).then(function (j) {
-      if (j && j.ok && j.perfis) { PERF = j.perfis; var FORCA = ['404', '418', '422', '423']; FORCA.forEach(function (m) { var p = String(PERF[m] || '').toUpperCase(); if (!p || p.indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE SENIOR'; }); aplicar(); }
+      if (j && j.ok && j.perfis) { PERF = j.perfis; var FORCA = ['404', '418', '422', '423']; FORCA.forEach(function (m) { var p = String(PERF[m] || '').toUpperCase(); if (!p || p.indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE SENIOR (NOVO)'; }); aplicar(); }
     }).catch(function () { }).then(function () { pend = false; if (!PERF) setTimeout(carregar, 60000); });
   }
 
