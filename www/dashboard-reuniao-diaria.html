@@ -5874,10 +5874,7 @@
     var el = (it.blk && !it.card) ? $(it.blk) : document.querySelector('#' + (it.blk || 'b1') + ' [data-parkid="' + it.id + '"]');
     if (el) el.setAttribute('data-tm-on', '1');
   }
-  function rola(){
-    var el = document.querySelector('[data-tm-on="1"]');
-    if (el && el.scrollIntoView) el.scrollIntoView({ behavior:'smooth', block:'center' });
-  }
+  function rola(){ var el = document.querySelector('[data-tm-on="1"]'); if (!el || !el.scrollIntoView) return; var car = document.getElementById('b1'); if (car && car.classList.contains('rd-car') && car.contains(el)){ var nav = document.getElementById('blockNav'), off = nav ? nav.offsetHeight + 6 : 0; var er = el.getBoundingClientRect(), cr = car.getBoundingClientRect(); try{ car.scrollTo({ left: car.scrollLeft + (er.left - cr.left), behavior:'smooth' }); window.scrollTo({ top: window.scrollY + er.top - off, behavior:'smooth' }); }catch(e){ el.scrollIntoView({ behavior:'smooth', block:'start', inline:'start' }); } return; } el.scrollIntoView({ behavior:'smooth', block:'center' }); }
   function garanteB1(){
     var it = st.list[st.idx], b = (it && it.blk) || 'b1', pn = $(b);
     if (pn && !pn.offsetParent){ var btn = document.querySelector('.block-btn[data-block="' + b + '"]'); if (btn) btn.click(); }
