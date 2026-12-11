@@ -8,7 +8,7 @@
  */
 (function () {
   'use strict';
-  var PERF = null, pend = false, tm = null;
+  var PERF = null, pend = false, tm = null, B1 = {};
   var COD = { 'LIDER': 'L', 'AJUDANTE SENIOR': 'S', 'AJUDANTE SENIOR (NOVO)': 'N', 'AJUDANTE (NOVO)': 'A' };
 
   function css() {
@@ -29,12 +29,14 @@
 
   function marca(el, mat) {
     var p = PERF && mat ? COD[PERF[String(mat)]] : '';
+    if (p && B1[String(mat)]) { if (p === 'N') p = 'S'; else if (p === 'A') p = ''; }
     if (p) { if (el.getAttribute('data-perfil') !== p) el.setAttribute('data-perfil', p); if (p === 'N') el.title = 'Ajudante Sênior (Novo)'; if (p === 'A') el.title = 'Ajudante (Novo)'; }
     else if (el.hasAttribute('data-perfil')) el.removeAttribute('data-perfil');
   }
 
   function aplicar() {
     if (!PERF) return;
+    B1 = {}; document.querySelectorAll('[data-parkid^="b1"] .nome-curto').forEach(function (td) { var q = /^\s*(\d{1,5})\s*-/.exec(td.textContent || ''); if (q) B1[q[1]] = 1; });
     document.querySelectorAll('.nome-curto').forEach(function (td) {
       var m = /^\s*(\d{1,5})\s*-/.exec(td.textContent || ''); marca(td, m && m[1]);
     });
