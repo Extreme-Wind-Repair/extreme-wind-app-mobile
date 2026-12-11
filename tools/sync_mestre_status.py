@@ -348,14 +348,14 @@ def _xml_esc(t):
     return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def _trava_coluna(x, col):
+def _trava_coluna(x, col, msg="O status vem do portal (Vagas). Altere pelo portal."):
     """v43: garante a validacao de dados que RECUSA digitacao na coluna de status (so nela; o resto da aba fica livre).
     Se o RH apagar a validacao, ela volta na proxima rodada."""
-    if 'errorTitle="%s"' % TRAVA_TITULO in x:
+    if 'sqref="%s3:%s5000"' % (col, col) in x:  # ja travada (uma checagem por coluna)
         return x, 0
     dv = ('<dataValidation type="custom" allowBlank="1" showErrorMessage="1" errorStyle="stop" errorTitle="%s" '
-          'error="O status vem do portal (Vagas). Altere pelo portal." sqref="%s3:%s5000"><formula1>FALSE</formula1></dataValidation>'
-          % (TRAVA_TITULO, col, col))
+          'error="%s" sqref="%s3:%s5000"><formula1>FALSE</formula1></dataValidation>'
+          % (TRAVA_TITULO, msg, col, col))
     m = re.search(r'<dataValidations\b[^>]*>', x)
     if m:
         c = re.search(r'count="(\d+)"', m.group(0))
@@ -551,24 +551,6 @@ def patch(dados, port, preservar_manual=False):
     return saida.getvalue(), stats
 
 
-def _trava_perfil(x, col):
-    """Trava da coluna PERFIL (validacao que recusa digitacao); volta sozinha se alguem apagar."""
-    if 'sqref="%s3:%s5000"' % (col, col) in x:
-        return x, 0
-    dv = ('<dataValidation type="custom" allowBlank="1" showErrorMessage="1" errorStyle="stop" errorTitle="Coluna travada" '
-          'error="O perfil vem do portal (Vagas). Altere pelo portal." sqref="%s3:%s5000"><formula1>FALSE</formula1></dataValidation>' % (col, col))
-    m = re.search(r'<dataValidations\b[^>]*>', x)
-    if m:
-        c = re.search(r'count="(\d+)"', m.group(0))
-        ini = m.group(0).replace(c.group(0), 'count="%d"' % (int(c.group(1)) + 1)) if c else m.group(0)
-        return x[:m.start()] + ini + dv + x[m.end():], 1
-    fim = x.find("</sheetData>")
-    m2 = re.compile(r'<(hyperlinks|printOptions|pageMargins|pageSetup|headerFooter|rowBreaks|colBreaks|customProperties|cellWatches|'
-                    r'ignoredErrors|smartTags|drawing|legacyDrawing|legacyDrawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)[\s/>]').search(x, fim)
-    pos = m2.start() if m2 else x.rfind("</worksheet>")
-    return x[:pos] + '<dataValidations count="1">' + dv + '</dataValidations>' + x[pos:], 1
-
-
 def patch_perfil(dados, perf, pend):
     """PERFIL (portal -> VAGAS). Regra por linha com matricula:
     1) portal tem perfil valido -> grava (salvo celula ADM / LIDER DE HUB: nunca mexe);
@@ -674,7 +656,7 @@ def patch_perfil(dados, perf, pend):
         return re.sub(r'<c r="%s\d+"[^>]*?(?:/>|>.*?</c>)' % col, "", xx, flags=re.S)
     if sem_col(x) != sem_col(x2):
         raise RuntimeError("TRAVA: o patch de perfil alterou algo fora da coluna PERFIL.")
-    x2, st["trava_coluna"] = _trava_perfil(x2, col)
+    x2, st["trava_coluna"] = _trava_coluna(x2, col, "O perfil vem do portal (Vagas). Altere pelo portal.")
     if x2 == x:
         return None, st
     _conferir_blocos(x2)
