@@ -146,6 +146,12 @@
     }
     .cards{grid-template-columns:1fr;}
   }
+  /* EW-HOME-DIURNO (11/12/2026): menos branco no diurno; cartoes da tela inicial em azul-gelo (padrao da Medicao) e titulo do banner legivel */
+  body.light-mode .home .card{background:#E1EEF6; border-color:#9CC7E8; border-left-width:4px;}
+  body.light-mode .home .card:hover{border-color:#016596;}
+  body.light-mode .home .card .card-title{color:#03456F;}
+  body.light-mode .home .card .go{color:#016596;}
+  body.light-mode .home .hero h3{color:#fff !important;}
 </style>
 <!-- EW-TEMA:INICIO (tema unico escuro/diurno; remover estas 2 linhas + o botao #themeToggleBtn + bloco EW-TEMA-REUNIAO para reverter) -->
 <link rel="stylesheet" href="ew-tema.css">
