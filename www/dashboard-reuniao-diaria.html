@@ -5796,6 +5796,9 @@
   .block-nav > #tmFab{position:static !important; flex:1 1 230px; min-width:200px; max-width:360px; align-self:stretch; order:99; border-radius:12px; font-size:15px; box-shadow:none; background:#0F2A3F; border:1px solid #1E4363; cursor:pointer; color:#EAF1F7;} .block-nav > #tmFab:hover{background:#1B4A73;} #tmSnd{display:none !important;}
 </style>
 <button type="button" id="tmFab">⏱ Temporizador</button>
+<style id="rdCarCss">#rdCarBtn{position:fixed;left:172px;bottom:14px;z-index:9000;background:#055384;color:#fff;border:0;border-radius:20px;padding:8px 14px;font:700 13px Montserrat,Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}#rdCarBtn:hover{background:#016596}#b1.active.rd-car{display:flex !important;flex-wrap:nowrap;overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;gap:16px;align-items:flex-start}#b1.active.rd-car > .panel{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;margin:0}</style>
+<button type="button" id="rdCarBtn" title="Alterna entre lista e carrossel lateral no Bloco 1">↔ Carrossel</button>
+<script>(function(){var K="ew_rd_car_v1",on=false;try{on=localStorage.getItem(K)==="1";}catch(e){}var b=document.getElementById("rdCarBtn");function ap(){var x=document.getElementById("b1");if(x)x.classList.toggle("rd-car",on);b.textContent=on?"▭ Lista":"↔ Carrossel";}b.addEventListener("click",function(){on=!on;try{localStorage.setItem(K,on?"1":"0");}catch(e){}ap();var cur=document.querySelector("[data-tm-on=\"1\"]");if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:"nearest",inline:"start"});});ap();setTimeout(ap,1500);})();</script>
 <div id="tmBar">
   <div class="tm-info"><div class="tm-name" id="tmName">-</div><div class="tm-sub" id="tmSub"></div></div>
   <div class="tm-time" id="tmTime">03:00</div>
