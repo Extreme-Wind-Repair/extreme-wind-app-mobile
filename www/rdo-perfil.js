@@ -24,7 +24,8 @@
       '.rdc .nm[data-perfil]{padding:1px 8px;border-radius:6px;font-weight:700}' +
       '.rdc .nm[data-perfil="L"]{background:#146c2e;color:#fff}' +
       '.rdc .nm[data-perfil="S"]{background:#a5d6a7;color:#12361a}' +
-      '.rdop-nm{display:block;margin:4px 0;padding:8px 12px;border-radius:8px;line-height:1.5}' +
+      '.panel-head .park-info{zoom:1.2}' +
+      '.rdop-nm{display:block;margin:3px 0;padding:4px 10px;border-radius:8px;line-height:1.5}' +
       '.rdop-nm + br{display:none}' +
       '.rdop-nm[data-perfil]{font-weight:700}' +
       '.rdop-nm[data-perfil="L"]{background:#146c2e;color:#fff}' +
