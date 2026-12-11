@@ -5881,7 +5881,7 @@
     var it = st.list[st.idx], b = (it && it.blk) || 'b1', pn = $(b);
     if (pn && !pn.offsetParent){ var btn = document.querySelector('.block-btn[data-block="' + b + '"]'); if (btn) btn.click(); }
   }
-  function totAc(){ var s = 0, k; for (k in st.res) s += st.res[k]; return s + elapsed(); }
+  function totAc(){ var s = 0, k; var cu = st.list[st.idx]; for (k in st.res) { if (cu && String(k) === String(cu.id)) continue; s += st.res[k]; } return s + elapsed(); }
   function badges(){
     var bl = ["b1","b2","b3","b4","b5"], cur = st.list[st.idx];
     bl.forEach(function(b){
@@ -5926,8 +5926,7 @@
   }
   function commit(){
     var it = st.list[st.idx]; if (!it) return;
-    st.res[it.id] = (st.res[it.id] || 0) + elapsed();
-    st.acc = 0; st.t0 = Date.now(); st.b30 = false; st.b0 = false;
+    st.res[it.id] = elapsed(); st.acc = st.res[it.id]; st.t0 = Date.now(); st.b30 = false; st.b0 = false;
   }
   function vai(novo, auto){
     if (!st.list.length) return;
@@ -5935,15 +5934,14 @@
     commit();
     if (novo >= st.list.length){ finaliza(); return; }
     if (novo < 0) novo = 0;
-    st.idx = novo; st.running = ativo;
-    if (ativo) st.t0 = Date.now();
+    st.idx = novo; st.running = ativo; if (ativo) st.t0 = Date.now(); st.acc = st.res[st.list[st.idx].id] || 0; var _rm = dur(st.list[st.idx]) - st.acc; st.b30 = _rm <= Math.min(30, dur(st.list[st.idx]) / 2); st.b0 = _rm <= 0;
     garanteB1(); marca(); rola(); pinta();
   }
   function zera(){ st.acc = 0; st.t0 = Date.now(); st.b30 = false; st.b0 = false; pinta(); }
   function resumo(){
     var linhas = '', totReal = 0, totPrev = 0;
     st.list.forEach(function(it){
-      var real = (st.res[it.id] || 0) + (st.list[st.idx] && st.list[st.idx].id === it.id ? elapsed() : 0);
+      var real = (st.list[st.idx] && st.list[st.idx].id === it.id ? elapsed() : (st.res[it.id] || 0));
       var prev = dur(it); totReal += real; totPrev += prev;
       if (real <= 0) return;
       var dif = real - prev;
