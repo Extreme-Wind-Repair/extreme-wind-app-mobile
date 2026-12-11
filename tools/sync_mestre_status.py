@@ -41,7 +41,11 @@ TEXTO = {"A": "AGUARDANDO CONVOCAÇÃO", "R": "RESERVAS", "T": "ATIVO PARQUE", "
 MAX_DESLIGAR = 5  # v62: trava de seguranca -- mais que isso num ciclo = algo errado, nao apaga nada
 PASTA_BACKUP = "2 - RH & DP/8 - VAGAS/_backup_desligamentos"
 EM_CONTRATACAO = "EM CONTRATAÇÃO"  # v43: linha com nome e sem matricula (automatico)
-TRAVA_TITULO = "Coluna travada"  # v43: validacao de dados que impede digitar na coluna de status
+TRAVA_TITULO = "Coluna travada"  # v43: validacao de COL_PERFIL = "PERFIL"  # 11/12/2026 (Robson): PERFIL vem do portal (Vagas); coluna travada para humanos
+PERFIL_OPC = ("LIDER", "AJUDANTE SENIOR", "AJUDANTE", "AJUDANTE (NOVO)", "AJUDANTE SENIOR (NOVO)")
+PERFIL_FIXO = ("ADM", "LIDER DE HUB")  # o sistema nao mexe nestes
+PERFIL_PADRAO = "AJUDANTE (NOVO)"  # linha sem perfil: nunca foi da Extreme -> Ajudante (Novo)
+PERFIL_PENDENTES = "17 - SITE E APP (DASHBOARDS)/Gerenciamento de Equipes/Novo_Projeto_e_Busca/perfis_pendentes.json"
 PRESERVAR = re.compile(r"\b(DESQUALIFICADO|ADMINISTRATIVO)\b")
 CONTRATO_FORA = ("MEI", "DETERMINADO")  # cargos administrativos (regra Robson 25/11/2026)
 
@@ -91,8 +95,14 @@ def ler_portal():
         if l:
             out[str(mat).strip()] = l
     if len(out) < 50:
-        raise RuntimeError("Lista do portal curta demais (%d); nao grava." % len(out))
-    return out
+        raise RuntimeError("Lista do portal curta demais
+
+
+def ler_perfis_portal():
+    d = _portal({"modo": "perfilMestre"})
+    if not d.get("ok") or not isinstance(d.get("perfis"), dict):
+        raise RuntimeError("Portal nao devolveu os perfis (resposta: %s)." % str(d.get("error") or d.get("ok"))[:40])
+    return {str(m).strip(): norm(p) for m, p in d["perfis"].items() if norm(p) in PERFIL_OPC}
 
 
 def enviar_lista(lista, todas=None):
@@ -159,6 +169,19 @@ def backup(tok, dados):
     nome = "VAGAS MESTRE antes desligamento %s.xlsx" % datetime.datetime.utcnow().strftime("%Y-%m-%d %H%M UTC")
     arg = json.dumps({"path": "ns:%s/%s/%s" % (NS, PASTA_BACKUP, nome), "mode": "add", "autorename": True, "mute": True}, ensure_ascii=True)
     _post("https://content.dropboxapi.com/2/files/upload", {"Authorization": "Bearer " + tok, "Dropbox-API-Arg": arg, "Content-Type": "application/octet-stream"}, dados, 240)
+
+
+def ler_pendentes(tok):
+    """Nomes (normalizados) que entram como AJUDANTE SENIOR (NOVO) quando aparecerem na VAGAS. Falha = lista vazia."""
+    try:
+        arg = json.dumps({"path": "ns:%s/%s" % (NS, PERFIL_PENDENTES)}, ensure_ascii=True)
+        dados, _ = _post("https://content.dropboxapi.com/2/files/download", {"Authorization": "Bearer " + tok, "Dropbox-API-Arg": arg}, None, 60)
+        j = json.loads(dados.decode("utf-8"))
+        itens = j.get("pendentes", j) if isinstance(j, dict) else j
+        return {norm(i.get("nome")) for i in itens if isinstance(i, dict) and i.get("nome")}
+    except Exception as e:  # noqa: BLE001
+        log("[AVISO] perfis pendentes nao lidos: %s" % str(e)[:120])
+        return set()
 
 
 # ------------------------------------------------------------ xlsx (patch de XML)
@@ -296,7 +319,7 @@ def lista_tecnicos(dados):
         vistos.add(mat)
         g = lambda col: str(cel.get((col, r), "")).strip() if col else ""  # noqa: E731
         attrs = {"uf": g(ce)[:2].upper(), "bst": g(cb) not in ("", "0"), "art": g(ca) not in ("", "0"), "nivel": g(cr)[:40],
-                 "funcao": g(cf)[:40], "pass": _data_iso(g(cp)), "interesse": g(ci)[:20], "perfil": norm(g(cpf_))[:20]}
+                 "funcao": g(cf)[:40], "pass": _data_iso(g(cp)), "interesse": g(ci)[:20], "perfil": norm(g(cpf_))[:30]}
         tem = [rot for rot, cols in cglob if any(norm(g(col)) not in nao for col in cols if col)]
         for rot in tem:
             contagem[rot] += 1
@@ -526,6 +549,150 @@ def patch(dados, port, preservar_manual=False):
     return saida.getvalue(), stats
 
 
+def _trava_perfil(x, col):
+    """Trava da coluna PERFIL (validacao que recusa digitacao); volta sozinha se alguem apagar."""
+    if 'sqref="%s3:%s5000"' % (col, col) in x:
+        return x, 0
+    dv = ('<dataValidation type="custom" allowBlank="1" showErrorMessage="1" errorStyle="stop" errorTitle="Coluna travada" '
+          'error="O perfil vem do portal (Vagas). Altere pelo portal." sqref="%s3:%s5000"><formula1>FALSE</formula1></dataValidation>' % (col, col))
+    m = re.search(r'<dataValidations\b[^>]*>', x)
+    if m:
+        c = re.search(r'count="(\d+)"', m.group(0))
+        ini = m.group(0).replace(c.group(0), 'count="%d"' % (int(c.group(1)) + 1)) if c else m.group(0)
+        return x[:m.start()] + ini + dv + x[m.end():], 1
+    fim = x.find("</sheetData>")
+    m2 = re.compile(r'<(hyperlinks|printOptions|pageMargins|pageSetup|headerFooter|rowBreaks|colBreaks|customProperties|cellWatches|'
+                    r'ignoredErrors|smartTags|drawing|legacyDrawing|legacyDrawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)[\s/>]').search(x, fim)
+    pos = m2.start() if m2 else x.rfind("</worksheet>")
+    return x[:pos] + '<dataValidations count="1">' + dv + '</dataValidations>' + x[pos:], 1
+
+
+def patch_perfil(dados, perf, pend):
+    """PERFIL (portal -> VAGAS). Regra por linha com matricula:
+    1) portal tem perfil valido -> grava (salvo celula ADM / LIDER DE HUB: nunca mexe);
+    2) celula ja com perfil valido ou ADM / LIDER DE HUB -> mantem;
+    3) vazia / 1a CONVOCACAO / outro -> AJUDANTE SENIOR (NOVO) se o nome esta em perfis_pendentes, senao AJUDANTE (NOVO).
+    Celula de formula nunca e tocada. So a coluna PERFIL muda (conferido); retorna (bytes|None, stats)."""
+    z = zipfile.ZipFile(io.BytesIO(dados))
+    caminho = achar_aba(z)
+    T = _strings(z)
+    pos_T = {}
+    for i, t in enumerate(T):
+        pos_T.setdefault(t, i)
+    x = z.read(caminho).decode("utf-8")
+    cel = _celulas(x, T)
+    col, cnome = _coluna(cel, COL_PERFIL), _coluna(cel, COL_NOME)
+    if not (col and cnome):
+        raise RuntimeError("Coluna PERFIL/NOME nao encontrada pelo titulo.")
+    cn = col_num(col)
+    mats, nomes = {}, {}
+    for (c, r), v in cel.items():
+        if r <= 2:
+            continue
+        if c == "A":
+            mt = str(v).strip()
+            mt = mt[:-2] if mt.endswith(".0") else mt
+            if re.fullmatch(r"\d{1,5}", mt):
+                mats[r] = mt
+        elif c == cnome:
+            nomes[r] = norm(v)
+    blocos = [b for b in _blocos_formula(x) if b[0] <= cn <= b[2]]
+    st = {"trocadas": 0, "iguais": 0, "fixas": 0, "padrao": 0, "pendentes": 0, "puladas_formula": 0, "inseridas": 0, "trava_coluna": 0}
+
+    def dentro(r):
+        return any(c1 <= cn <= c2 and r1 <= r <= r2 for (c1, r1, c2, r2) in blocos)
+
+    def alvo(r, atual):
+        mat = mats.get(r)
+        if not mat:
+            return None
+        a = norm(atual)
+        if a in PERFIL_FIXO:
+            st["fixas"] += 1
+            return None
+        if mat in perf:
+            return perf[mat]
+        if a in PERFIL_OPC:
+            return None
+        if nomes.get(r) and nomes[r] in pend:
+            st["pendentes"] += 1
+            return "AJUDANTE SENIOR (NOVO)"
+        st["padrao"] += 1
+        return PERFIL_PADRAO
+
+    def xml_cel(r, attrs, texto):
+        attrs = re.sub(r'\s*t="[^"]*"', "", attrs)
+        if texto in pos_T:
+            return '<c r="%s%d"%s t="s"><v>%d</v></c>' % (col, r, attrs, pos_T[texto])
+        return '<c r="%s%d"%s t="inlineStr"><is><t>%s</t></is></c>' % (col, r, attrs, _xml_esc(texto))
+
+    vistas = set()
+
+    def rep(m):
+        r, a, b = int(m.group(1)), m.group(2), m.group(3) or ""
+        vistas.add(r)
+        if r <= 2:
+            return m.group(0)
+        if dentro(r) or "<f" in b or 't="array"' in b:
+            st["puladas_formula"] += 1
+            return m.group(0)
+        v = re.search(r"<v>(.*?)</v>", b, flags=re.S)
+        if v:
+            atual = T[int(v.group(1))] if 't="s"' in a else v.group(1)
+        else:
+            it = re.search(r"<t[^>]*>(.*?)</t>", b, flags=re.S)
+            atual = it.group(1) if it else ""
+        novo = alvo(r, atual)
+        if novo is None or novo == atual:
+            if novo is not None:
+                st["iguais"] += 1
+            return m.group(0)
+        st["trocadas"] += 1
+        return xml_cel(r, a, novo)
+
+    x2 = re.sub(r'<c r="%s(\d+)"([^>]*?)(?:/>|>(.*?)</c>)' % col, rep, x, flags=re.S)
+
+    def rep_linha(m):
+        r = int(m.group(1))
+        if r <= 2 or r in vistas or dentro(r):
+            return m.group(0)
+        novo = alvo(r, "")
+        if not novo:
+            return m.group(0)
+        corpo = m.group(3)
+        depois = [mm for mm in re.finditer(r'<c r="([A-Z]+)\d+"', corpo) if col_num(mm.group(1)) > cn]
+        p = depois[0].start() if depois else len(corpo)
+        st["inseridas"] += 1
+        st["trocadas"] += 1
+        return '<row r="%d"%s>%s%s%s</row>' % (r, m.group(2), corpo[:p], xml_cel(r, "", novo), corpo[p:])
+
+    x2 = re.sub(r'<row r="(\d+)"([^>]*?)>(.*?)</row>', rep_linha, x2, flags=re.S)
+
+    def sem_col(xx):
+        return re.sub(r'<c r="%s\d+"[^>]*?(?:/>|>.*?</c>)' % col, "", xx, flags=re.S)
+    if sem_col(x) != sem_col(x2):
+        raise RuntimeError("TRAVA: o patch de perfil alterou algo fora da coluna PERFIL.")
+    x2, st["trava_coluna"] = _trava_perfil(x2, col)
+    if x2 == x:
+        return None, st
+    _conferir_blocos(x2)
+    saida = io.BytesIO()
+    zo = zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED)
+    for it in z.infolist():
+        d = x2.encode("utf-8") if it.filename == caminho else z.read(it.filename)
+        ni = zipfile.ZipInfo(it.filename, it.date_time)
+        ni.compress_type, ni.external_attr = zipfile.ZIP_DEFLATED, it.external_attr
+        zo.writestr(ni, d)
+    zo.close()
+    z2 = zipfile.ZipFile(io.BytesIO(saida.getvalue()))
+    if z2.testzip() is not None:
+        raise RuntimeError("zip invalido apos o patch de perfil")
+    for it in z.infolist():
+        if it.filename != caminho and z.read(it.filename) != z2.read(it.filename):
+            raise RuntimeError("TRAVA: outra parte do arquivo mudou (perfil).")
+    return saida.getvalue(), st
+
+
 def remover_desligados(dados, mats):
     """v62 (28/11/2026, Robson): quem esta DESLIGADO no portal tem a linha APAGADA da aba BANCO DE DADOS.
     As linhas de baixo sobem (renumera linha e celulas). So roda se a aba nao tiver formula, comentario, link,
@@ -658,6 +825,23 @@ def main():
             except Exception as e:  # noqa: BLE001  (falha no desligamento nao impede a gravacao do status)
                 n_del = 0
                 log("[AVISO] desligamento nao aplicado: %s" % str(e)[:200])
+        perfil_n = 0
+        try:  # PERFIL (portal -> VAGAS): falha aqui nao impede o status
+            if os.environ.get("PERFIS_LOCAL"):
+                perf = {str(k): norm(v) for k, v in json.load(open(os.environ["PERFIS_LOCAL"])).items() if norm(v) in PERFIL_OPC}
+                pend = set()
+            else:
+                perf = ler_perfis_portal()
+                pend = ler_pendentes(tok) if tok else set()
+            if len(perf) < 50:
+                raise RuntimeError("Lista de perfis curta demais (%d); nao grava." % len(perf))
+            np_, sp = patch_perfil(novo if novo is not None else dados, perf, pend)
+            log("Perfil: %s" % json.dumps(sp))
+            if np_ is not None:
+                novo = np_
+                perfil_n = sp["trocadas"]
+        except Exception as e:  # noqa: BLE001
+            log("[AVISO] perfil nao aplicado: %s" % str(e)[:200])
         if novo is None:
             log("Sem mudanca: o Mestre ja esta igual ao portal.")
             return 0
@@ -669,11 +853,11 @@ def main():
         if em_edicao(dados, quando):
             log("Arquivo salvo pelo Excel ha menos de 30 min (alguem editando): nao grava agora; tenta no proximo ciclo.")
             return 0
-        if n_del:
+        if n_del or perfil_n:
             backup(tok, dados)  # se o backup falhar, cai no except e NADA e gravado
             log("Backup da VAGAS salvo antes de apagar %d linha(s)." % n_del)
         subir(tok, novo, rev)
-        log("Gravado no Dropbox (%d celula(s), %d linha(s) de desligado apagada(s), revisao conferida)." % (st["trocadas"], n_del))
+        log("Gravado no Dropbox (%d celula(s) de status, %d de perfil, %d linha(s) de desligado apagada(s), revisao conferida)." % (st["trocadas"], perfil_n, n_del))
         return 0
     except Exception as e:  # noqa: BLE001
         log("[ERRO] %s" % str(e)[:300])
