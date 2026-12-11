@@ -182,6 +182,9 @@
             <div class="menu-item" data-view="efetivo"><span class="ic">🚩</span> Controle de Efetivo</div>
       <div class="menu-item" data-view="contratacao"><span class="ic">&#129309;</span> Contratação e Convocação</div>
 
+      <div class="menu-label">Medição</div>
+      <div class="menu-item" data-view="medicao"><span class="ic">&#9201;</span> Ranking de Horas</div>
+
       <div class="menu-label">SEGURANÇA/EHS</div>
       <div class="menu-item" data-view="ehs"><span class="ic">&#129466;</span> Controle Documental</div>
       <div class="menu-item" data-view="ehs-painel"><span class="ic">&#128737;</span> Painel de Segurança</div>
@@ -335,6 +338,7 @@
       <iframe id="view-radar-campo" src="radar-campo/index.html" title="Radar de Campo"></iframe>
       <iframe id="view-ehs" src="ehs/index.html" title="Controle Documental"></iframe>
       <iframe id="view-contratacao" src="dashboard-contratacao.html" title="Contratação e Convocação"></iframe>
+      <iframe id="view-medicao" src="medicao/dash_ranking_horas.html" title="Ranking de Horas dos Técnicos"></iframe>
       <iframe id="view-ehs-painel" src="ehs/painel-seguranca.html" title="Painel de Segurança"></iframe>
       <iframe id="view-estoque" src="estoque/index.html" title="Estoque EPI e Matéria-Prima"></iframe>
     </div>
@@ -363,6 +367,7 @@
     ehs: { title: "Controle Documental", path: "Extreme Wind / Painel Geral / SEGURANÇA/EHS / Controle Documental" },
     contratacao: { title: "Contratação e Convocação", path: "Extreme Wind / Painel Geral / RH/DP / Contratação e Convocação" },
     "ehs-painel": { title: "Painel de Segurança", path: "Extreme Wind / Painel Geral / SEGURANÇA/EHS / Painel de Segurança" },
+    medicao: { title: "Ranking de Horas", path: "Extreme Wind / Painel Geral / Medição / Ranking de Horas" },
     estoque: { title: "Estoque EPI & Matéria-Prima", path: "Extreme Wind / Painel Geral / Almoxarifado / Estoque EPI & Matéria-Prima" }
   };
 
@@ -386,6 +391,7 @@
     document.getElementById("view-ehs").classList.toggle("active", view === "ehs");
     document.getElementById("view-contratacao").classList.toggle("active", view === "contratacao");
     document.getElementById("view-ehs-painel").classList.toggle("active", view === "ehs-painel");
+    document.getElementById("view-medicao").classList.toggle("active", view === "medicao");
     document.getElementById("view-estoque").classList.toggle("active", view === "estoque");
     document.getElementById("topTitle").textContent = TITLES[view].title;
     document.getElementById("topPath").textContent = TITLES[view].path;
@@ -522,7 +528,7 @@ document.addEventListener('click', function (e) {
 /* EW-LARGURA: paginas copiadas de outros sistemas (regeneradas por sincronizacao) tem largura maxima fixa e ficam centralizadas.
    O portal injeta uma regra no iframe (mesma origem) para ocupar a tela toda, sem editar as copias. */
 (function(){
-  var ids = ['view-combustivel','view-efetivo','view-contratacao','view-radar-campo','view-ehs','view-ehs-painel'];
+  var ids = ['view-combustivel','view-efetivo','view-contratacao','view-radar-campo','view-ehs','view-ehs-painel','view-medicao'];
   var css = '.page,.wrap,.container,.topbar-inner{max-width:none !important;}';
   ids.forEach(function(id){
     var fr = document.getElementById(id); if (!fr) return;
