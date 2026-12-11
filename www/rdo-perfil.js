@@ -70,10 +70,31 @@
     });
   }
 
+  /* 11/12/2026: ao entrar no Bloco 1 da Reuniao Diaria, "(NOVO)" deixa de existir de forma permanente:
+   * AJUDANTE (NOVO) -> AJUDANTE e AJUDANTE SENIOR (NOVO) -> AJUDANTE SENIOR (grava no portal; a automacao leva para a VAGAS MESTRE). */
+  var ENV = {}, NEGADO = false, VOO = false;
+  function baixaNovo() {
+    if (NEGADO || VOO || !PERF) return;
+    var itens = [];
+    Object.keys(B1).forEach(function (m) {
+      var p = String(PERF[m] || '').toUpperCase();
+      if (ENV[m]) return;
+      if (p === 'AJUDANTE (NOVO)') itens.push([m, 'AJUDANTE']);
+      else if (p === 'AJUDANTE SENIOR (NOVO)') itens.push([m, 'AJUDANTE SENIOR']);
+    });
+    if (!itens.length || !window.EWAuth) return;
+    VOO = true;
+    window.EWAuth.post({ action: 'indicarEquipes', modo: 'perfilLote', itens: itens }).then(function (j) {
+      if (j && j.ok) { itens.forEach(function (it) { PERF[it[0]] = it[1]; ENV[it[0]] = 1; }); }
+      else NEGADO = true;
+    }).catch(function () { NEGADO = true; }).then(function () { VOO = false; agenda(); });
+  }
+
   function aplicar() {
     if (!PERF) return;
     try { colunaPerfil(); } catch (e) { }
     B1 = {}; document.querySelectorAll('[data-parkid^="b1"] .nome-curto').forEach(function (td) { var q = /^\s*(\d{1,5})\s*-/.exec(td.textContent || ''); if (q) B1[q[1]] = 1; });
+    try { baixaNovo(); } catch (e) { }
     document.querySelectorAll('.nome-curto').forEach(function (td) {
       var m = /^\s*(\d{1,5})\s*-/.exec(td.textContent || ''); marca(td, m && m[1]);
     });
@@ -88,9 +109,9 @@
     if (!A || !A.post) { setTimeout(carregar, 1500); return; }
     pend = true;
     A.post({ action: 'indicarEquipes', modo: 'perfis' }).then(function (j) {
-      if (j && j.ok && j.perfis) { PERF = j.perfis; var FORCA = ['404', '418', '422', '423']; FORCA.forEach(function (m) { var p = String(PERF[m] || '').toUpperCase(); if (!p || p.indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE SENIOR (NOVO)'; });
-      ['224','103','122','133','134','136','147','157','177','183','232','237','238','262','289','297','320','370','384','386'].forEach(function (m) { var p = String(PERF[m] || '').toUpperCase(); if (!p || p.indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE (NOVO)'; });
-      aplicar(); }
+      if (j && j.ok && j.perfis) { PERF = j.perfis;
+        Object.keys(PERF).forEach(function (m) { if (String(PERF[m] || '').toUpperCase().indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE (NOVO)'; });
+        aplicar(); }
     }).catch(function () { }).then(function () { pend = false; if (!PERF) setTimeout(carregar, 60000); });
   }
 
