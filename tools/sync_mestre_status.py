@@ -41,7 +41,8 @@ TEXTO = {"A": "AGUARDANDO CONVOCAÇÃO", "R": "RESERVAS", "T": "ATIVO PARQUE", "
 MAX_DESLIGAR = 5  # v62: trava de seguranca -- mais que isso num ciclo = algo errado, nao apaga nada
 PASTA_BACKUP = "2 - RH & DP/8 - VAGAS/_backup_desligamentos"
 EM_CONTRATACAO = "EM CONTRATAÇÃO"  # v43: linha com nome e sem matricula (automatico)
-TRAVA_TITULO = "Coluna travada"  # v43: validacao de COL_PERFIL = "PERFIL"  # 11/12/2026 (Robson): PERFIL vem do portal (Vagas); coluna travada para humanos
+TRAVA_TITULO = "Coluna travada"  # v43: validacao de dados que impede digitar na coluna de status
+COL_PERFIL = "PERFIL"  # 11/12/2026 (Robson): PERFIL vem do portal (Vagas); coluna travada para humanos
 PERFIL_OPC = ("LIDER", "AJUDANTE SENIOR", "AJUDANTE", "AJUDANTE (NOVO)", "AJUDANTE SENIOR (NOVO)")
 PERFIL_FIXO = ("ADM", "LIDER DE HUB")  # o sistema nao mexe nestes
 PERFIL_PADRAO = "AJUDANTE (NOVO)"  # linha sem perfil: nunca foi da Extreme -> Ajudante (Novo)
@@ -95,7 +96,8 @@ def ler_portal():
         if l:
             out[str(mat).strip()] = l
     if len(out) < 50:
-        raise RuntimeError("Lista do portal curta demais
+        raise RuntimeError("Lista do portal curta demais (%d); nao grava." % len(out))
+    return out
 
 
 def ler_perfis_portal():
