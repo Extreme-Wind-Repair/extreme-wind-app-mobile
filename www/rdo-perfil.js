@@ -34,8 +34,45 @@
     else if (el.hasAttribute('data-perfil')) el.removeAttribute('data-perfil');
   }
 
+  var OPC = ['LIDER', 'AJUDANTE SENIOR', 'AJUDANTE', 'AJUDANTE (NOVO)', 'AJUDANTE SENIOR (NOVO)'];
+  var ROT = { 'LIDER': 'Líder', 'AJUDANTE SENIOR': 'Ajudante Sênior', 'AJUDANTE': 'Ajudante', 'AJUDANTE (NOVO)': 'Ajudante (Novo)', 'AJUDANTE SENIOR (NOVO)': 'Ajudante Sênior (Novo)' };
+
+  /* 11/12/2026: coluna "Perfil" na aba Vagas (editavel por quem pode alterar status). Grava no portal (perfilSalvar);
+   * a automacao grava na VAGAS MESTRE. ADM e LIDER DE HUB nao sao editados aqui. */
+  function colunaPerfil() {
+    var tb = document.querySelector('table.rdoeq-vt');
+    if (!tb || !PERF) return;
+    var hr = tb.querySelector('thead tr');
+    if (!hr || hr.querySelector('.rdop-th')) return;
+    var th = document.createElement('th'); th.className = 'rdop-th'; th.textContent = 'Perfil';
+    hr.insertBefore(th, hr.children[2] || null);
+    tb.querySelectorAll('tbody tr[data-vr]').forEach(function (tr) {
+      var mat = tr.getAttribute('data-vr'), cur = String(PERF[mat] || '').toUpperCase(), td = document.createElement('td');
+      td.className = 'rdop-td';
+      var edit = !!tr.querySelector('select[data-k="s"]');
+      if (edit && (!cur || OPC.indexOf(cur) >= 0 || /CONVOCA/.test(cur))) {
+        var s = document.createElement('select'); s.className = 'rdoeq-sel';
+        s.innerHTML = '<option value="">— definir —</option>' + OPC.map(function (o) { return '<option value="' + o + '">' + ROT[o] + '</option>'; }).join('');
+        var prev = OPC.indexOf(cur) >= 0 ? cur : ''; s.value = prev;
+        var msg = document.createElement('span'); msg.style.cssText = 'font-size:11px;margin-left:6px;opacity:.8';
+        s.onchange = function () {
+          var novo = s.value;
+          if (!novo) { s.value = prev; return; }
+          msg.textContent = 'Salvando…';
+          window.EWAuth.post({ action: 'indicarEquipes', modo: 'perfilSalvar', mat: mat, valor: novo }).then(function (j) {
+            if (!j || !j.ok) throw new Error((j && j.error) || 'falha');
+            PERF[mat] = novo; prev = novo; msg.textContent = 'Salvo ✓'; aplicar();
+          }).catch(function (e) { s.value = prev; msg.textContent = 'Erro: ' + (e && e.message || 'falha'); });
+        };
+        td.appendChild(s); td.appendChild(msg);
+      } else td.textContent = ROT[cur] || cur || '—';
+      tr.insertBefore(td, tr.children[2] || null);
+    });
+  }
+
   function aplicar() {
     if (!PERF) return;
+    try { colunaPerfil(); } catch (e) { }
     B1 = {}; document.querySelectorAll('[data-parkid^="b1"] .nome-curto').forEach(function (td) { var q = /^\s*(\d{1,5})\s*-/.exec(td.textContent || ''); if (q) B1[q[1]] = 1; });
     document.querySelectorAll('.nome-curto').forEach(function (td) {
       var m = /^\s*(\d{1,5})\s*-/.exec(td.textContent || ''); marca(td, m && m[1]);
