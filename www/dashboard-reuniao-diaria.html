@@ -689,7 +689,6 @@
 
   <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()">☀️ Modo Diurno</button>
   <button class="fullscreen-toggle" id="fullscreenToggleBtn" onclick="toggleFullscreen()">⛶ Tela Cheia</button>
-  <button class="pdf-toggle" id="pdfBtn" onclick="baixarPdfReuniao()">📄 Baixar PDF</button>
 
   <div class="undo-toast" id="undoToast" hidden>
     <span class="undo-msg" id="undoToastMsg"></span>
@@ -4696,7 +4695,7 @@
       }
       window.__rdTopTheme = mk(function(){ toggleTheme(); });
       window.__rdTopFs = mk(function(){ toggleFullscreen(); });
-      window.__rdTopPdf = mk(function(){ baixarPdfReuniao(); });
+      
       badge.parentNode.insertBefore(wrap, badge);
       function vis(){
         const fe = window.frameElement;
@@ -5794,7 +5793,7 @@
   #tmBar .tm-info{grid-column:1 / -1; min-width:0; max-width:none;} #tmBar .tm-name{font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} #tmBar .tm-sub{font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   #tmBar .tm-time{grid-column:1 / -1; min-width:0; font-size:28px !important; line-height:1.1;}
   #tmBar .tm-btn{padding:4px 2px; font-size:12px; min-width:0;} #tmPlay{grid-column:span 4;} #tmBar #tmSum{grid-column:span 2;} #tmBar #tmSum, #tmBar #tmClose{font-size:11px;}
-  .block-nav > #tmFab{position:static !important; flex:1 1 230px; min-width:200px; max-width:360px; align-self:stretch; order:99; border-radius:12px; font-size:15px; box-shadow:none; background:#0F2A3F; border:1px solid #1E4363; cursor:pointer; color:#EAF1F7;} .block-nav > #tmFab:hover{background:#1B4A73;}
+  .block-nav > #tmFab{position:static !important; flex:1 1 230px; min-width:200px; max-width:360px; align-self:stretch; order:99; border-radius:12px; font-size:15px; box-shadow:none; background:#0F2A3F; border:1px solid #1E4363; cursor:pointer; color:#EAF1F7;} .block-nav > #tmFab:hover{background:#1B4A73;} #tmSnd{display:none !important;}
 </style>
 <button type="button" id="tmFab">⏱ Temporizador</button>
 <div id="tmBar">
@@ -5829,8 +5828,7 @@
   }
   function dur(it){ return (it.blk ? cfg[it.blk] : (it.mx ? cfg.mx : cfg.min)) * 60; }
   function elapsed(){ return st.acc + (st.running ? (Date.now() - st.t0) / 1000 : 0); }
-  function beep(n){
-    if (!cfg.sound) return;
+  function beep(n){ return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       for (var i = 0; i < n; i++){ (function(i){
