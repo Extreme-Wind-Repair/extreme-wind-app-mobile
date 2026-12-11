@@ -273,6 +273,7 @@ def lista_tecnicos(dados):
     if not (cs and cn):
         raise RuntimeError("Colunas de nome/status nao encontradas pelo titulo.")
     ce, cb, ca, cr, cf, cp, ci = (_coluna(cel, t) for t in ("ESTADO", "BST", "ART", "RESUMO IGOR", "FUNCAO", "DATA DE VALIDADE", "INTERESSE"))
+    cpf_ = _coluna(cel, "PERFIL")  # 11/12/2026 (Robson): PERFIL (LIDER / AJUDANTE / AJUDANTE SENIOR) vai ao portal para colorir os nomes na Reuniao Diaria
     # 07/12/2026 (Robson): treinamentos globais que a VAGAS so marca (sem validade): BTT, BRT, BTT-E, LOTO GE (teorico ou autorizado)
     cglob = [(rot, [_coluna(cel, t) for t in tits]) for rot, tits in (
         ("BTT", ("BTT",)), ("BRT", ("BRT",)), ("BTT-E", ("BTT-E",)), ("LOTO GE", ("LOTO GE (TEORICO)", "LOTO AUTORIZADO GE")))]
@@ -295,7 +296,7 @@ def lista_tecnicos(dados):
         vistos.add(mat)
         g = lambda col: str(cel.get((col, r), "")).strip() if col else ""  # noqa: E731
         attrs = {"uf": g(ce)[:2].upper(), "bst": g(cb) not in ("", "0"), "art": g(ca) not in ("", "0"), "nivel": g(cr)[:40],
-                 "funcao": g(cf)[:40], "pass": _data_iso(g(cp)), "interesse": g(ci)[:20]}
+                 "funcao": g(cf)[:40], "pass": _data_iso(g(cp)), "interesse": g(ci)[:20], "perfil": norm(g(cpf_))[:20]}
         tem = [rot for rot, cols in cglob if any(norm(g(col)) not in nao for col in cols if col)]
         for rot in tem:
             contagem[rot] += 1
