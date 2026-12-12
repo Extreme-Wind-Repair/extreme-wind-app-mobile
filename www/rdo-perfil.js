@@ -8,7 +8,7 @@
  */
 (function () {
   'use strict';
-  var PERF = null, pend = false, pt = 0, tm = null, B1 = {};
+  var PERF = null, pend = false, pt = 0, ERR = '', tm = null, B1 = {};
   var COD = { 'LIDER': 'L', 'AJUDANTE SENIOR': 'S', 'AJUDANTE SENIOR (NOVO)': 'N', 'AJUDANTE (NOVO)': 'A' };
 
   function css() {
@@ -50,9 +50,7 @@
    * a automacao grava na VAGAS MESTRE. ADM e LIDER DE HUB nao sao editados aqui. */
   function colunaPerfil() {
     var tb = document.querySelector('table.rdoeq-vt');
-    if (!tb || !PERF) return;
-    var hr = tb.querySelector('thead tr');
-    if (!hr || hr.querySelector('.rdop-th')) return;
+    if (!tb) return; var hr = tb.querySelector('thead tr'); if (!hr) return; var ph0 = hr.querySelector('.rdop-th'); if (ph0) { if (PERF && ph0.getAttribute('data-ph')) { tb.querySelectorAll('.rdop-th,.rdop-td').forEach(function (e) { e.remove(); }); } else return; } if (!PERF) { var th0 = document.createElement('th'); th0.className = 'rdop-th'; th0.setAttribute('data-ph', '1'); th0.textContent = 'Perfil (carregando…' + (ERR ? ' erro: ' + ERR : '') + ')'; hr.insertBefore(th0, hr.children[2] || null); tb.querySelectorAll('tbody tr[data-vr]').forEach(function (tr) { var t0 = document.createElement('td'); t0.className = 'rdop-td'; t0.textContent = '…'; tr.insertBefore(t0, tr.children[2] || null); }); return; }
     var th = document.createElement('th'); th.className = 'rdop-th'; th.textContent = 'Perfil';
     hr.insertBefore(th, hr.children[2] || null);
     tb.querySelectorAll('tbody tr[data-vr]').forEach(function (tr) {
@@ -126,9 +124,7 @@
     });
   }
 
-  function aplicar() {
-    if (!PERF) return;
-    try { colunaPerfil(); } catch (e) { }
+  function aplicar() { try { colunaPerfil(); } catch (e) { ERR = 'col ' + (e && e.message); } if (!PERF) return;
     B1 = {}; document.querySelectorAll('[data-parkid^="b1"] .nome-curto').forEach(function (td) { var q = /^\s*(\d{1,5})\s*-/.exec(td.textContent || ''); if (q) B1[q[1]] = 1; });
     try { baixaNovo(); } catch (e) { }
     document.querySelectorAll('.nome-curto').forEach(function (td) {
@@ -146,10 +142,10 @@
     var A = window.EWAuth;
     if (!A || !A.post) { setTimeout(carregar, 1500); return; }
     pend = true; pt = Date.now(); A.post({ action: 'indicarEquipes', modo: 'perfis' }).then(function (j) {
-      if (j && j.ok && j.perfis) { PERF = j.perfis; try { localStorage.setItem('ew_perf_v1', JSON.stringify({ p: j.perfis })); } catch (e) { }
+      if (!(j && j.ok && j.perfis)) ERR = String((j && (j.error || j.erro)) || 'sem perfis').slice(0, 80); if (j && j.ok && j.perfis) { PERF = j.perfis; try { localStorage.setItem('ew_perf_v1', JSON.stringify({ p: j.perfis })); } catch (e) { }
         Object.keys(PERF).forEach(function (m) { if (String(PERF[m] || '').toUpperCase().indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE (NOVO)'; });
         aplicar(); }
-    }).catch(function () { }).then(function () { pend = false; setTimeout(function () { pend = false; carregar(); }, PERF ? 120000 : 3000); });
+    }).catch(function (e) { ERR = String((e && e.message) || e || 'falha').slice(0, 80); }).then(function () { pend = false; setTimeout(function () { pend = false; carregar(); }, PERF ? 120000 : 3000); });
   }
 
   function iniciar() {
