@@ -25,7 +25,7 @@
       '.rdc .nm[data-perfil="L"]{background:#146c2e;color:#fff}' +
       '.rdc .nm[data-perfil="S"]{background:#a5d6a7;color:#12361a}' +
       '.panel-head .park-info{zoom:1.2}' +
-      '.rdop-nm{display:block;margin:3px 0;padding:4px 10px;border-radius:8px;line-height:1.5}' +
+      '.rdop-vaga{display:block;margin:3px 0;padding:4px 10px;border-radius:8px;border:1px dashed #E87D0C;color:#E87D0C;font-style:italic;font-weight:700}.rdop-nm{display:block;margin:3px 0;padding:4px 10px;border-radius:8px;line-height:1.5}' +
       '.rdop-nm + br{display:none}' +
       '.rdop-nm[data-perfil]{font-weight:700}' +
       '.rdop-nm[data-perfil="L"]{background:#146c2e;color:#fff}' +
@@ -148,7 +148,7 @@
     }).catch(function (e) { ERR = String((e && e.message) || e || 'falha').slice(0, 80); }).then(function () { pend = false; setTimeout(function () { pend = false; carregar(); }, PERF ? 120000 : 3000); });
   }
 
-  function iniciar() {
+  function iniciar() { /* 11/12/2026: apagar o nome de um tecnico da equipe (Bloco 1) deixa a vaga marcada, em vez de sumir */ document.addEventListener('blur', function (e) { try { var td = e.target; if (!td || !td.matches || !td.matches('td.nome-curto[data-field="Val1"]') || !td.closest('#b1')) return; var prev = (td.dataset.raw || '').trim(); if (!td.textContent.trim() && prev && !/^VAGA/i.test(prev)) td.textContent = 'VAGA - AGUARDANDO SUBSTITUTO'; } catch (x) { } }, true);
     css();
     new MutationObserver(agenda).observe(document.body, { childList: true, subtree: true }); setInterval(function () { try { if (PERF) aplicar(); else agenda(); var bd = document.getElementById('rdopBadge'); if (!bd) { bd = document.createElement('div'); bd.id = 'rdopBadge'; bd.style.cssText = 'position:fixed;left:8px;bottom:4px;z-index:9999;font:10px Arial;opacity:.55;color:#9CC7E8;pointer-events:none'; document.body.appendChild(bd); } bd.textContent = 'perfil v-p · ' + (PERF ? Object.keys(PERF).length + ' perfis' : 'sem perfis' + (ERR ? ' (' + ERR + ')' : '')); } catch (e) { } }, 1000);
     carregar();
