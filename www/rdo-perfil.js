@@ -8,7 +8,7 @@
  */
 (function () {
   'use strict';
-  var PERF = null, pend = false, tm = null, B1 = {};
+  var PERF = null, pend = false, pt = 0, tm = null, B1 = {};
   var COD = { 'LIDER': 'L', 'AJUDANTE SENIOR': 'S', 'AJUDANTE SENIOR (NOVO)': 'N', 'AJUDANTE (NOVO)': 'A' };
 
   function css() {
@@ -139,18 +139,17 @@
     document.querySelectorAll('.rdop-nm[data-mat]').forEach(function (e) { marca(e, e.getAttribute('data-mat')); });
   }
 
-  function agenda() { clearTimeout(tm); tm = setTimeout(aplicar, 250); }
+  function agenda() { if (!PERF) carregar(); clearTimeout(tm); tm = setTimeout(aplicar, 250); }
 
   function carregar() {
-    if (PERF || pend) return;
+    if (PERF || (pend && Date.now() - pt < 8000)) return; if (!PERF) { try { var cc = JSON.parse(localStorage.getItem('ew_perf_v1') || 'null'); if (cc && cc.p) { PERF = cc.p; aplicar(); } } catch (e) { } }
     var A = window.EWAuth;
     if (!A || !A.post) { setTimeout(carregar, 1500); return; }
-    pend = true;
-    A.post({ action: 'indicarEquipes', modo: 'perfis' }).then(function (j) {
-      if (j && j.ok && j.perfis) { PERF = j.perfis;
+    pend = true; pt = Date.now(); A.post({ action: 'indicarEquipes', modo: 'perfis' }).then(function (j) {
+      if (j && j.ok && j.perfis) { PERF = j.perfis; try { localStorage.setItem('ew_perf_v1', JSON.stringify({ p: j.perfis })); } catch (e) { }
         Object.keys(PERF).forEach(function (m) { if (String(PERF[m] || '').toUpperCase().indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE (NOVO)'; });
         aplicar(); }
-    }).catch(function () { }).then(function () { pend = false; if (!PERF) setTimeout(carregar, 60000); });
+    }).catch(function () { }).then(function () { pend = false; setTimeout(function () { pend = false; carregar(); }, PERF ? 120000 : 3000); });
   }
 
   function iniciar() {
