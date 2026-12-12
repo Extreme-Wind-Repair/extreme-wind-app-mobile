@@ -150,7 +150,7 @@
 
   function iniciar() {
     css();
-    new MutationObserver(agenda).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(agenda).observe(document.body, { childList: true, subtree: true }); setInterval(function () { try { if (PERF) colunaPerfil(); else agenda(); var bd = document.getElementById('rdopBadge'); if (!bd) { bd = document.createElement('div'); bd.id = 'rdopBadge'; bd.style.cssText = 'position:fixed;left:8px;bottom:4px;z-index:9999;font:10px Arial;opacity:.55;color:#9CC7E8;pointer-events:none'; document.body.appendChild(bd); } bd.textContent = 'perfil v-n2 · ' + (PERF ? Object.keys(PERF).length + ' perfis' : 'sem perfis' + (ERR ? ' (' + ERR + ')' : '')); } catch (e) { } }, 1000);
     carregar();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
