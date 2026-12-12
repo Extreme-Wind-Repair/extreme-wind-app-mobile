@@ -124,7 +124,7 @@
     });
   }
 
-  function aplicar() { try { colunaPerfil(); } catch (e) { ERR = 'col ' + (e && e.message); } if (!PERF) return;
+  function aplicar() { try { colunaPerfil(); } catch (e) { ERR = 'col ' + (e && e.message); } try { document.querySelectorAll('.ew-equipe-chip .chip-value').forEach(function (cv) { Array.prototype.slice.call(cv.childNodes).forEach(function (n) { if (n.nodeType === 3 && /VAGA\s*-\s*AGUARDANDO/i.test(n.textContent)) { var s = document.createElement('span'); s.className = 'rdop-vaga'; s.textContent = 'Vaga — aguardando substituto'; cv.replaceChild(s, n); var q = s.nextSibling; while (q && q.nodeName === 'BR') { q.style.display = 'none'; q = q.nextSibling; } if (q && q.classList && q.classList.contains('ew-mob')) { q.style.display = 'none'; var b = q.nextSibling; if (b && b.nodeName === 'BR') b.style.display = 'none'; } } }); }); } catch (e) { } if (!PERF) return;
     B1 = {}; document.querySelectorAll('[data-parkid^="b1"] .nome-curto').forEach(function (td) { var q = /^\s*(\d{1,5})\s*-/.exec(td.textContent || ''); if (q) B1[q[1]] = 1; });
     try { baixaNovo(); } catch (e) { }
     document.querySelectorAll('.nome-curto').forEach(function (td) {
