@@ -65,3 +65,33 @@
   };
   window.EWAuth = EWAuth;
 })();
+
+/* Crachá do usuário logado na barra superior do Painel Geral (matrícula · nome · função · perfil).
+ * Só age na página que tem #themeToggleBtn e #ewSair (o index); nas demais não faz nada. Usa textContent (sem innerHTML). */
+(function () {
+  function montar() {
+    var ref = document.getElementById('themeToggleBtn');
+    if (!ref || !document.getElementById('ewSair') || document.getElementById('ewQuem')) return;
+    var b = document.createElement('div');
+    b.id = 'ewQuem'; b.className = 'badge'; b.style.cssText = 'display:none;margin-right:8px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    ref.parentNode.insertBefore(b, ref);
+    function mostrar(d) {
+      if (!d) return;
+      var p = [];
+      if (d.matricula && !/^(VISITA|SERVICO)/.test(String(d.matricula))) p.push(String(d.matricula));
+      if (d.nome) p.push(String(d.nome));
+      if (d.funcao) p.push(String(d.funcao));
+      if (d.perfil) p.push(String(d.perfil));
+      if (!p.length) return;
+      b.textContent = '\uD83D\uDC64 ' + p.join(' \u00B7 '); b.title = p.join(' \u00B7 '); b.style.display = '';
+    }
+    mostrar(EWAuth.info());                       // imediato, com o que o login já guardou
+    function buscar() {
+      if (!EWAuth.token()) { b.style.display = 'none'; return; }
+      EWAuth.post({ action: 'sessao' }).then(function (r) { if (r && r.ok) mostrar({ matricula: r.matricula, nome: r.nome || (EWAuth.info() || {}).nome, funcao: r.funcao || (EWAuth.info() || {}).funcao, perfil: r.perfil }); });
+    }
+    buscar();
+    document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('#ewL_go,#ewA_go,#ewV_go')) setTimeout(buscar, 2500); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
+})();
