@@ -419,8 +419,7 @@ function sigDados(x){return JSON.stringify([(x.equipe||[]).map(r=>[r._row,r.Park
 async function sincronizar(){
  if(SYNCING||document.hidden||PENDG>0||Date.now()<SYNCPAUSA||Date.now()-ULTG<10000)return;
  const ae=document.activeElement;if(ae&&(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)||ae.isContentEditable))return;
- if(document.querySelector('.ov'))return;
- SYNCING=true;
+  SYNCING=true;
  try{const d=await lerFresco();if(!d||PENDG>0||Date.now()-ULTG<10000)return;
   const D=DATAx();if(!D)return;
   if(sigDados(d)!==sigDados(D)){SYNCN++;if(SYNCN>3){SYNCPAUSA=Date.now()+300000;SYNCN=0;return;}aplicarFresco(d);}else SYNCN=0;
