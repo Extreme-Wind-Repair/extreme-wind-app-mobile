@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.11.1 — 14/12/2026
+**Automação: o saldo do banco de horas da Reunião Diária se atualiza sozinho**
+- O workflow **Sync BDH** (`.github/workflows/sync-bdh.yml`, a cada 30 min, 08h–20h, seg–sáb) ganhou o passo "Saldo do banco de horas (Solides)", logo depois da lista BDH. Ele roda `tools/gerar_banco_horas_reuniao.py` e só grava quando algum saldo muda (não gera commit a cada 30 min).
+- Precisa do segredo **`SOLIDES_TOKEN`** no repositório (Settings → Secrets and variables → Actions). Sem ele o passo só avisa e segue; a lista BDH continua funcionando normalmente (`continue-on-error`).
+
 ### v1.11.0 — 14/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): saldo do banco de horas no quadro "Técnicos em Banco de Horas (Casa)"**
 - Coluna nova **Banco de horas** entre "Dias" e "Certificações", só para quem já está no quadro (BDH da VAGAS MESTRE). Verde = horas a favor do técnico (ex.: +47h40), vermelho = horas devendo, "—" = sem cadastro no Sólides. Passando o mouse aparece a data/hora da atualização.

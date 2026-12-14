@@ -57,8 +57,19 @@ jobs:
           FORCAR: ${{ github.event.inputs.forcar || 'false' }}
         run: python tools/sync_bdh.py
 
+      # 14/12/2026 (v1.11.0, autorizado): saldo do banco de horas (Solides /hoursBalance) de quem esta no BDH.
+      # Roda DEPOIS da lista BDH. So grava quando o saldo muda. continue-on-error: falha aqui nunca derruba o BDH.
+      # Precisa do segredo SOLIDES_TOKEN; sem ele o passo so avisa e segue.
+      - name: Saldo do banco de horas (Solides)
+        id: bh
+        continue-on-error: true
+        env:
+          SOLIDES_TOKEN: ${{ secrets.SOLIDES_TOKEN }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: python tools/gerar_banco_horas_reuniao.py --html www/dashboard-reuniao-diaria.html
+
       - name: Commit, push e deploy
-        if: steps.rodar.outputs.changed == 'true'
+        if: steps.rodar.outputs.changed == 'true' || steps.bh.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -69,7 +80,7 @@ jobs:
             echo "Sem mudanca apos normalizacao."
             exit 0
           fi
-          git commit -m "Reuniao Diaria: lista BDH atualizada pela VAGAS MESTRE (workflow) - $(date '+%d/%m/%Y %H:%M')"
+          git commit -m "Reuniao Diaria: lista BDH / banco de horas atualizados (workflow) - $(date '+%d/%m/%Y %H:%M')"
           ok=0
           for i in 1 2 3; do
             if git pull --rebase --autostash origin main && git push origin main; then
