@@ -2032,7 +2032,16 @@
   }
 
   /* 20/10/2026 (Robson): devolve o nome do card onde o backup ja esta escalado (equipe de outro projeto), ou null. */
-  function backupAlocadoEm(nome, parkId){
+  /* 14/12/2026 (Robson): quem esta num projeto do Bloco 1 que TERMINA em ate 15 dias (ou ja passou da data de termino) conta como DISPONIVEL para novos projetos -- nao bloqueia como "ja alocado". Usa a coluna Data (termino previsto) do card. */
+function projetoSaindo(c){
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(String((c && c.Data) || '').trim());
+  if (!m) return false;
+  let a = Number(m[3]); if (a < 100) a += 2000;
+  const fim = new Date(a, Number(m[2]) - 1, Number(m[1]));
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  return (fim - hoje) <= 15 * 86400000;
+}
+function backupAlocadoEm(nome, parkId){
     const norm = function(x){ return String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
       .replace(/\(.*?\)/g, ' ').replace(/\bFCO\b\.?/g, 'FRANCISCO').replace(/\bANT\b\.?/g, 'ANTONIO')
       .replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); };
@@ -2043,6 +2052,7 @@
     for (let i = 0; i < (DATA.equipe || []).length; i++){
       const e = DATA.equipe[i]; const c = cards[e.ParkID];
       if (!e.Val1 || !c || c.Placeholder || c.Bloco !== 'b1') continue; /* so projetos ATIVOS (Bloco 1) -- Robson 21/10 */
+    if (projetoSaindo(c)) continue; /* termina em ate 15 dias: disponivel */
       const segs = String(e.Val1).split('=');
       for (let k = 0; k < segs.length; k++){
         const palavras = norm(String(segs[k]).replace(/\s+[—-]\s+.*$/, '')).split(' ');
@@ -6098,7 +6108,7 @@
 })();
 </script>
 <!-- RD-CRONOGRAMA (03/12/2026, Robson): novo layout dos Blocos 2 e 3. Para desligar, remova esta linha. -->
-<script src="rdo-cronograma.js?v=20261214b"></script>
+<script src="rdo-cronograma.js?v=20261214c"></script>
 <script src="rdo-substituir.js?v=20261209j"></script>
 <script src="rdo-perfil.js?v=20261211r"></script>
 </body></html>
