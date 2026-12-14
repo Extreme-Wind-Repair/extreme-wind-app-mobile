@@ -151,7 +151,7 @@
   }
   .tech-list{list-style:none; margin:0; padding:0; font-size:14px;}
   .tech-header, .tech-row{
-    display:grid; grid-template-columns:32px minmax(110px,200px) 70px 42px 1fr 1.2fr; gap:8px; align-items:start;
+    display:grid; grid-template-columns:32px minmax(110px,200px) 70px 42px 82px 1fr 1.2fr; gap:8px; align-items:start;
   }
   .tech-header{
     font-size:12.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;
@@ -167,6 +167,9 @@
   .tech-data{font-size:13.5px; color:var(--muted); white-space:nowrap;}
   .tech-data.tech-inicio-aguardando{color:var(--warn); font-style:italic; white-space:normal; font-size:12.5px; line-height:1.25;}
   .tech-dias{font-size:13.5px; color:var(--muted);}
+  /* 14/12/2026: saldo do banco de horas (Sólides Ponto) */
+  .tech-bh{text-align:center; white-space:nowrap; font-weight:800; font-size:14px;}
+  .tech-bh.pos{color:var(--ok);} .tech-bh.neg{color:#e5484d;} .tech-bh.zero,.tech-bh.sem{color:var(--muted); font-weight:600;}
   .tech-cert-badges{display:flex; flex-wrap:wrap; gap:4px; align-items:flex-start;}
   .badge-cert{display:inline-block; padding:2px 7px; border:1px solid var(--ok); border-radius:6px; font-size:14px; font-weight:700; color:var(--ok); white-space:nowrap; line-height:1.5;}
   .tech-cert-empty{color:var(--muted); font-style:italic; font-size:13.5px;}
@@ -717,7 +720,7 @@
   <div class="kpis" id="kpisBox">
     <div class="kpi tech-box tech-box-full">
       <div class="label">Técnicos em Banco de Horas (Casa)</div>
-      <div class="tech-header"><span>Mat.</span><span>Nome</span><span>Início</span><span>Dias</span><span>Certificações</span><span>Parques Aprovados</span></div>
+      <div class="tech-header"><span>Mat.</span><span>Nome</span><span>Início</span><span>Dias</span><span title="Saldo do banco de horas no Sólides Ponto">Banco de horas</span><span>Certificações</span><span>Parques Aprovados</span></div>
       <ul class="tech-list" id="tecnicosList"></ul>
     </div>
   </div>
@@ -957,6 +960,19 @@
              certificacoes: ['BST', 'ART'],
              parques: [{ parque: 'Lagoa dos Ventos', cliente: 'GE' }] }
   };
+  /* BANCO DE HORAS (14/12/2026): saldo do banco de horas no Sólides Ponto (API /hoursBalance, saldo total),
+     em minutos, por matrícula, SÓ de quem está em BDH_VAGAS_MESTRE. Dado ESTÁTICO gerado por
+     _scripts/gerar_banco_horas_reuniao.py (a chave do Sólides nunca vai para esta página). Não editar à mão. */
+  /* BANCO_HORAS:INICIO (conteudo gerado por _scripts/gerar_banco_horas_reuniao.py) */
+  const BANCO_HORAS = {"atualizado":"14/12/2026 09:12","saldo":{"49":2860}};
+  /* BANCO_HORAS:FIM */
+  function bancoHorasHtml(mat){
+    const v = (BANCO_HORAS.saldo || {})[mat];
+    const tip = 'Saldo do banco de horas no Sólides Ponto' + (BANCO_HORAS.atualizado ? ' · atualizado ' + BANCO_HORAS.atualizado : '');
+    if (typeof v !== 'number') return '<span class="tech-bh sem" title="' + escapeHtml(tip) + '">—</span>';
+    const a = Math.abs(Math.round(v)), txt = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.floor(a / 60) + 'h' + String(a % 60).padStart(2, '0');
+    return '<span class="tech-bh ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero') + '" title="' + escapeHtml(tip) + '">' + txt + '</span>';
+  }
   /* BONUS SEMANAL (06/10/2026, Robson): bonus por tecnico (semana mais recente + 4 anteriores) vindo da planilha "Bonus" (Google Sheets de outro setor, SO LEITURA).
      Dado ESTATICO atualizado pelas 3 tarefas de dashboard (ver REGRAS_AUTOMACAO.md, secao Bonus semanal). Sem CPF. Nao editar a mao. */
   /* BONUS_SEMANAL:INICIO (conteudo gerado por _scripts/gerar_bonus_reuniao.py) */
@@ -3534,6 +3550,7 @@
           '<span class="tech-nome">' + escapeHtml(oficial.nome) + '</span>' +
           dataHtml +
           diasHtml +
+          bancoHorasHtml(mat) +
           certHtml +
           parquesHtml +
         '</li>'
