@@ -101,22 +101,23 @@ function montarEstado(p){
   /* 05/12/2026 (Robson): ao abrir/atualizar o portal, os cards dos Blocos 2 e 3 começam SEMPRE recolhidos; só ficam abertos se alguém abrir na sessão (não grava entre acessos). */window.__rdcAb=window.__rdcAb||{};S.min=!window.__rdcAb[p.ParkID];
   return S;
 }
-let tSave={};
+let tSave={};let PENDG=0,ULTG=0,SYNCING=false,SYNCN=0,SYNCPAUSA=0;
 function salvar(S){
   const p=S.p,J={v:1,abEst:S.abEst?1:0,abertura:S.abertura,tec:{},ret:S.ret,integOrig:S.integOrig,imp:S.imp,obs:S.obs||'',obsEm:S.obsEm||null,ol:S.obsLog||[]};
   [...S.tit,...S.bkp].forEach(t=>{if(t)J.tec[norm(t.nome)]={esc:t.esc,sub:t.sub,et:t.et};});
-  p.Cronograma=JSON.stringify(J);S.jaSalvo=true;
+  p.Cronograma=JSON.stringify(J);S.jaSalvo=true;ULTG=Date.now();
   clearTimeout(tSave[p.ParkID]);
   tSave[p.ParkID]=setTimeout(()=>gravar('RD_Parques',p._row,'Cronograma',p.Cronograma),350);
 }
 function aviso(msg){let b=document.getElementById('rdcToast');if(!b){b=document.createElement('div');b.id='rdcToast';b.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#B3261E;color:#fff;padding:10px 16px;border-radius:10px;font:700 12px Montserrat,sans-serif;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:80vw';document.body.appendChild(b);}b.textContent=msg;b.style.display='block';clearTimeout(b._t);b._t=setTimeout(()=>b.style.display='none',6000);}
-async function gravar(sheet,row,field,value){
+async function gravar(sheet,row,field,value){PENDG++;try{return await gravar0(sheet,row,field,value);}finally{PENDG--;ULTG=Date.now();}}
+async function gravar0(sheet,row,field,value){
   const f=API();if(!f||!row){return false;}
   try{const r=await f({action:'updateCell',sheet,row,field,value});if(r&&r.ok===false){aviso('Não foi possível gravar "'+field+'": '+(r.error||'erro'));return false;}return true;}catch(e){aviso('Falha de conexão ao gravar "'+field+'".');return false;}
 }
 async function addLinha(sheet,template){const f=API();try{const r=await f({action:'addRow',sheet,template});return r&&r.result?r.result.newRow:null;}catch(e){aviso('Falha ao incluir linha em '+sheet);return null;}}
-async function escreverTit(S,i,nome){const D=DATAx();let r=S.eq[i];if(r){r.Val1=nome;await gravar('RD_Equipe',r._row,'Val1',nome);}else if(nome){const nr=await addLinha('RD_Equipe',{ParkID:S.p.ParkID,Ordem:i+1,Val1:nome});const row={ParkID:S.p.ParkID,Ordem:i+1,Val1:nome,_row:nr};D.equipe.push(row);S.eq[i]=row;}}
-async function escreverBkp(S,j,nome){const D=DATAx();let r=S.apv[j];if(r){r.Nome=nome;await gravar('RD_Aprovados',r._row,'Nome',nome);}else if(nome){const nr=await addLinha('RD_Aprovados',{ParkID:S.p.ParkID,Ordem:999,Nome:nome,Placeholder:false});const row={ParkID:S.p.ParkID,Ordem:999,Nome:nome,Placeholder:false,_row:nr};D.aprovados.push(row);S.apv[j]=row;}}
+async function escreverTit(S,i,nome){const D=DATAx();let r=S.eq[i];if(r){if(await conflito('RD_Equipe',r._row,'Val1',r.Val1))return false;r.Val1=nome;await gravar('RD_Equipe',r._row,'Val1',nome);}else if(nome){const nr=await addLinha('RD_Equipe',{ParkID:S.p.ParkID,Ordem:i+1,Val1:nome});const row={ParkID:S.p.ParkID,Ordem:i+1,Val1:nome,_row:nr};D.equipe.push(row);S.eq[i]=row;}}
+async function escreverBkp(S,j,nome){const D=DATAx();let r=S.apv[j];if(r){if(await conflito('RD_Aprovados',r._row,'Nome',r.Nome))return false;r.Nome=nome;await gravar('RD_Aprovados',r._row,'Nome',nome);}else if(nome){const nr=await addLinha('RD_Aprovados',{ParkID:S.p.ParkID,Ordem:999,Nome:nome,Placeholder:false});const row={ParkID:S.p.ParkID,Ordem:999,Nome:nome,Placeholder:false,_row:nr};D.aprovados.push(row);S.apv[j]=row;}}
 function campo(S,field,val){
   const p=S.p;let v=val;
   if(field==='Data'&&/^\d{4}-\d{2}-\d{2}$/.test(val)){v=val.split('-').reverse().join('/');p.Data=v;gravar('RD_Parques',p._row,'Data',"'"+v);}
@@ -311,7 +312,7 @@ function aplicarRep(S,t,li,ckPos,hoje){
 async function trocar(S,bi,ti){
   const a=S.bkp[bi],b=S.tit[ti];S.bkp[bi]=b;S.tit[ti]=a;
   render(S);salvar(S);
-  await escreverTit(S,ti,a?a.nome:'');await escreverBkp(S,bi,b?b.nome:'');
+  if(await escreverTit(S,ti,a?a.nome:'')===false)return;await escreverBkp(S,bi,b?b.nome:'');
 }
 async function retirar(S,g,ti,mot){
   const A=arr(S,g),t=A[ti];if(!t)return;const c=t.et.find(e=>!e.feito&&e.st!=='rep')||t.et[t.et.length-1];
@@ -401,8 +402,31 @@ function montar(panel){
   catch(e){console.error('[RDCron]',e);panel.classList.remove('rdc-on');host.remove();}
 }
 function varrer(){['b2','b3'].forEach(id=>{const c=document.getElementById(id);if(c)c.querySelectorAll('.panel[data-parkid]').forEach(montar);});}
+/* 14/12/2026 (Robson): varias pessoas montam equipes ao mesmo tempo. (1) antes de gravar um nome, confere se a vaga ainda esta como esta na tela; se outra pessoa mudou, NAO sobrescreve e atualiza a tela. (2) a cada 30 s, com a aba aberta e sem edicao em andamento, recarrega equipe/backups/cronogramas da planilha. */
+async function lerFresco(){try{const f=G('apiGet');if(typeof f!=='function')return null;const d=await f();return d&&Array.isArray(d.equipe)&&Array.isArray(d.aprovados)?d:null;}catch(e){return null;}}
+function aplicarFresco(d){const D=DATAx();if(!D)return;['equipe','aprovados','parques'].forEach(k=>{if(Array.isArray(d[k])&&Array.isArray(D[k]))D[k].splice(0,D[k].length,...d[k]);});
+ try{const ra=G('renderAll');if(typeof ra==='function')ra();}catch(e){}
+ ['b2','b3'].forEach(id=>{const c=document.getElementById(id);if(c)c.querySelectorAll('.panel[data-parkid]>.rdc').forEach(h=>{h.parentNode.classList.remove('rdc-on');h.remove();});});
+ varrer();}
+async function conflito(sheet,row,field,antes){
+ if(!row)return false;const d=await lerFresco();if(!d)return false;
+ const lista=sheet==='RD_Equipe'?d.equipe:d.aprovados;const r=lista.find(x=>Number(x._row)===Number(row));if(!r)return false;
+ const a=String(antes==null?'':antes).trim().toUpperCase(),b=String(r[field]==null?'':r[field]).trim().toUpperCase();
+ if(a===b)return false;
+ aviso('Esta vaga foi alterada por outra pessoa. A tela foi atualizada; refaça a troca se ainda for necessária.');
+ aplicarFresco(d);return true;}
+function sigDados(x){return JSON.stringify([(x.equipe||[]).map(r=>[r._row,r.ParkID,r.Ordem,r.Val1]),(x.aprovados||[]).map(r=>[r._row,r.ParkID,r.Ordem,r.Nome]),(x.parques||[]).map(r=>[r._row,r.ParkID,r.Cronograma])]);}
+async function sincronizar(){
+ if(SYNCING||document.hidden||PENDG>0||Date.now()<SYNCPAUSA||Date.now()-ULTG<10000)return;
+ const ae=document.activeElement;if(ae&&(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)||ae.isContentEditable))return;
+ if(document.querySelector('.ov'))return;
+ SYNCING=true;
+ try{const d=await lerFresco();if(!d||PENDG>0||Date.now()-ULTG<10000)return;
+  const D=DATAx();if(!D)return;
+  if(sigDados(d)!==sigDados(D)){SYNCN++;if(SYNCN>3){SYNCPAUSA=Date.now()+300000;SYNCN=0;return;}aplicarFresco(d);}else SYNCN=0;
+ }finally{SYNCING=false;}}
 function iniciar(){
-  varrer();carregarContatos();
+  varrer();carregarContatos();setInterval(()=>{sincronizar().catch(()=>{});},30000);
   ['b2','b3'].forEach(id=>{const c=document.getElementById(id);if(!c)return;new MutationObserver(()=>varrer()).observe(c,{childList:true});});
 }
 window.RDCron={varrer,versao:1,estado(id){const S=ESTADOS[id];return S?{tit:S.tit.map(t=>t?t.nome:null),bkp:S.bkp.map(t=>t?t.nome:null),ge:!!S.ge}:null;},async trocar(id,bi,ti){const S=ESTADOS[id];if(!S)return false;P=S;await trocar(S,bi,ti);return true;},async retirar(id,g,ti,mot){const S=ESTADOS[id];if(!S)return false;P=S;await retirar(S,g,ti,mot);return true;},async substituir(id,g,ti,mot,nome){const S=ESTADOS[id];if(!S)return false;P=S;await retirar(S,g,ti,mot);P=S;await indicar(S,g,ti,nome);return true;},desligar(){document.querySelectorAll('.rdc').forEach(h=>{h.closest('.panel').classList.remove('rdc-on','rdc-old');h.remove();});}};
