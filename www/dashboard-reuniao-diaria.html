@@ -372,6 +372,10 @@
   .frota-veic b{color:var(--text); font-size:14px;}
   .frota-pend{color:var(--warn); font-size:12.5px;}
   .frota-ok{color:var(--ok); font-size:12.5px;}
+  .frota-cond{font-size:12.5px; color:var(--text); margin-top:1px;}
+  .frota-tel{font-size:12px; color:var(--muted); margin:1px 0 2px;}
+  .frota-tel b{color:var(--text); font-weight:600; font-size:inherit;}
+  .frota-tel .frota-tel-ruim, .frota-tel .frota-tel-ruim b{color:var(--nok);}
   .frota-sub{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:6px 0 3px;}
   .frota-acao{font-size:12.5px; color:var(--text); padding:2px 0 2px 7px; border-left:3px solid var(--line); margin-bottom:3px;}
   .frota-acao.emerg{border-left-color:var(--nok);}
@@ -4334,6 +4338,40 @@
     if (fim === -1) return null;
     try { return (new Function('return ' + html.slice(ini, fim + 2)))(); } catch(e){ return null; }
   }
+  /* v1.10.0 (14/12/2026): CONDUTOR + TELEMETRIA por veiculo no quadro Veiculos / Frota.
+     Vem do mesmo dashboard-frota-manutencao.html, do bloco JSON "kpiCardsData"
+     (o que alimenta os cards de veiculo de la): condutores[].condutor e, de
+     veiculos[], ocioso_sem_h (horas de motor ocioso na semana, Kratos),
+     ocioso_ok (false = acima do limite do dashboard de Frota -> vermelho),
+     vel_media_serv e vel_max_serv (km/h, em servico). Sem telemetria = "—".
+     Se o bloco faltar ou quebrar, o quadro continua como antes, sem essa linha. */
+  function lerTelemetriaFrota(html){
+    try{
+      const m = html.match(/<script[^>]*id="kpiCardsData"[^>]*>([\s\S]*?)<\/script>/);
+      if (!m) return [];
+      const d = JSON.parse(m[1]);
+      const cond = {};
+      (d.condutores || []).forEach(function(c){ cond[String(c.placa || '').toUpperCase()] = c.condutor || ''; });
+      return (d.veiculos || []).map(function(v){
+        const placa = String(v.placa || '').toUpperCase();
+        return { placa: placa, parque: v.parque, locadora: v.locadora || '', condutor: cond[placa] || '',
+                 ocioso: (typeof v.ocioso_sem_h === 'number') ? v.ocioso_sem_h : null, ociosoOk: v.ocioso_ok !== false,
+                 velMed: (typeof v.vel_media_serv === 'number') ? v.vel_media_serv : null,
+                 velMax: (typeof v.vel_max_serv === 'number') ? v.vel_max_serv : null };
+      });
+    } catch(e){ console.warn('Telemetria da Frota indisponivel:', e); return []; }
+  }
+  function horasMin(h){ const t = Math.round(h * 60); return Math.floor(t / 60) + 'h' + String(t % 60).padStart(2, '0'); }
+  function linhaTelemetria(t){
+    if (!t) return '';
+    const oc = t.ocioso == null ? '—' : horasMin(t.ocioso);
+    const ocCls = (t.ocioso != null && !t.ociosoOk) ? ' frota-tel-ruim' : '';
+    return '<div class="frota-cond">👤 ' + (t.condutor ? escapeHtml(t.condutor) : '<span class="frota-muted">condutor não informado</span>') + '</div>' +
+           '<div class="frota-tel" title="Telemetria Kratos da semana (dashboard de Frota)">' +
+             '<span class="' + ocCls.trim() + '">Ocioso: <b>' + oc + '</b></span> · ' +
+             'Vel. média: <b>' + (t.velMed == null ? '—' : t.velMed + ' km/h') + '</b> · ' +
+             'Vel. máx: <b>' + (t.velMax == null ? '—' : t.velMax + ' km/h') + '</b></div>';
+  }
   async function loadFrota(){
     try{
       const r = await fetchComPrazo('dashboard-frota-manutencao.html?_=' + Date.now());
@@ -4365,11 +4403,12 @@
              so no dashboard de Frota. */
           const temPlaca = /^\s*[A-Z]{3}\d[A-Z0-9]\d{2}\b/.test(String(a.acao || '').toUpperCase());
           return temPlaca && !soSaldo && !linhaSaldo;
-        })
+        }),
+        tel: lerTelemetriaFrota(html)
       };
     } catch(err){
       console.error('Falha ao carregar dados de Frota:', err);
-      FROTA = { erro: true, veiculos: [], acoes: [] };
+      FROTA = { erro: true, veiculos: [], acoes: [], tel: [] };
     }
     preencherQuadrosFrota();
   }
@@ -4427,12 +4466,19 @@
           marca(reg, c.k, det, prazoAcao(a));
         });
       });
+      /* v1.10.0: todo veiculo do projeto que esta nos cards de Frota entra, mesmo sem pendencia,
+         para mostrar condutor e telemetria. */
+      const telPorPlaca = {};
+      (FROTA.tel || []).forEach(function(t){
+        telPorPlaca[t.placa] = t;
+        if (mesmoProjeto(nomeCard, t.parque)) garante(t.placa, t.locadora);
+      });
       const placas = Object.keys(porPlaca);
       if (!placas.length){ el.innerHTML = '<span class="frota-muted">Sem veículo vinculado</span>'; return; }
       let h = '';
       placas.forEach(function(pl){
         const v = porPlaca[pl];
-        h += '<div class="frota-veic"><b>' + escapeHtml(v.placa) + '</b>' + (v.loc ? ' <span class="frota-muted">' + escapeHtml(v.loc) + '</span>' : '');
+        h += '<div class="frota-veic"><b>' + escapeHtml(v.placa) + '</b>' + (v.loc ? ' <span class="frota-muted">' + escapeHtml(v.loc) + '</span>' : '') + linhaTelemetria(telPorPlaca[pl]);
         const linhas = FROTA_CATS.filter(function(c){ return v.cats[c.k]; });
         if (!linhas.length){ h += '<div class="frota-ok">✔ Sem problemas</div>'; }
         linhas.forEach(function(c){

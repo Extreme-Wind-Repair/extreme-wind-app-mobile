@@ -15,6 +15,14 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.10.0 — 14/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): condutor e telemetria no quadro "Veículos / Frota"**
+- Abaixo de cada placa: **👤 condutor** e a linha **Ocioso · Vel. média · Vel. máx**.
+- Fonte: o mesmo `dashboard-frota-manutencao.html` que o quadro já lia, agora também o bloco `kpiCardsData` (o que alimenta os cards de veículo de lá): condutor do cadastro de condutores; ocioso = horas de motor ocioso na semana (Kratos); velocidades média e máxima em serviço, em km/h. O casamento com o card é por projeto, igual ao resto do quadro.
+- Ocioso em vermelho quando o próprio dashboard de Frota marca acima do limite. Veículo sem telemetria mostra "—".
+- Todo veículo do projeto aparece no quadro, mesmo sem pendência (antes só apareciam os que estavam na lista da semana ou no Plano de Ação).
+- Se esse bloco faltar no dashboard de Frota, o quadro continua como antes, só sem a linha nova. Nada é gravado em planilha.
+
 ### v1.9.1 — 10/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): sai, por enquanto, o grupo "Frequência · Nov/26"**
 - A pedido do usuário, a tabela da equipe volta a ser como era na v1.8.0 (sem as colunas de frequência e sem a linha da equipe abaixo da tabela). O código da v1.9.0 fica no histórico do Git (commit fb1d18d) para voltar quando for liberado.
