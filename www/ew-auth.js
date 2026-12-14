@@ -36,14 +36,26 @@
         .catch(function () { return { ok: false, motivo: 'SEM_REDE' }; });
     },
     /* chamada autenticada: junta o token e trata sessão vencida */
+    /* Freio contra laço de repetição (14/12/2026): se a MESMA ação (action+modo) falhar por NEGADO / TENTE_MAIS_TARDE / sem rede / erro do servidor,
+       não chama o servidor de novo por um tempo (negado: 5 min; demais: 8 s dobrando até 10 min). Sucesso zera. Vale para todos os painéis que usam EWAuth. */
     post: function (corpo) {
       var c = {}; for (var k in corpo) c[k] = corpo[k];
+      var chave = String(corpo.action || '') + '|' + String(corpo.modo || '');
+      var b = EWAuth._bloq[chave];
+      if (b && Date.now() < b.ate) return Promise.resolve({ ok: false, motivo: b.m, freio: true });
       c.token = EWAuth.token();
       return EWAuth.raw(c).then(function (r) {
-        if (r && r.motivo === 'SESSAO') { EWAuth.limpar(); EWAuth.aoPerderSessao(); }
+        if (r && r.motivo === 'SESSAO') { EWAuth.limpar(); EWAuth.aoPerderSessao(); return r; }
+        var m = r && r.motivo;
+        if (r && r.ok === true) { delete EWAuth._bloq[chave]; }
+        else if (m === 'NEGADO' || m === 'TENTE_MAIS_TARDE' || m === 'SEM_REDE' || m === 'RESPOSTA_INVALIDA' || m === 'ERRO_INTERNO') {
+          var n = (b ? b.n : 0) + 1, base = m === 'NEGADO' ? 300000 : 8000;
+          EWAuth._bloq[chave] = { n: n, m: m, ate: Date.now() + Math.min(base * Math.pow(2, n - 1), 600000) };
+        }
         return r;
       });
     },
+    _bloq: {},
     aoPerderSessao: function () {
       try { if (window.top !== window) { window.top.postMessage({ ew: 'sessao-perdida' }, '*'); return; } } catch (e) {}
       if (!/index\.html$|\/$/.test(location.pathname)) location.href = 'index.html';
