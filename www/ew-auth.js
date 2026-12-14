@@ -30,10 +30,18 @@
     /* chamada crua (sem token). text/plain evita o "preflight" que o Apps Script não aceita */
     raw: function (corpo) {
       if (!EWAuth.configurado()) return Promise.resolve({ ok: false, motivo: 'NAO_CONFIGURADO' });
-      return fetch(URL_BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo), redirect: 'follow' })
-        .then(function (r) { return r.text(); })
-        .then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, motivo: 'RESPOSTA_INVALIDA' }; } })
-        .catch(function () { return { ok: false, motivo: 'SEM_REDE' }; });
+      /* o Apps Script as vezes recusa a chamada na hora (sem resposta); tenta de novo ate 4x antes de dar SEM_REDE */
+      var corpoTxt = JSON.stringify(corpo);
+      function tentar(n) {
+        return fetch(URL_BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: corpoTxt, redirect: 'follow' })
+          .then(function (r) { return r.text(); })
+          .then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, motivo: 'RESPOSTA_INVALIDA' }; } })
+          .catch(function () {
+            if (n < 4) return new Promise(function (ok) { setTimeout(ok, 500 + n * 700); }).then(function () { return tentar(n + 1); });
+            return { ok: false, motivo: 'SEM_REDE' };
+          });
+      }
+      return tentar(1);
     },
     /* chamada autenticada: junta o token e trata sessão vencida */
     /* Freio contra laço de repetição (14/12/2026): se a MESMA ação (action+modo) falhar por NEGADO / TENTE_MAIS_TARDE / sem rede / erro do servidor,
