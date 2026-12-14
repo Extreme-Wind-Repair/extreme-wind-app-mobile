@@ -1,13 +1,13 @@
 {
-  "generated_at": "14/12/2026 às 08:10",
+  "generated_at": "14/12/2026 às 10:29",
   "total": 170,
   "counts": {
-    "OK": 93,
-    "VENCE": 48,
-    "VENCIDO": 29,
+    "OK": 103,
+    "VENCE": 44,
+    "VENCIDO": 23,
     "SEM": 0
   },
-  "due_soon": 48,
+  "due_soon": 44,
   "rows": [
     {
       "codigo": "DEG-001",
@@ -155,19 +155,19 @@
     },
     {
       "codigo": "ANE-019",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "07/01/2026",
-      "proximaCalibracao": "07/01/2027",
-      "certificado": "0022/26",
-      "diasRaw": "24"
+      "status": "OK",
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2910/26",
+      "diasRaw": "361"
     },
     {
       "codigo": "ANE-020",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "02/01/2026",
-      "proximaCalibracao": "02/01/2027",
-      "certificado": "0006/26",
-      "diasRaw": "19"
+      "status": "OK",
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2911/26",
+      "diasRaw": "361"
     },
     {
       "codigo": "BAL-004",
@@ -379,11 +379,11 @@
     },
     {
       "codigo": "ESC-024",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "02/01/2026",
-      "proximaCalibracao": "02/01/2027",
-      "certificado": "0008/26",
-      "diasRaw": "19"
+      "status": "OK",
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2914/26",
+      "diasRaw": "361"
     },
     {
       "codigo": "ESC-029",
@@ -444,10 +444,10 @@
     {
       "codigo": "MCP-004",
       "status": "OK",
-      "dataCalibracao": "09/12/2026",
-      "proximaCalibracao": "09/12/2027",
-      "certificado": "2907/26",
-      "diasRaw": "360"
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2912/26",
+      "diasRaw": "361"
     },
     {
       "codigo": "MCP-005",
@@ -523,11 +523,11 @@
     },
     {
       "codigo": "MMD-007",
-      "status": "VENCIDO",
-      "dataCalibracao": "12/12/2025",
-      "proximaCalibracao": "12/12/2026",
-      "certificado": "0791/25",
-      "diasRaw": "-2"
+      "status": "OK",
+      "dataCalibracao": "09/12/2026",
+      "proximaCalibracao": "09/12/2027",
+      "certificado": "2908/26",
+      "diasRaw": "360"
     },
     {
       "codigo": "MMD-008",
@@ -740,10 +740,10 @@
     {
       "codigo": "TERM-026",
       "status": "OK",
-      "dataCalibracao": "05/11/2026",
-      "proximaCalibracao": "05/11/2027",
-      "certificado": "2723/26",
-      "diasRaw": "326"
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2909/26",
+      "diasRaw": "361"
     },
     {
       "codigo": "TERM-027",
@@ -923,11 +923,11 @@
     },
     {
       "codigo": "TRE-029",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "07/01/2026",
-      "proximaCalibracao": "07/01/2027",
-      "certificado": "0024/26",
-      "diasRaw": "24"
+      "status": "OK",
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2913/26",
+      "diasRaw": "361"
     },
     {
       "codigo": "TRE-031",
@@ -1331,43 +1331,43 @@
     },
     {
       "codigo": "BAL-021",
-      "status": "VENCIDO",
-      "dataCalibracao": "26/11/2025",
-      "proximaCalibracao": "26/11/2026",
-      "certificado": "0726/25",
-      "diasRaw": "-18"
+      "status": "OK",
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2915/26",
+      "diasRaw": "361"
     },
     {
       "codigo": "BAL-022",
-      "status": "VENCIDO",
-      "dataCalibracao": "26/11/2025",
-      "proximaCalibracao": "26/11/2026",
-      "certificado": "0727/25",
-      "diasRaw": "-18"
+      "status": "OK",
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2916/26",
+      "diasRaw": "361"
     },
     {
       "codigo": "BAL-023",
-      "status": "VENCIDO",
-      "dataCalibracao": "26/11/2025",
-      "proximaCalibracao": "26/11/2026",
-      "certificado": "0722/25",
-      "diasRaw": "-18"
+      "status": "OK",
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2917/26",
+      "diasRaw": "361"
     },
     {
       "codigo": "BAL-024",
-      "status": "VENCIDO",
-      "dataCalibracao": "26/11/2025",
-      "proximaCalibracao": "26/11/2026",
-      "certificado": "0728/25",
-      "diasRaw": "-18"
+      "status": "OK",
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2918/26",
+      "diasRaw": "361"
     },
     {
       "codigo": "BAL-025",
-      "status": "VENCIDO",
-      "dataCalibracao": "26/11/2025",
-      "proximaCalibracao": "26/11/2026",
-      "certificado": "0729/25",
-      "diasRaw": "-18"
+      "status": "OK",
+      "dataCalibracao": "10/12/2026",
+      "proximaCalibracao": "10/12/2027",
+      "certificado": "2919/26",
+      "diasRaw": "361"
     }
   ]
 }
