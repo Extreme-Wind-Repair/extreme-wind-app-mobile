@@ -145,7 +145,7 @@
       if (!(j && j.ok && j.perfis)) ERR = String((j && (j.error || j.erro)) || 'sem perfis').slice(0, 80); if (j && j.ok && j.perfis) { PERF = j.perfis; try { localStorage.setItem('ew_perf_v1', JSON.stringify({ p: j.perfis })); } catch (e) { }
         Object.keys(PERF).forEach(function (m) { if (String(PERF[m] || '').toUpperCase().indexOf('CONVOCA') >= 0) PERF[m] = 'AJUDANTE (NOVO)'; });
         aplicar(); }
-    }).catch(function (e) { ERR = String((e && e.message) || e || 'falha').slice(0, 80); }).then(function () { pend = false; setTimeout(function () { pend = false; carregar(); }, PERF ? 120000 : 3000); });
+    }).catch(function (e) { ERR = String((e && e.message) || e || 'falha').slice(0, 80); }).then(function () { pend = false; setTimeout(function () { pend = false; carregar(); }, PERF ? 120000 : 600000); });
   }
 
   function iniciar() { /* 11/12/2026: apagar o nome de um tecnico da equipe (Bloco 1) deixa a vaga marcada, em vez de sumir */ document.addEventListener('blur', function (e) { try { var td = e.target; if (!td || !td.matches || !td.matches('td.nome-curto[data-field="Val1"]') || !td.closest('#b1')) return; var prev = (td.dataset.raw || '').trim(); if (!td.textContent.trim() && prev && !/^VAGA/i.test(prev)) td.textContent = 'VAGA - AGUARDANDO SUBSTITUTO'; } catch (x) { } }, true);
