@@ -430,14 +430,13 @@
 
   /* ---------- autocomplete do nome do técnico na tabela de equipe (26/10/2026, Robson) ----------
      Lista vem ao vivo (POST autenticado, modo 'tecnicos'), fica só em memória; nada embutido no arquivo. */
-  var TEC = null, tecAt = 0, tecPedido = null, tecFalha = 0;   /* tecFalha: sem permissão/erro => não repete por 10 min (antes: laço infinito p/ perfil LEITOR) */
+  var TEC = null, tecAt = 0, tecPedido = null;
   function carregarTecnicos() {
     if (typeof EWAuth !== 'object' || !EWAuth || !EWAuth.post) return;
-    if (tecPedido || (TEC && Date.now() - tecAt < 300000) || (Date.now() - tecFalha < 600000)) return;
+    if (tecPedido || (TEC && Date.now() - tecAt < 300000)) return;
     tecPedido = EWAuth.post({ action: 'indicarEquipes', modo: 'tecnicos' }).then(function (j) {
-      if (!(j && j.ok && j.tecnicos)) tecFalha = Date.now();
       if (j && j.ok && j.tecnicos) { TEC = j.tecnicos.map(function (r) { return { mat: String(r[0]), nome: String(r[1] || ''), nivel: r[2] || '', uf: r[3] || '', sit: r[4] || '', certs: r[5] || [], n: norm(r[1]) }; }); tecAt = Date.now(); }
-    }).catch(function () { tecFalha = Date.now(); }).then(function () { tecPedido = null; });
+    }).catch(function () {}).then(function () { tecPedido = null; });
   }
   function buscaTecnicos(q) {
     if (!TEC) return [];
@@ -508,7 +507,7 @@
      Só exibição: nada é gravado na planilha; texto digitado à mão continua mandando. */
   function certsAuto() {
     var tb = document.querySelectorAll('#b3 td.cert-td'); if (!tb.length) return;   /* só Bloco 3 (Robson, 26/10/2026) */
-    if (!TEC) { if (Date.now() - tecFalha < 600000) return; carregarTecnicos(); if (tecPedido) tecPedido.then(certsAuto); return; }
+    if (!TEC) { carregarTecnicos(); if (tecPedido) tecPedido.then(certsAuto); return; }
     Array.prototype.forEach.call(tb, function (td) {
       var tr = td.closest('tr[data-row]'); if (!tr || td.isContentEditable || td.dataset.valHtml || String(td.dataset.raw || '').trim()) return;   /* 04/12/2026: célula já desenhada com as validades da Segurança */
       var n = tr.querySelector('td[data-field="Val1"]'); if (!n) return;
