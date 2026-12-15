@@ -4357,6 +4357,45 @@ function backupAlocadoEm(nome, parkId){
     if (a.num == null || b.num == null) return true;
     return a.num === b.num;
   }
+  /* v1.11.2 (15/12/2026): casamento SO do quadro Veiculos / Frota (Envios/EHS/Evidencias
+     continuam no mesmoProjeto). Corrige:
+     - carro repetido em equipes do mesmo projeto: veiculo da Frota SEM numero
+       (ex.: TYD9F24 "SÃO VITOR/BA") ia para todos os cards do projeto. Agora vai so
+       para os cards que ainda nao tem carro numerado proprio (São Vitor EQ. 2 ja tem
+       o UWD1H88 "SÃO VITOR 2/BA" -> TYD9F24 fica so no EQ. 1). Se todos os cards ja
+       tiverem carro, fica no de menor numero.
+     - "VSM1" (numero colado) = VSM EQ. 1; card "CAJUÍNA CONSTRUÇÃO" = "CAJUINA" da Frota. */
+  function chaveFrota(nome){
+    let t = String(nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+    t = t.replace(/\bCONSTRUCAO\b/g, ' ').replace(/\b([A-Z]{2,})(\d+)\b/g, '$1 $2');
+    return chaveProjeto(t);
+  }
+  function casaFrotaBase(nomeCard, nomeFrota){
+    const a = chaveFrota(nomeCard), b = chaveFrota(nomeFrota);
+    if (!a.base || !b.base || b.base === 'ADM') return false;
+    if (a.base !== b.base) return false;
+    if (a.num == null || b.num == null) return true;
+    return a.num === b.num;
+  }
+  function casaFrota(nomeCard, nomeFrota){
+    if (!casaFrotaBase(nomeCard, nomeFrota) || cardDoBloco1Casa(nomeCard, nomeFrota, casaFrotaBase)) return false;
+    const a = chaveFrota(nomeCard), b = chaveFrota(nomeFrota);
+    if (b.num != null || a.num == null) return true;
+    const cobertos = {};
+    (FROTA.veiculos || []).concat(FROTA.tel || []).forEach(function(v){
+      const k = chaveFrota(v.parque);
+      if (k.base === b.base && k.num != null) cobertos[k.num] = true;
+    });
+    if (!cobertos[a.num]) return true;
+    const nums = [];
+    (DATA.parques || []).forEach(function(p){
+      if (p.Placeholder) return;
+      const k = chaveFrota(p.NomeParque);
+      if (k.base === a.base && k.num != null && nums.indexOf(k.num) === -1) nums.push(k.num);
+    });
+    const livres = nums.filter(function(n){ return !cobertos[n]; });
+    return !livres.length && a.num === Math.min.apply(null, nums);
+  }
   function extrairLiteral(html, nome){
     const i = html.indexOf('const ' + nome + ' = [');
     if (i === -1) return null;
@@ -4469,14 +4508,14 @@ function backupAlocadoEm(nome, parkId){
       const porPlaca = {};
       function garante(placa, loc){ placa = String(placa || '').toUpperCase(); if (!porPlaca[placa]) porPlaca[placa] = { placa: placa, loc: loc || '', cats: {} }; if (loc && !porPlaca[placa].loc) porPlaca[placa].loc = loc; return porPlaca[placa]; }
       function marca(v, k, detalhe, prazo){ const c = v.cats[k] || (v.cats[k] = { itens: [], prazo: null }); if (detalhe && c.itens.indexOf(detalhe) === -1) c.itens.push(detalhe); if (prazo && (!c.prazo || chaveData(prazo) < chaveData(c.prazo))) c.prazo = prazo; }
-      FROTA.veiculos.filter(function(v){ return mesmoProjeto(nomeCard, v.parque); }).forEach(function(v){
+      FROTA.veiculos.filter(function(v){ return casaFrota(nomeCard, v.parque); }).forEach(function(v){
         const reg = garante(v.placa, v.locadora);
         (v.pend || []).forEach(function(pd){
           if (/^Revis/.test(pd)) marca(reg, 'rev', 'vencida no checklist', null);
           if (/^Pneus|^Estepe/.test(pd)) marca(reg, 'pneu', pd.replace(/ \(atenção\)/, '') === 'Estepe' ? 'estepe' : 'medição fora', null);
         });
       });
-      FROTA.acoes.filter(function(a){ return mesmoProjeto(nomeCard, a.parque); }).forEach(function(a){
+      FROTA.acoes.filter(function(a){ return casaFrota(nomeCard, a.parque); }).forEach(function(a){
         const txt = String(a.acao || '').toUpperCase();
         const obs = String(a.obs || '').toUpperCase();
         const m = txt.match(/^\s*([A-Z]{3}\d[A-Z0-9]\d{2})\s*-\s*(.*)$/);
@@ -4498,7 +4537,7 @@ function backupAlocadoEm(nome, parkId){
       const telPorPlaca = {};
       (FROTA.tel || []).forEach(function(t){
         telPorPlaca[t.placa] = t;
-        if (mesmoProjeto(nomeCard, t.parque)) garante(t.placa, t.locadora);
+        if (casaFrota(nomeCard, t.parque)) garante(t.placa, t.locadora);
       });
       const placas = Object.keys(porPlaca);
       if (!placas.length){ el.innerHTML = '<span class="frota-muted">Sem veículo vinculado</span>'; return; }

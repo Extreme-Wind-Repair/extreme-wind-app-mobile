@@ -15,6 +15,12 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.11.2 — 15/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): carro não se repete mais em equipes do mesmo projeto no quadro "Veículos / Frota"**
+- Veículo cadastrado na Frota sem número de equipe (ex.: TYD9F24 em "SÃO VITOR/BA") aparecia em todos os cards do projeto. Agora vai só para o card que ainda não tem carro próprio (TYD9F24 fica só em São Vitor EQ. 1, porque o EQ. 2 já tem o UWD1H88). Se todos os cards já tiverem carro, ele fica no de menor número.
+- "VSM1" da Frota agora casa com o card VSM EQ. 1, e "CAJUINA 1/RN" e "CAJUINA 2/RN" casam com Cajuína Construção EQ. 1 e EQ. 2 (antes não apareciam em card nenhum).
+- A regra nova vale só para o quadro de Frota; Envios, EHS e Evidências continuam como estavam.
+
 ### v1.11.1 — 14/12/2026
 **Automação: o saldo do banco de horas da Reunião Diária se atualiza sozinho**
 - O workflow **Sync BDH** (`.github/workflows/sync-bdh.yml`, a cada 30 min, 08h–20h, seg–sáb) ganhou o passo "Saldo do banco de horas (Solides)", logo depois da lista BDH. Ele roda `tools/gerar_banco_horas_reuniao.py` e só grava quando algum saldo muda (não gera commit a cada 30 min).
