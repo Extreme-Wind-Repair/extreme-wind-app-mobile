@@ -56,6 +56,9 @@ jobs:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          # 15/12/2026 (v1.12.0): separacao dos checklists por semana SO EM SIMULACAO ("0" = so mostra no log).
+          # A v1.12.1 liga: "1" so na rodada que publica (agenda ou dry_run=false).
+          ORGANIZAR_CHECKLISTS: "0"
         run: python tools/stage_dropbox.py baixar "$WS"
 
       - name: Rodar o gerador

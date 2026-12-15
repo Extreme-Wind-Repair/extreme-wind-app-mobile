@@ -9,9 +9,20 @@ stage_dropbox.py -- prepara e fecha a geracao dos dashboards no GitHub Actions.
                                               Escreve changed.txt e a saida changed=true/false do workflow.
 
 Segredos (env): DROPBOX_APP_KEY, DROPBOX_APP_SECRET, DROPBOX_REFRESH_TOKEN. Nunca imprime credenciais.
+
+15/12/2026 -- checklists de veiculo (ferramenta de campo grava sempre solto na pasta-mae):
+  * organizar_checklists: move cada CHECKLIST_VEICULO_* solto para CHECKLIST/CHECKLIST W<n> pela regra
+    do Robson (semana sexta-terca, rotulo = semana ISO da segunda). Quarta/quinta ficam soltos (decisao
+    humana). So move com ORGANIZAR_CHECKLISTS=1 (rodada que publica); senao so mostra o que faria.
+    Nunca sobrescreve nem apaga: se ja existir arquivo com o mesmo nome na pasta da semana, deixa solto.
+  * listar_checklists: grava <WS>/<SITE>/_scripts/_checklists_listagem.json (nome/pasta/tamanho) para o
+    gerar_checklists_busca.py, que antes dava [SKIP] na nuvem (busca parada na W49).
 """
 import base64
+import datetime
 import json
+import re
+import unicodedata
 import os
 import shutil
 import sys
@@ -35,6 +46,7 @@ def reemb(ano):
 ITENS = [
     ("2024164339", SITE + "/_scripts/gerar_dashboards.py", SITE + "/_scripts/gerar_dashboards.py", True),
     ("2024164339", SITE + "/_scripts/gerar_checklists_busca.py", SITE + "/_scripts/gerar_checklists_busca.py", True),
+    ("2024164339", SITE + "/_scripts/checklists_links.json", SITE + "/_scripts/checklists_links.json", False),
     ("2024164339", SITE + "/_scripts/validar_frota.py", SITE + "/_scripts/validar_frota.py", False),
     ("2024164339", SITE + "/Checklist (Sr. Fernando)/" + FROTA, SITE + "/Checklist (Sr. Fernando)/" + FROTA, True),
   ("2024164339", SITE + "/Checklist (Sr. Fernando)/KPI consolidado da frota.html", SITE + "/Checklist (Sr. Fernando)/KPI consolidado da frota.html", False),
@@ -137,6 +149,160 @@ def escolher_remoto(tok, ns, remoto):
     return ((pasta + "/" + escolhido) if pasta else escolhido), copias
 
 
+# ---------------------------------------------------------------- checklists de veiculo (15/12/2026)
+CKL_NS = "2024164339"
+CKL_PAI = "13 - LOGISTICA/CONTROLE DE VEÍCULOS/Zz-PRINCIPAIS/CHECKLIST+TELEMETRIA PDF"
+CKL_DIR = CKL_PAI + "/CHECKLIST"
+CKL_LISTAGEM = SITE + "/_scripts/_checklists_listagem.json"
+CKL_DIAS_ATRAS = 21   # solto mais velho que isso fica onde esta (so avisa)
+CKL_ANO = 2026        # pastas "CHECKLIST W<n>" nao levam o ano: semana de outro ano ISO fica solta (avisa)
+RE_CKL = re.compile(r"^CHECKLIST_VE[IÍ]CULO_.+?_(\d{2})_(\d{2})_(20\d{2})_.+\.pdf$", re.I)
+
+
+def _api(tok, rota, corpo):
+    req = urllib.request.Request("https://api.dropboxapi.com/2/" + rota, data=json.dumps(corpo).encode(),
+                                 method="POST",
+                                 headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read().decode())
+
+
+def _erro_api(e):
+    try:
+        return e.read().decode("utf-8", "replace")[:200]
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _listar_tudo(tok, ns, pasta):
+    """Entradas (arquivos e pastas) diretas de uma pasta: lista de dicts da API."""
+    res = _api(tok, "files/list_folder", {"path": "ns:%s/%s" % (ns, pasta), "recursive": False, "limit": 1000})
+    out = list(res.get("entries", []))
+    while res.get("has_more"):
+        res = _api(tok, "files/list_folder/continue", {"cursor": res["cursor"]})
+        out += res.get("entries", [])
+    return out
+
+
+def semana_checklist(d, com_ano=False):
+    """Regra do Robson: sexta a terca = semana ISO da segunda dessa janela; quarta/quinta = None."""
+    wd = d.weekday()   # seg=0 ... dom=6
+    if wd in (2, 3):
+        return None
+    seg = d + datetime.timedelta(days={4: 3, 5: 2, 6: 1, 0: 0, 1: -1}[wd])
+    iso = seg.isocalendar()
+    return (iso[0], iso[1]) if com_ano else iso[1]
+
+
+def planejar_checklists(nomes_soltos, existentes, hoje):
+    """Puro (testavel): decide o destino de cada PDF solto.
+    nomes_soltos: nomes dos arquivos soltos na pasta-mae; existentes: {"CHECKLIST W51": set(nomes)}.
+    Retorna (mover=[(nome, pasta_semana)], ficam=[(nome, motivo)])."""
+    mover, ficam = [], []
+    for nome in sorted(nomes_soltos):
+        n = unicodedata.normalize("NFC", nome)
+        m = RE_CKL.match(n)
+        if not m:
+            if n.upper().startswith("CHECKLIST_VE") and n.lower().endswith(".pdf"):
+                ficam.append((nome, "sem data no nome"))
+            continue
+        try:
+            d = datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        except ValueError:
+            ficam.append((nome, "data invalida no nome"))
+            continue
+        if d > hoje + datetime.timedelta(days=1):
+            ficam.append((nome, "data no futuro (%s)" % d.strftime("%d/%m/%Y")))
+            continue
+        if (hoje - d).days > CKL_DIAS_ATRAS:
+            ficam.append((nome, "mais de %d dias (%s)" % (CKL_DIAS_ATRAS, d.strftime("%d/%m/%Y"))))
+            continue
+        aw = semana_checklist(d, com_ano=True)
+        if aw is None:
+            ficam.append((nome, "enviado na quarta/quinta (%s): decidir a semana manualmente" % d.strftime("%d/%m")))
+            continue
+        if aw[0] != CKL_ANO:
+            ficam.append((nome, "semana W%d de %d: as pastas nao levam o ano, criar/ajustar a pasta a mao "
+                                "(e atualizar CKL_ANO)" % (aw[1], aw[0])))
+            continue
+        w = aw[1]
+        destino = "CHECKLIST W%d" % w
+        if nome in existentes.get(destino, set()):
+            ficam.append((nome, "ja existe um arquivo com esse nome em %s" % destino))
+            continue
+        mover.append((nome, destino))
+    return mover, ficam
+
+
+def organizar_checklists(tok, aplicar, hoje=None):
+    hoje = hoje or datetime.date.today()
+    soltos = [e["name"] for e in _listar_tudo(tok, CKL_NS, CKL_PAI) if e.get(".tag") == "file"]
+    existentes = {}
+    for e in _listar_tudo(tok, CKL_NS, CKL_DIR):
+        if e.get(".tag") == "folder" and re.match(r"^CHECKLIST W\d+$", e["name"], re.I):
+            existentes[e["name"].upper()] = None   # so lista sob demanda
+    mover, ficam = planejar_checklists(soltos, {}, hoje)
+    for destino in sorted({d for _, d in mover}):
+        if destino.upper() in existentes:
+            existentes[destino] = {x["name"] for x in _listar_tudo(tok, CKL_NS, CKL_DIR + "/" + destino)
+                                   if x.get(".tag") == "file"}
+    mover, ficam = planejar_checklists(soltos, {k: v for k, v in existentes.items() if v}, hoje)
+    for nome, motivo in ficam:
+        log("[checklists] fica solto: %s -- %s" % (nome, motivo))
+    if not aplicar:
+        for nome, destino in mover:
+            log("[checklists] (simulacao) moveria %s -> %s" % (nome, destino))
+        return 0
+    criadas, movidos = set(), 0
+    for nome, destino in mover:
+        if destino.upper() not in existentes and destino not in criadas:
+            try:
+                _api(tok, "files/create_folder_v2", {"path": "ns:%s/%s/%s" % (CKL_NS, CKL_DIR, destino),
+                                                     "autorename": False})
+                log("[checklists] pasta criada: %s" % destino)
+            except urllib.error.HTTPError as e:
+                corpo = _erro_api(e)
+                if "conflict" not in corpo:
+                    log("[aviso] checklists: nao consegui criar %s (HTTP %s %s) -- nada movido" % (destino, e.code, corpo))
+                    return 0
+            criadas.add(destino)
+        try:
+            _api(tok, "files/move_v2", {"from_path": "ns:%s/%s/%s" % (CKL_NS, CKL_PAI, nome),
+                                        "to_path": "ns:%s/%s/%s/%s" % (CKL_NS, CKL_DIR, destino, nome),
+                                        "autorename": False, "allow_ownership_transfer": False})
+            movidos += 1
+            log("[checklists] movido: %s -> %s" % (nome, destino))
+        except urllib.error.HTTPError as e:
+            corpo = _erro_api(e)
+            log("[aviso] checklists: nao movi %s (HTTP %s %s)" % (nome, e.code, corpo))
+            if e.code in (401, 403) or "missing_scope" in corpo:
+                log("[aviso] checklists: sem permissao de mover no Dropbox -- parei; nada mais sera movido")
+                return movidos
+    log("OK checklists separados por semana: %d movido(s), %d solto(s)" % (movidos, len(ficam)))
+    return movidos
+
+
+def listar_checklists(tok, ws):
+    """Grava a listagem (nome/pasta/tamanho) que o gerar_checklists_busca.py usa na nuvem."""
+    itens = []
+    for e in _listar_tudo(tok, CKL_NS, CKL_DIR):
+        if e.get(".tag") == "file":
+            itens.append({"pasta": "", "nome": e["name"], "tam": e.get("size", 0)})
+        elif e.get(".tag") == "folder" and re.match(r"^CHECKLIST W\d+$", e["name"], re.I):
+            for x in _listar_tudo(tok, CKL_NS, CKL_DIR + "/" + e["name"]):
+                if x.get(".tag") == "file":
+                    itens.append({"pasta": e["name"], "nome": x["name"], "tam": x.get("size", 0)})
+    for e in _listar_tudo(tok, CKL_NS, CKL_PAI):
+        if e.get(".tag") == "file":
+            itens.append({"pasta": "..", "nome": e["name"], "tam": e.get("size", 0)})
+    destino = os.path.join(ws, CKL_LISTAGEM)
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    with open(destino, "w", encoding="utf-8") as f:
+        json.dump({"gerado": datetime.datetime.now().isoformat(timespec="seconds"), "itens": itens}, f,
+                  ensure_ascii=False)
+    log("OK listagem dos checklists (%d arquivos)" % len(itens))
+
+
 def cmd_baixar(ws):
     tok = token()
     site_ws = os.path.join(ws, SITE)
@@ -200,6 +366,16 @@ def cmd_baixar(ws):
             % type(e).__name__)
         shutil.rmtree(ass_local, ignore_errors=True)
         open(os.path.join(ws, SEM_ASSINATURAS), "w").close()
+    # 15/12/2026: checklists de veiculo -- separa por semana e lista para a busca. Falha aqui nunca
+    # derruba a rodada: sem a listagem a busca fica como esta publicada.
+    try:
+        organizar_checklists(tok, os.environ.get("ORGANIZAR_CHECKLISTS") == "1")
+    except Exception as e:  # noqa: BLE001
+        log("[aviso] checklists: separacao por semana nao rodou (%s)" % type(e).__name__)
+    try:
+        listar_checklists(tok, ws)
+    except Exception as e:  # noqa: BLE001
+        log("[aviso] checklists: listagem nao gravada (%s) -- busca mantida como esta" % type(e).__name__)
     if falhou:
         log("[FALHA] %d arquivo(s) obrigatorio(s) nao baixado(s); nao vou gerar." % falhou)
         return 1

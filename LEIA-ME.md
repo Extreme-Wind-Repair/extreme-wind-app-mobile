@@ -15,6 +15,14 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.12.0 — 15/12/2026
+**Checklists de veículo: separação automática por semana e busca do painel de Frota de volta**
+- A ferramenta de campo grava todo checklist de veículo solto em `CHECKLIST+TELEMETRIA PDF`. Agora o workflow **Gerar dashboards** move cada um para `CHECKLIST/CHECKLIST W<n>` pela regra do Robson (sexta a terça = semana ISO da segunda). Checklists de quarta/quinta, sem data no nome, com mais de 21 dias ou de outro ano ficam soltos e aparecem no log com o motivo. Nunca sobrescreve nem apaga. **Nesta versão a separação roda só em simulação** (`ORGANIZAR_CHECKLISTS: "0"`: mostra no log o que faria); a v1.12.1 liga de verdade.
+- A busca "Checklists de Veículos — Busca" (`www/dashboard-frota-manutencao.html`) estava parada na W49 desde 04/12: no GitHub o `gerar_checklists_busca.py` não achava a pasta e pulava. O `tools/stage_dropbox.py` agora grava a listagem dos checklists (só nome, pasta e tamanho, via API) ao lado do script (no Dropbox, versão anterior guardada em `_scripts/_backup`), e baixa o `checklists_links.json`, para os links continuarem os mesmos.
+- Cópias repetidas do Dropbox ("(1)", "(Conflito de codificação Unicode)") de mesmo tamanho deixam de aparecer duplicadas na busca.
+- Arquivos: `tools/stage_dropbox.py`, `.github/workflows/gerar-dashboards.yml` (variável `ORGANIZAR_CHECKLISTS`, por enquanto "0") e, no Dropbox, `_scripts/gerar_checklists_busca.py`.
+- Virada de ano: as pastas não levam o ano (`CKL_ANO = 2026` no `stage_dropbox.py`). A partir de 01/01/2027 os checklists ficam soltos até alguém definir o nome das pastas de 2027.
+
 ### v1.11.2 — 15/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): carro não se repete mais em equipes do mesmo projeto no quadro "Veículos / Frota"**
 - Veículo cadastrado na Frota sem número de equipe (ex.: TYD9F24 em "SÃO VITOR/BA") aparecia em todos os cards do projeto. Agora vai só para o card que ainda não tem carro próprio (TYD9F24 fica só em São Vitor EQ. 1, porque o EQ. 2 já tem o UWD1H88). Se todos os cards já tiverem carro, ele fica no de menor número.
