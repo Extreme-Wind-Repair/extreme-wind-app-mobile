@@ -15,6 +15,12 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.12.2 — 15/12/2026
+**Checklists de veículo: mover usa o token de escrita que já existia**
+- Na v1.12.1 o Dropbox recusou mover (o `DROPBOX_REFRESH_TOKEN` do workflow é só de leitura, `missing_scope`). Agora criar pasta e mover usam o **`DROPBOX_WRITE_REFRESH_TOKEN`**, o mesmo que o Histórico de cronogramas, o Restaurar VAGAS MESTRE e o Sync BDH já usam para gravar. Listar e baixar continuam com o token de leitura; nenhum segredo foi trocado e os outros workflows não mudam.
+- Separação de volta em simulação (`ORGANIZAR_CHECKLISTS: "0"`) até conferir o log. Na simulação, uma checagem que não altera nada (pedir para criar a pasta `CHECKLIST`, que já existe) mostra se o token de escrita tem permissão.
+- Sem o segredo de escrita, com o token inválido ou sem permissão: só aviso no log, nada movido, a rodada segue normal.
+
 ### v1.12.1 — 15/12/2026
 **Checklists de veículo: separação por semana ligada**
 - `ORGANIZAR_CHECKLISTS` passa a valer "1" na rodada que publica (agenda ou dry_run=false): os checklists soltos vão para `CHECKLIST/CHECKLIST W<n>` de verdade. No dry run continua só mostrando no log o que faria.

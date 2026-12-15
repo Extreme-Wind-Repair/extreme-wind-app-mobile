@@ -15,6 +15,10 @@ Segredos (env): DROPBOX_APP_KEY, DROPBOX_APP_SECRET, DROPBOX_REFRESH_TOKEN. Nunc
     do Robson (semana sexta-terca, rotulo = semana ISO da segunda). Quarta/quinta ficam soltos (decisao
     humana). So move com ORGANIZAR_CHECKLISTS=1 (rodada que publica); senao so mostra o que faria.
     Nunca sobrescreve nem apaga: se ja existir arquivo com o mesmo nome na pasta da semana, deixa solto.
+  * 15/12/2026 (v1.12.2): criar pasta/mover usa DROPBOX_WRITE_REFRESH_TOKEN (o mesmo token de escrita do
+    historico_cronograma/restaurar_mestre/sync_mestre_status). Listar e baixar continuam com o token de
+    leitura de sempre. Na simulacao, uma checagem que nao altera nada (criar a pasta CHECKLIST, que ja
+    existe: tem que responder "conflict") mostra se a escrita funciona.
   * listar_checklists: grava <WS>/<SITE>/_scripts/_checklists_listagem.json (nome/pasta/tamanho) para o
     gerar_checklists_busca.py, que antes dava [SKIP] na nuvem (busca parada na W49).
 """
@@ -75,10 +79,10 @@ def log(msg):
     print(msg, flush=True)
 
 
-def token():
+def token(var="DROPBOX_REFRESH_TOKEN"):
     chave = os.environ.get("DROPBOX_APP_KEY", "")
     segredo = os.environ.get("DROPBOX_APP_SECRET", "")
-    refresh = os.environ.get("DROPBOX_REFRESH_TOKEN", "")
+    refresh = os.environ.get(var, "")
     if not (chave and segredo and refresh):
         raise RuntimeError("faltam segredos do Dropbox")
     basico = base64.b64encode(("%s:%s" % (chave, segredo)).encode()).decode()
@@ -234,7 +238,36 @@ def planejar_checklists(nomes_soltos, existentes, hoje):
     return mover, ficam
 
 
-def organizar_checklists(tok, aplicar, hoje=None):
+def token_escrita():
+    """Token de escrita (DROPBOX_WRITE_REFRESH_TOKEN). None se o segredo nao veio ou nao renovou."""
+    if not os.environ.get("DROPBOX_WRITE_REFRESH_TOKEN"):
+        log("[aviso] checklists: DROPBOX_WRITE_REFRESH_TOKEN nao configurado -- nada sera movido")
+        return None
+    try:
+        return token("DROPBOX_WRITE_REFRESH_TOKEN")
+    except Exception as e:  # noqa: BLE001
+        log("[aviso] checklists: token de escrita nao renovou (%s) -- nada sera movido" % type(e).__name__)
+        return None
+
+
+def checar_escrita(tok_w):
+    """Checagem que NAO altera nada: pedir para criar a pasta CHECKLIST, que ja existe.
+    Com permissao de escrita o Dropbox responde conflito; sem permissao, missing_scope."""
+    try:
+        _api(tok_w, "files/create_folder_v2", {"path": "ns:%s/%s" % (CKL_NS, CKL_DIR), "autorename": False})
+        log("[aviso] checklists: a pasta CHECKLIST nao existia e foi criada (inesperado)")
+        return True
+    except urllib.error.HTTPError as e:
+        corpo = _erro_api(e)
+        if "conflict" in corpo:
+            log("OK checklists: token de escrita com permissao (checagem sem alterar nada)")
+            return True
+        log("[aviso] checklists: token de escrita SEM permissao (HTTP %s %s)" % (e.code, corpo))
+        return False
+
+
+def organizar_checklists(tok, aplicar, hoje=None, tok_escrita=None):
+    """tok = leitura (listar); tok_escrita = escrita (criar pasta/mover). Na simulacao so checa a escrita."""
     hoje = hoje or datetime.date.today()
     soltos = [e["name"] for e in _listar_tudo(tok, CKL_NS, CKL_PAI) if e.get(".tag") == "file"]
     existentes = {}
@@ -252,12 +285,21 @@ def organizar_checklists(tok, aplicar, hoje=None):
     if not aplicar:
         for nome, destino in mover:
             log("[checklists] (simulacao) moveria %s -> %s" % (nome, destino))
+        tw = tok_escrita() if callable(tok_escrita) else tok_escrita
+        if tw:
+            checar_escrita(tw)
+        return 0
+    if not mover:
+        log("OK checklists separados por semana: nada a mover, %d solto(s)" % len(ficam))
+        return 0
+    tw = tok_escrita() if callable(tok_escrita) else tok_escrita
+    if not tw:
         return 0
     criadas, movidos = set(), 0
     for nome, destino in mover:
         if destino.upper() not in existentes and destino not in criadas:
             try:
-                _api(tok, "files/create_folder_v2", {"path": "ns:%s/%s/%s" % (CKL_NS, CKL_DIR, destino),
+                _api(tw, "files/create_folder_v2", {"path": "ns:%s/%s/%s" % (CKL_NS, CKL_DIR, destino),
                                                      "autorename": False})
                 log("[checklists] pasta criada: %s" % destino)
             except urllib.error.HTTPError as e:
@@ -267,7 +309,7 @@ def organizar_checklists(tok, aplicar, hoje=None):
                     return 0
             criadas.add(destino)
         try:
-            _api(tok, "files/move_v2", {"from_path": "ns:%s/%s/%s" % (CKL_NS, CKL_PAI, nome),
+            _api(tw, "files/move_v2", {"from_path": "ns:%s/%s/%s" % (CKL_NS, CKL_PAI, nome),
                                         "to_path": "ns:%s/%s/%s/%s" % (CKL_NS, CKL_DIR, destino, nome),
                                         "autorename": False, "allow_ownership_transfer": False})
             movidos += 1
@@ -369,7 +411,7 @@ def cmd_baixar(ws):
     # 15/12/2026: checklists de veiculo -- separa por semana e lista para a busca. Falha aqui nunca
     # derruba a rodada: sem a listagem a busca fica como esta publicada.
     try:
-        organizar_checklists(tok, os.environ.get("ORGANIZAR_CHECKLISTS") == "1")
+        organizar_checklists(tok, os.environ.get("ORGANIZAR_CHECKLISTS") == "1", tok_escrita=token_escrita)
     except Exception as e:  # noqa: BLE001
         log("[aviso] checklists: separacao por semana nao rodou (%s)" % type(e).__name__)
     try:
