@@ -15,6 +15,14 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.14.0 — 15/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): condutor e telemetria em lista no quadro "Veículos / Frota"**
+- Abaixo de cada placa, um item por linha em vez de texto corrido: **👤 Condutor**, **Ocioso**, **Vel. média** e **Vel. máx**.
+- Nova lista **🔧 Reparos** por veículo: ❌ para cada reparo em aberto (nome e ação, da lista de avarias do dashboard de Frota) e ✅ com a quantidade de reparos já resolvidos (o dashboard de Frota informa só o número, sem o nome). Veículo sem reparo registrado não mostra a lista.
+- Uma lista só: as linhas separadas do Plano de Ação/checklist (Revisão, Pneus, Mecânico/Elétrico, Lataria, Troca do veículo) entram também na lista como ❌. Item do Plano de Ação que é o mesmo reparo de uma avaria (ex.: "Lataria: 1 reparo" = para-brisa trincado) não se repete; só leva a data para o item da avaria.
+- "✔ Sem problemas" só aparece quando não há nada em aberto (vem depois da lista).
+- Cores e aviso de "⚠ não confiável" continuam iguais. Nada é gravado em planilha.
+
 ### v1.13.0 — 15/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): aviso de ociosidade "não confiável" no quadro "Veículos / Frota"**
 - Carro com mais de **24 horas de motor ocioso na semana** mostra "Ocioso: ⚠ não confiável" (em amarelo) no lugar do número, porque esse valor indica defeito do rastreador. Caso atual: UHS5E92 (Sandrelino, Oitis MCU EQ. 1), que registrou 114h23.

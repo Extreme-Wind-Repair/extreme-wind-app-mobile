@@ -375,8 +375,15 @@
   .frota-veic b{color:var(--text); font-size:14px;}
   .frota-pend{color:var(--warn); font-size:12.5px;}
   .frota-ok{color:var(--ok); font-size:12.5px;}
-  .frota-cond{font-size:12.5px; color:var(--text); margin-top:1px;}
-  .frota-tel{font-size:12px; color:var(--muted); margin:1px 0 2px;}
+  .frota-tel{list-style:none; font-size:12.5px; color:var(--muted); margin:2px 0 3px; padding:0;}
+  .frota-tel li{line-height:1.35; padding-left:11px; position:relative;}
+  .frota-tel li::before{content:'•'; position:absolute; left:0; color:var(--muted);}
+  .frota-tel li.frota-cond{color:var(--text); padding-left:0;}
+  .frota-tel li.frota-cond::before{content:none;}
+  .frota-rep{list-style:none; margin:0 0 3px; padding:0; font-size:12.5px;}
+  .frota-rep li{line-height:1.35; margin:1px 0;}
+  .frota-rep li b{font-size:inherit; font-weight:600; color:var(--text);}
+  .frota-rep li.rep-ok{color:var(--ok);}
   .frota-tel b{color:var(--text); font-weight:600; font-size:inherit;}
   .frota-tel .frota-tel-ruim, .frota-tel .frota-tel-ruim b{color:var(--nok);}
   .frota-tel .frota-tel-duvida, .frota-tel .frota-tel-duvida b{color:var(--warn); cursor:help;}
@@ -4419,12 +4426,16 @@ function backupAlocadoEm(nome, parkId){
       const d = JSON.parse(m[1]);
       const cond = {};
       (d.condutores || []).forEach(function(c){ cond[String(c.placa || '').toUpperCase()] = c.condutor || ''; });
+      /* v1.14.0: reparos do veiculo (avarias_tipo = abertas, com nome e acao; resolvidas so vem a quantidade) */
+      const avs = {};
+      (d.avarias_tipo || []).forEach(function(a){ const k = String(a.placa || '').toUpperCase(); (avs[k] = avs[k] || []).push({ tipo: a.tipo || '', situacao: a.situacao || '', acao: a.acao || '' }); });
       return (d.veiculos || []).map(function(v){
         const placa = String(v.placa || '').toUpperCase();
         return { placa: placa, parque: v.parque, locadora: v.locadora || '', condutor: cond[placa] || '',
                  ocioso: (typeof v.ocioso_sem_h === 'number') ? v.ocioso_sem_h : null, ociosoOk: v.ocioso_ok !== false,
                  velMed: (typeof v.vel_media_serv === 'number') ? v.vel_media_serv : null,
-                 velMax: (typeof v.vel_max_serv === 'number') ? v.vel_max_serv : null };
+                 velMax: (typeof v.vel_max_serv === 'number') ? v.vel_max_serv : null,
+                 reparos: avs[placa] || [], resolvidos: Number(v.resolvidas) || 0 };
       });
     } catch(e){ console.warn('Telemetria da Frota indisponivel:', e); return []; }
   }
@@ -4439,11 +4450,41 @@ function backupAlocadoEm(nome, parkId){
     const oc = t.ocioso == null ? '—' : (naoConfiavel ? '⚠ não confiável' : horasMin(t.ocioso));
     const ocCls = naoConfiavel ? 'frota-tel-duvida' : ((t.ocioso != null && !t.ociosoOk) ? 'frota-tel-ruim' : '');
     const ocTit = naoConfiavel ? ' title="Registrou ' + horasMin(t.ocioso) + ' na semana, acima de ' + OCIOSO_LIMITE_H + 'h: provável defeito do rastreador"' : '';
-    return '<div class="frota-cond">👤 ' + (t.condutor ? escapeHtml(t.condutor) : '<span class="frota-muted">condutor não informado</span>') + '</div>' +
-           '<div class="frota-tel" title="Telemetria Kratos da semana (dashboard de Frota)">' +
-             '<span class="' + ocCls + '"' + ocTit + '>Ocioso: <b>' + oc + '</b></span> · ' +
-             'Vel. média: <b>' + (t.velMed == null ? '—' : t.velMed + ' km/h') + '</b> · ' +
-             'Vel. máx: <b>' + (t.velMax == null ? '—' : t.velMax + ' km/h') + '</b></div>';
+    /* v1.14.0 (15/12/2026): em lista, um item por linha (antes era texto corrido). */
+    return '<ul class="frota-tel" title="Telemetria Kratos da semana (dashboard de Frota)">' +
+             '<li class="frota-cond">👤 Condutor: <b>' + (t.condutor ? escapeHtml(t.condutor) : '<span class="frota-muted">não informado</span>') + '</b></li>' +
+             '<li class="' + ocCls + '"' + ocTit + '>Ocioso: <b>' + oc + '</b></li>' +
+             '<li>Vel. média: <b>' + (t.velMed == null ? '—' : t.velMed + ' km/h') + '</b></li>' +
+             '<li>Vel. máx: <b>' + (t.velMax == null ? '—' : t.velMax + ' km/h') + '</b></li>' +
+           '</ul>';
+  }
+  /* v1.14.0 (15/12/2026): lista de reparos por veiculo, com icone de resolvido ou nao.
+     ❌ = reparo em aberto (nome + acao, da aba de avarias do dashboard de Frota);
+     ✅ = reparos ja resolvidos (o dashboard de Frota so informa a quantidade, sem o nome).
+     Veiculo sem nenhum reparo registrado nao mostra a lista. */
+  function normRep(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^[\d.\s-]+/, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function mesmoReparo(det, tipo){
+    const a = normRep(det), b = normRep(tipo);
+    if (!a || !b) return false;
+    if (a.indexOf(b) !== -1 || b.indexOf(a) !== -1) return true;
+    const pal = b.split(' ').filter(function(w){ return w.length >= 4; });
+    return pal.length > 0 && pal.every(function(w){ return (' ' + a + ' ').indexOf(' ' + w + ' ') !== -1; });
+  }
+  /* abertos: [{tipo, acao, prazo}] (avarias) ; extras: [{rot, det, prazo, title}] (Plano de Acao/checklist
+     que NAO estao nas avarias) ; resolvidos: numero. Devolve '' quando nao ha nada. */
+  function listaReparos(abertos, extras, qtdRes){
+    if (!abertos.length && !extras.length && !qtdRes) return '';
+    let h = '<div class="frota-sub">🔧 Reparos</div><ul class="frota-rep">';
+    abertos.forEach(function(r){
+      h += '<li class="rep-aberto" title="Em aberto">❌ <b>' + escapeHtml(r.tipo) + '</b>' + (r.acao ? ' <span class="frota-muted">— ' + escapeHtml(r.acao) + '</span>' : '') +
+           (r.prazo ? ' <span class="frota-muted">· ' + escapeHtml(r.prazo) + '</span>' : '') + '</li>';
+    });
+    extras.forEach(function(x){
+      h += '<li class="rep-aberto" title="' + escapeHtml(x.title || 'Em aberto') + '">❌ <b>' + escapeHtml(x.rot) + ':</b> ' + escapeHtml(x.det) +
+           (x.prazo ? ' <span class="frota-muted">· ' + escapeHtml(x.prazo) + '</span>' : '') + '</li>';
+    });
+    if (qtdRes > 0) h += '<li class="rep-ok" title="O dashboard de Frota informa só a quantidade de reparos resolvidos">✅ ' + qtdRes + (qtdRes > 1 ? ' reparos resolvidos' : ' reparo resolvido') + '</li>';
+    return h + '</ul>';
   }
   async function loadFrota(){
     try{
@@ -4552,27 +4593,38 @@ function backupAlocadoEm(nome, parkId){
       placas.forEach(function(pl){
         const v = porPlaca[pl];
         h += '<div class="frota-veic"><b>' + escapeHtml(v.placa) + '</b>' + (v.loc ? ' <span class="frota-muted">' + escapeHtml(v.loc) + '</span>' : '') + linhaTelemetria(telPorPlaca[pl]);
-        const linhas = FROTA_CATS.filter(function(c){ return v.cats[c.k]; });
-        if (!linhas.length){ h += '<div class="frota-ok">✔ Sem problemas</div>'; }
-        linhas.forEach(function(c){
+        /* v1.14.0: uma lista so (🔧 Reparos). Avarias abertas + itens do Plano de Acao/checklist;
+           item do Plano de Acao que e o mesmo reparo de uma avaria nao repete (so empresta o prazo). */
+        const tel = telPorPlaca[pl] || {};
+        const resolv = /RESOLVID|CONCLU|FINALIZ/i;
+        const abertos = (tel.reparos || []).filter(function(r){ return !resolv.test(r.situacao); }).map(function(r){ return { tipo: r.tipo, acao: r.acao, prazo: null }; });
+        const extras = [];
+        FROTA_CATS.filter(function(c){ return v.cats[c.k]; }).forEach(function(c){
           const info = v.cats[c.k];
           const todos = info.itens.join(' ').toUpperCase();
+          if (c.k === 'lat' || c.k === 'mec'){
+            info.itens.forEach(function(det){
+              const av = abertos.find(function(r){ return mesmoReparo(det, r.tipo); });
+              if (av){ if (!av.prazo) av.prazo = info.prazo; return; }
+              extras.push({ rot: c.rot, det: det.replace(/^[\d.\s-]+/, ''), prazo: info.prazo });
+            });
+            return;
+          }
           let st;
           if (c.k === 'rev'){
             const km = todos.match(/VENCE EM ([\d.]+) KM/);
             st = /VENCID|ESTOURAD|ALÉM|ALEM|CHECKLIST/.test(todos) ? 'VENCIDA' : (km ? 'vence em ' + km[1] + ' km' : 'pendente');
           } else if (c.k === 'pneu'){
             st = 'TROCAR';
-          } else if (c.k === 'troca'){
-            st = 'agendada';
           } else {
-            const n = info.itens.length;
-            st = n + (c.k === 'lat' ? (n > 1 ? ' reparos' : ' reparo') : (n > 1 ? ' problemas' : ' problema'));
+            st = 'agendada';
           }
-          h += '<div class="frota-item frota-' + c.k + '" title="' + escapeHtml(info.itens.join(' • ')) + '">' +
-               '<span class="frota-rot">' + c.rot + ':</span> <span class="frota-det">' + escapeHtml(st) + '</span>' +
-               (info.prazo ? ' <span class="frota-muted">· ' + escapeHtml(info.prazo) + '</span>' : '') + '</div>';
+          extras.push({ rot: c.rot, det: st, prazo: info.prazo, title: info.itens.join(' • ') });
         });
+        const qtdRes = (tel.reparos || []).filter(function(r){ return resolv.test(r.situacao); }).length || (tel.resolvidos || 0);
+        const lista = listaReparos(abertos, extras, Math.max(qtdRes, tel.resolvidos || 0));
+        h += lista;
+        if (!abertos.length && !extras.length){ h += '<div class="frota-ok">✔ Sem problemas</div>'; }
         h += '</div>';
       });
       el.innerHTML = h;
