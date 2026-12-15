@@ -15,6 +15,13 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.13.0 — 15/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): aviso de ociosidade "não confiável" no quadro "Veículos / Frota"**
+- Carro com mais de **24 horas de motor ocioso na semana** mostra "Ocioso: ⚠ não confiável" (em amarelo) no lugar do número, porque esse valor indica defeito do rastreador. Caso atual: UHS5E92 (Sandrelino, Oitis MCU EQ. 1), que registrou 114h23.
+- Passando o mouse no aviso, aparece o valor registrado e o motivo.
+- É automático: outro carro com o mesmo defeito ganha o aviso sozinho, e o aviso some quando o número voltar ao normal. Limite na constante `OCIOSO_LIMITE_H` do HTML.
+- Condutor e velocidades não mudam. Só na Reunião Diária; o dashboard de Frota continua mostrando o número original.
+
 ### v1.12.3 — 15/12/2026
 **Checklists de veículo: separação automática por semana religada**
 - `ORGANIZAR_CHECKLISTS` volta a valer "1" na rodada que publica (agenda de hora em hora ou dry_run=false), agora com o token de escrita da v1.12.2. No dry run continua só mostrando o que faria.

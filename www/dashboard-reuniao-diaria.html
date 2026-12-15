@@ -379,6 +379,7 @@
   .frota-tel{font-size:12px; color:var(--muted); margin:1px 0 2px;}
   .frota-tel b{color:var(--text); font-weight:600; font-size:inherit;}
   .frota-tel .frota-tel-ruim, .frota-tel .frota-tel-ruim b{color:var(--nok);}
+  .frota-tel .frota-tel-duvida, .frota-tel .frota-tel-duvida b{color:var(--warn); cursor:help;}
   .frota-sub{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:6px 0 3px;}
   .frota-acao{font-size:12.5px; color:var(--text); padding:2px 0 2px 7px; border-left:3px solid var(--line); margin-bottom:3px;}
   .frota-acao.emerg{border-left-color:var(--nok);}
@@ -4428,13 +4429,19 @@ function backupAlocadoEm(nome, parkId){
     } catch(e){ console.warn('Telemetria da Frota indisponivel:', e); return []; }
   }
   function horasMin(h){ const t = Math.round(h * 60); return Math.floor(t / 60) + 'h' + String(t % 60).padStart(2, '0'); }
+  const OCIOSO_LIMITE_H = 24;
   function linhaTelemetria(t){
     if (!t) return '';
-    const oc = t.ocioso == null ? '—' : horasMin(t.ocioso);
-    const ocCls = (t.ocioso != null && !t.ociosoOk) ? ' frota-tel-ruim' : '';
+    /* v1.13.0 (15/12/2026): ocioso acima de OCIOSO_LIMITE_H horas na semana = defeito do
+       rastreador (ex.: UHS5E92 do Sandrelino, 114h23). Mostra "⚠ não confiável" no lugar do
+       numero; o valor registrado fica no title. Volta ao normal sozinho quando o numero cair. */
+    const naoConfiavel = t.ocioso != null && t.ocioso > OCIOSO_LIMITE_H;
+    const oc = t.ocioso == null ? '—' : (naoConfiavel ? '⚠ não confiável' : horasMin(t.ocioso));
+    const ocCls = naoConfiavel ? 'frota-tel-duvida' : ((t.ocioso != null && !t.ociosoOk) ? 'frota-tel-ruim' : '');
+    const ocTit = naoConfiavel ? ' title="Registrou ' + horasMin(t.ocioso) + ' na semana, acima de ' + OCIOSO_LIMITE_H + 'h: provável defeito do rastreador"' : '';
     return '<div class="frota-cond">👤 ' + (t.condutor ? escapeHtml(t.condutor) : '<span class="frota-muted">condutor não informado</span>') + '</div>' +
            '<div class="frota-tel" title="Telemetria Kratos da semana (dashboard de Frota)">' +
-             '<span class="' + ocCls.trim() + '">Ocioso: <b>' + oc + '</b></span> · ' +
+             '<span class="' + ocCls + '"' + ocTit + '>Ocioso: <b>' + oc + '</b></span> · ' +
              'Vel. média: <b>' + (t.velMed == null ? '—' : t.velMed + ' km/h') + '</b> · ' +
              'Vel. máx: <b>' + (t.velMax == null ? '—' : t.velMax + ' km/h') + '</b></div>';
   }
