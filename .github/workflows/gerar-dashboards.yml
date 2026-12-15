@@ -56,10 +56,11 @@ jobs:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
-          # 15/12/2026 (v1.12.2): token de escrita (o mesmo do historico-cronograma) so para criar pasta/mover
-          # checklists. Separacao de volta em SIMULACAO ("0") ate conferir o log; a v1.12.3 religa.
+          # 15/12/2026 (v1.12.2): token de escrita (o mesmo do historico-cronograma) so para criar pasta/mover checklists.
           DROPBOX_WRITE_REFRESH_TOKEN: ${{ secrets.DROPBOX_WRITE_REFRESH_TOKEN }}
-          ORGANIZAR_CHECKLISTS: "0"
+          # 15/12/2026 (v1.12.3): move checklists soltos para CHECKLIST W<n> so na rodada que publica
+          # (agenda ou dry_run=false); no dry run so mostra no log o que faria.
+          ORGANIZAR_CHECKLISTS: ${{ (github.event_name == 'schedule' || github.event.inputs.dry_run == 'false') && '1' || '0' }}
         run: python tools/stage_dropbox.py baixar "$WS"
 
       - name: Rodar o gerador
