@@ -424,6 +424,33 @@ async function sincronizar(){
   const D=DATAx();if(!D)return;
   if(sigDados(d)!==sigDados(D)){SYNCN++;if(SYNCN>3){SYNCPAUSA=Date.now()+300000;SYNCN=0;return;}aplicarFresco(d);}else SYNCN=0;
  }finally{SYNCING=false;}}
+/* ===== renomear projeto no card do cronograma (Bloco 3, so ADMIN) -- 15/12/2026, Robson. No layout novo o cabecalho antigo (h2 editavel) fica oculto; aqui o nome do cabecalho novo vira editavel. Mesma gravacao do rdo-equipes.js (updateCell NomeParque); o servidor so aceita ADMIN e Bloco 3. ===== */
+(function(){
+  if(window.__rdcNome)return;window.__rdcNome=1;
+  const ehAdmin=()=>{try{const i=window.EWAuth&&window.EWAuth.info?window.EWAuth.info():null;return !!(i&&i.perfil==='ADMIN');}catch(e){return false;}};
+  const antes=new WeakMap();
+  const st=document.createElement('style');st.textContent='.rdc-nome-edit{cursor:text;border-bottom:1px dashed rgba(255,255,255,.45)}.rdc-nome-edit:hover{border-bottom-color:#2e9e6b}.rdc-nome-edit:focus{outline:2px solid #2e9e6b;outline-offset:2px;border-bottom-color:transparent}';document.head.appendChild(st);
+  function aviso(msg,ok){const d=document.createElement('div');d.textContent=msg;d.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:100000;color:#fff;padding:10px 16px;border-radius:8px;font:600 13px sans-serif;max-width:640px;box-shadow:0 6px 18px rgba(0,0,0,.45);background:'+(ok?'#1f6b47':'#7a1f1f');document.body.appendChild(d);setTimeout(()=>d.remove(),5000);}
+  const SEL='#b3 .panel[data-parkid] .rdc .nl>.nome';
+  function marcar(){if(!ehAdmin())return;document.querySelectorAll(SEL).forEach(n=>{if(n.getAttribute('contenteditable')!=='true'){n.setAttribute('contenteditable','true');n.classList.add('rdc-nome-edit');n.title='Editar nome do projeto (só administrador). Enter para salvar, Esc para cancelar.';n.spellcheck=false;}});}
+  document.addEventListener('focus',e=>{const h=e.target;if(h&&h.matches&&h.matches('.rdc-nome-edit'))antes.set(h,h.textContent.trim());},true);
+  document.addEventListener('keydown',e=>{const h=e.target;if(!h||!h.matches||!h.matches('.rdc-nome-edit'))return;if(e.key==='Enter'){e.preventDefault();h.blur();}else if(e.key==='Escape'){e.preventDefault();h.textContent=antes.get(h)||h.textContent;h.blur();}},true);
+  document.addEventListener('blur',e=>{
+    const h=e.target;if(!h||!h.matches||!h.matches('.rdc-nome-edit'))return;
+    const pn=h.closest('.panel'),velho=antes.get(h)||'',novo=h.textContent.replace(/\s+/g,' ').trim().toUpperCase();
+    if(!pn)return;
+    if(!novo){h.textContent=velho;aviso('Nome do projeto não pode ficar vazio.');return;}
+    if(novo===velho.toUpperCase()){h.textContent=velho;return;}
+    h.textContent=novo;
+    Promise.resolve(G('apiPost')({action:'updateCell',sheet:'RD_Parques',row:Number(pn.dataset.row),parkId:pn.dataset.parkid,field:'NomeParque',value:novo,autoUnblank:false})).then(r=>{
+      if(r&&r.ok!==false){antes.set(h,novo);try{const D=G('DATA');((D&&D.parques)||[]).forEach(x=>{if(x&&x.ParkID===pn.dataset.parkid)x.NomeParque=novo;});}catch(er){}aviso('Nome do projeto salvo: '+novo,true);return;}
+      h.textContent=velho;const m=r&&r.motivo;
+      aviso(m==='NEGADO'?'Só o administrador pode renomear projetos.':m==='SO_BLOCO_3'?'Só dá para renomear projetos do Bloco 3.':m==='LINHA_MUDOU'?'A tela está desatualizada. Recarregue (Ctrl+F5) e tente de novo.':'Não foi possível salvar o nome ('+(m||'erro')+').');
+    }).catch(()=>{h.textContent=velho;aviso('Sem conexão: o nome não foi salvo.');});
+  },true);
+  let ag=0;new MutationObserver(()=>{if(ag)return;ag=requestAnimationFrame(()=>{ag=0;marcar();});}).observe(document.body,{childList:true,subtree:true});
+  let n=0;const t=setInterval(()=>{marcar();if(++n>60)clearInterval(t);},1000);
+})();
 function iniciar(){
   varrer();carregarContatos();setInterval(()=>{sincronizar().catch(()=>{});},30000);
   ['b2','b3'].forEach(id=>{const c=document.getElementById(id);if(!c)return;new MutationObserver(()=>varrer()).observe(c,{childList:true});});
