@@ -193,11 +193,11 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
 <div class="kpis" id="kpisEnvios">
   <div class="kpi">
     <div class="label">Total 2026</div>
-    <div class="n" id="kpiTotal">844</div>
+    <div class="n" id="kpiTotal">852</div>
   </div>
   <div class="kpi kpi-fill-blue">
     <div class="label">Requisições Almoxarifado 2026</div>
-    <div class="n" id="kpiAlmox">844</div>
+    <div class="n" id="kpiAlmox">852</div>
   </div>
   <div class="kpi kpi-fill-green">
     <div class="label">Entregues 2026 (Log.)</div>
@@ -213,10 +213,10 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
   <h2>Resumo — Requisições em Aberto 2026</h2>
   <p class="panel-note">Situações que ainda aguardam ação (Almoxarifado ou Logística)</p>
   <div class="aberto" id="abertoBadges">
-    <div class="aberto-badge"><div class="n" id="abEmSeparacao">4</div><div class="l">Em separação</div></div>
-    <div class="aberto-badge"><div class="n" id="abAguardandoColeta">24</div><div class="l">Aguardando coleta</div></div>
+    <div class="aberto-badge"><div class="n" id="abEmSeparacao">6</div><div class="l">Em separação</div></div>
+    <div class="aberto-badge"><div class="n" id="abAguardandoColeta">30</div><div class="l">Aguardando coleta</div></div>
     <div class="aberto-badge warn"><div class="n" id="abEmTrajeto">0</div><div class="l">Em trajeto</div></div>
-    <div class="aberto-badge total"><div class="n" id="abTotal">28</div><div class="l">Total em aberto</div></div>
+    <div class="aberto-badge total"><div class="n" id="abTotal">36</div><div class="l">Total em aberto</div></div>
   </div>
 </div>
 
@@ -243,7 +243,7 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
 
   <div class="collapsible" id="acaoBody">
   <div class="aberto" style="max-width:620px; margin:6px 0 16px">
-    <div class="aberto-badge"><div class="n" id="acaoCountAlmox">28</div><div class="l">Ações Almoxarifado</div></div>
+    <div class="aberto-badge"><div class="n" id="acaoCountAlmox">36</div><div class="l">Ações Almoxarifado</div></div>
     <div class="aberto-badge"><div class="n" id="acaoCountLog">0</div><div class="l">Ações Logística</div></div>
     <div class="aberto-badge warn"><div class="n" id="acaoCountAssinatura">5</div><div class="l">Aguardando Assinatura</div></div>
   </div>
@@ -281,6 +281,14 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
     <tr><td>OITIS MCU 1</td><td>QUÍMICOS E CONSUMÍVEIS - OITIS MCU 1</td><td>EVAIR</td><td>14/12/2026</td><td></td><td>AGUARDANDO COLETA</td></tr>
     <tr><td>OITIS MCU 2</td><td>QUÍMICOS - OITIS MCU 2</td><td>EVAIR</td><td>14/12/2026</td><td></td><td>AGUARDANDO COLETA</td></tr>
     <tr><td>TUCANO</td><td>QUÍMICOS - JOÃO PAULO</td><td>EVAIR</td><td>17/12/2026</td><td></td><td>AGUARDANDO COLETA</td></tr>
+    <tr><td>VAMP&VPA</td><td>QUÍMICOS E CONSUMÍVEIS - VAMP&VPA</td><td>EVAIR</td><td>04/01/2027</td><td></td><td>AGUARDANDO COLETA</td></tr>
+    <tr><td>VDB</td><td>QUÍMICOS E CONSUMÍVEIS - VDB</td><td>EVAIR</td><td>04/01/2027</td><td></td><td>AGUARDANDO COLETA</td></tr>
+    <tr><td>JANDAÍRA</td><td>QUÍMICOS E CONSUMÍVEIS - JANDAÍRA</td><td>EVAIR</td><td>04/01/2027</td><td></td><td>AGUARDANDO COLETA</td></tr>
+    <tr><td>JANDAÍRA 2</td><td>QUÍMICOS E CONSUMÍVEIS - JANDAÍRA 2</td><td>EVAIR</td><td>04/01/2027</td><td></td><td>AGUARDANDO COLETA</td></tr>
+    <tr><td>LDV I&II</td><td>QUÍMICOS E CONSUMÍVEIS - LDV I&II</td><td>EVAIR</td><td>15/12/2026</td><td></td><td>AGUARDANDO COLETA</td></tr>
+    <tr><td>VERSA</td><td>QUÍMICOS E CONSUMÍVEIS - VERSA</td><td>EVAIR</td><td>04/01/2027</td><td></td><td>AGUARDANDO COLETA</td></tr>
+    <tr><td>CHAPADINHA</td><td>CONSUMÍVEIS (CADEADOS LOTO) - CHAPADINHA</td><td>EVAIR</td><td>17/12/2026</td><td></td><td>A SEPARAR</td></tr>
+    <tr><td>CHAPADINHA 2</td><td>CONSUMÍVEIS (CADEADOS LOTO) - CHAPADINHA 2</td><td>EVAIR</td><td>17/12/2026</td><td></td><td>A SEPARAR</td></tr>
     </tbody>
   </table>
   </div>
@@ -317,7 +325,7 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
 
 <script>
   var evolucaoMeses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-  var evolucaoReq = [100, 83, 106, 76, 58, 84, 38, 42, 54, 73, 71, 59];
+  var evolucaoReq = [100, 83, 106, 76, 58, 84, 38, 42, 54, 73, 71, 62];
   var evolucaoEnt = [92, 76, 103, 72, 58, 74, 34, 30, 48, 72, 65, 31];
   new Chart(document.getElementById("chartEvolucao"), {
     type:"line",
