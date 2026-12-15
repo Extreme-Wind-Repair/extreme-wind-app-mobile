@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.12.1 — 15/12/2026
+**Checklists de veículo: separação por semana ligada**
+- `ORGANIZAR_CHECKLISTS` passa a valer "1" na rodada que publica (agenda ou dry_run=false): os checklists soltos vão para `CHECKLIST/CHECKLIST W<n>` de verdade. No dry run continua só mostrando no log o que faria.
+- Teste antes de ligar (dry run 49534606730): 13 checklists iriam para a W51; o de 10/12 (quinta) fica solto.
+
 ### v1.12.0 — 15/12/2026
 **Checklists de veículo: separação automática por semana e busca do painel de Frota de volta**
 - A ferramenta de campo grava todo checklist de veículo solto em `CHECKLIST+TELEMETRIA PDF`. Agora o workflow **Gerar dashboards** move cada um para `CHECKLIST/CHECKLIST W<n>` pela regra do Robson (sexta a terça = semana ISO da segunda). Checklists de quarta/quinta, sem data no nome, com mais de 21 dias ou de outro ano ficam soltos e aparecem no log com o motivo. Nunca sobrescreve nem apaga. **Nesta versão a separação roda só em simulação** (`ORGANIZAR_CHECKLISTS: "0"`: mostra no log o que faria); a v1.12.1 liga de verdade.
