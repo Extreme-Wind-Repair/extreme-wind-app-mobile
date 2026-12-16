@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consumo da API</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--turbina:#055384;--extreme:#016596;--ardosia:#4A6791;--ceu:#3477C3;--nevoa:#9CC7E8;--gelo:#E1EEF6;--noite:#03456F;--grafite:#1E2B38;--cinza:#5E6B7A;--ok:#2E7D32;--aviso:#B26A00;--erro:#B3261E;--degrade:linear-gradient(135deg,#055384,#016596,#2F6E9C)}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--grafite);font-family:'Open Sans',Arial,sans-serif;font-size:14px}
+.faixa{background:var(--degrade);color:#fff;padding:18px 24px}
+.faixa h1{margin:0;font:800 20px Montserrat,Arial,sans-serif;text-transform:uppercase;letter-spacing:.3px}
+.faixa p{margin:4px 0 0;font-style:italic;opacity:.9}
+.wrap{padding:20px 24px;max-width:1200px;margin:0 auto}
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+button{font:700 12px Montserrat,Arial,sans-serif;background:var(--extreme);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
+button:hover{background:var(--turbina)}
+.sel{display:inline-block;padding:4px 10px;border-radius:99px;font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase}
+.sel.on{background:#E3F3E5;color:var(--ok)}.sel.off{background:#FBE9E7;color:var(--erro)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--gelo);border-left:4px solid var(--extreme);border-radius:10px;padding:14px}
+.kpi .r{font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase;color:var(--extreme)}
+.kpi .v{font:800 26px Montserrat,Arial,sans-serif;color:var(--noite);margin-top:4px}
+.kpi .s{color:var(--cinza);font-size:12px;margin-top:2px}
+h2{font:700 14px Montserrat,Arial,sans-serif;color:var(--noite);margin:22px 0 4px;text-transform:uppercase}
+h2::after{content:"";display:block;width:36px;height:3px;background:var(--ceu);margin-top:5px;border-radius:2px}
+.card{background:#fff;border:1px solid var(--nevoa);border-radius:10px;padding:14px;margin-top:10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase;color:var(--extreme);text-align:left;padding:6px 8px;border-bottom:2px solid var(--nevoa)}
+td{padding:6px 8px;border-bottom:1px solid #eef3f7}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:5px;background:var(--gelo);overflow:hidden}.bar i{display:block;height:100%;background:var(--ceu)}.bar i.w{background:var(--aviso)}.bar i.e{background:var(--erro)}
+.nota{color:var(--cinza);font-size:12px;margin-top:6px}
+.msg{padding:14px;border-radius:10px;background:#FFF4E5;color:#7A4B00;margin:14px 0}
+input[type=number]{width:90px;padding:6px;border:1px solid var(--nevoa);border-radius:6px;font:inherit}
+svg text{font:10px 'Open Sans',Arial,sans-serif;fill:var(--cinza)}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--cinza);margin-top:6px}.leg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="faixa"><h1>Tecnologia da Informação · Consumo da API</h1><p>Tudo que passa pela chave da Anthropic no Painel Geral.</p></div>
+<div class="wrap">
+  <div class="barra">
+    <button id="bAtu">Atualizar</button>
+    <span id="estado"></span>
+    <span class="nota" id="quando"></span>
+  </div>
+  <div id="msg"></div>
+  <div id="conteudo" hidden>
+    <div class="grid" id="kpis"></div>
+
+    <h2>Tokens por dia (últimos 30 dias)</h2>
+    <div class="card"><div id="grafico"></div>
+      <div class="leg"><span><b style="background:#3477C3"></b>Entrada</span><span><b style="background:#055384"></b>Saída</span></div></div>
+
+    <h2>O que consome a chave</h2>
+    <div class="card"><table id="tAcoes"></table>
+      <p class="nota">Só aparece aqui o que passa pela ponte do portal. Qualquer outro uso da mesma chave (outro sistema, teste manual, outro computador) só aparece no Console da Anthropic.</p></div>
+
+    <h2>Por ação · por modelo · por usuário (30 dias)</h2>
+    <div class="card"><table id="tAcao"></table></div>
+    <div class="card"><table id="tModelo"></table></div>
+    <div class="card"><table id="tUsuario"></table><p class="nota">"WA" é o Chico Ventânia (WhatsApp). Os demais números são matrículas de quem acionou pelo portal.</p></div>
+
+    <h2>Custo estimado</h2>
+    <div class="card">
+      <p class="nota" style="margin-top:0">Preço por 1 milhão de tokens, em dólares. Não sei os preços atuais: preencha com a tabela do Console da Anthropic. Fica salvo só neste navegador.</p>
+      <div id="precos"></div>
+      <div id="custo" style="margin-top:10px"></div>
+    </div>
+
+    <h2>Erros e bloqueios (30 dias)</h2>
+    <div class="card"><table id="tErros"></table></div>
+
+    <h2>Últimas chamadas</h2>
+    <div class="card"><table id="tUlt"></table><p class="nota">O log não guarda o texto das mensagens, só quem chamou, a ação, o modelo e os tokens.</p></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var URL_BACKEND='https://script.google.com/macros/s/AKfycbxRBVgyZWN74VcswYUfMTfEXQEdz91Y0WFXfrZqFXeprtpjSugzVJ0dMbrNrd_JCTgjiw/exec';
+  var K_TOK='ew_tok';
+  function ler(k){try{var v=sessionStorage.getItem(k);if(v!==null)return v}catch(e){}try{return localStorage.getItem(k)}catch(e){return null}}
+  function fmt(n){return Number(n||0).toLocaleString('pt-BR')}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function el(id){return document.getElementById(id)}
+  var D=null;
+
+  function pedir(){
+    el('msg').innerHTML='';
+    var tok=ler(K_TOK);
+    if(!tok){el('msg').innerHTML='<div class="msg">Sessão não encontrada. Abra esta tela pelo Painel Geral, já logado.</div>';return}
+    el('quando').textContent='Carregando…';
+    fetch(URL_BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'iaConsumo',token:tok}),redirect:'follow'})
+      .then(function(r){return r.text()}).then(function(t){var r;try{r=JSON.parse(t)}catch(e){r={ok:false,motivo:'RESPOSTA_INVALIDA'}}return r})
+      .catch(function(){return {ok:false,motivo:'SEM_REDE'}})
+      .then(function(r){
+        el('quando').textContent='';
+        if(!r||!r.ok){
+          var m={NEGADO:'Esta tela é só para administradores.',SESSAO:'Sessão vencida. Entre de novo no Painel Geral.',ACAO_INVALIDA:'O servidor ainda não tem o painel de consumo (falta publicar a nova versão do Apps Script).',SEM_REDE:'Sem conexão com o servidor.',RESPOSTA_INVALIDA:'Resposta inesperada do servidor.'}[r&&r.motivo]||('Não foi possível carregar ('+esc(r&&r.motivo)+').');
+          el('msg').innerHTML='<div class="msg">'+m+'</div>';el('conteudo').hidden=true;return}
+        D=r;desenhar();
+      });
+  }
+
+  function linhaBarra(v,max,cls){var p=max>0?Math.min(100,Math.round(v*100/max)):0;return '<div class="bar"><i class="'+(cls||(p>=90?'e':p>=70?'w':''))+'" style="width:'+p+'%"></i></div>'}
+
+  function tab(id,cab,linhas,vazio){
+    var h='<tr>'+cab.map(function(c,i){return '<th'+(c.n?' class="n"':'')+'>'+c.t+'</th>'}).join('')+'</tr>';
+    if(!linhas.length)h+='<tr><td colspan="'+cab.length+'" class="nota">'+(vazio||'Sem registros.')+'</td></tr>';
+    else h+=linhas.map(function(l){return '<tr>'+l.map(function(c,i){return '<td'+(cab[i].n?' class="n"':'')+'>'+c+'</td>'}).join('')+'</tr>'}).join('');
+    el(id).innerHTML=h;
+  }
+
+  function precos(){try{return JSON.parse(localStorage.getItem('ew_ia_precos')||'{}')}catch(e){return {}}}
+  function salvarPrecos(o){try{localStorage.setItem('ew_ia_precos',JSON.stringify(o))}catch(e){}}
+
+  function desenhar(){
+    el('conteudo').hidden=false;
+    el('estado').innerHTML='<span class="sel '+(D.ia_ativa?'on':'off')+'">IA '+(D.ia_ativa?'ligada':'desligada')+'</span> <span class="sel '+(D.chave_configurada?'on':'off')+'">chave '+(D.chave_configurada?'configurada':'não configurada')+'</span>';
+    el('quando').textContent='Atualizado em '+D.atualizado;
+    var tot={c:0,e:0,i:0,o:0};Object.keys(D.dias).forEach(function(k){var x=D.dias[k];tot.c+=x.chamadas;tot.e+=x.erros;tot.i+=x.tin;tot.o+=x.tout});
+    var pct=function(a,b){return b>0?Math.round(a*100/b)+'% do limite':''};
+    el('kpis').innerHTML=
+      kpi('Tokens hoje',fmt(D.hoje.tokens),pct(D.hoje.tokens,D.limites.tokens_dia)+' · limite '+fmt(D.limites.tokens_dia))+
+      kpi('Tokens hoje (WhatsApp)',fmt(D.hoje.tokens_wa),pct(D.hoje.tokens_wa,D.limites.tokens_wa_dia)+' · limite '+fmt(D.limites.tokens_wa_dia))+
+      kpi('Chamadas (30 dias)',fmt(tot.c),fmt(tot.e)+' com erro ou bloqueio')+
+      kpi('Tokens (30 dias)',fmt(tot.i+tot.o),'entrada '+fmt(tot.i)+' · saída '+fmt(tot.o));
+
+    grafico();
+    tab('tAcoes',[{t:'Ação'},{t:'Quem pode chamar'},{t:'Modelo'},{t:'Limite/dia',n:1},{t:'Entrada máx.',n:1},{t:'Saída máx.',n:1}],
+      D.acoes.map(function(a){return [esc(a.acao),a.servico?'Chico (WhatsApp)':'Editores (portal)',esc(a.modelo),fmt(a.lim_dia),fmt(a.max_entrada)+' car.',fmt(a.max_saida)+' tok.']}));
+    var mk=function(o,nome){return Object.keys(o).sort(function(a,b){return (o[b].tin+o[b].tout)-(o[a].tin+o[a].tout)}).map(function(k){var x=o[k];return [esc(k),fmt(x.chamadas),fmt(x.erros),fmt(x.tin),fmt(x.tout),fmt(x.tin+x.tout)]})};
+    var cab=function(n){return [{t:n},{t:'Chamadas',n:1},{t:'Erros',n:1},{t:'Entrada',n:1},{t:'Saída',n:1},{t:'Total',n:1}]};
+    tab('tAcao',cab('Ação'),mk(D.por_acao));tab('tModelo',cab('Modelo'),mk(D.por_modelo));tab('tUsuario',cab('Usuário'),mk(D.por_usuario));
+    tab('tErros',[{t:'Motivo'},{t:'Ocorrências',n:1}],Object.keys(D.erros).sort(function(a,b){return D.erros[b]-D.erros[a]}).map(function(k){return [esc(k),fmt(D.erros[k])]}),'Nenhum erro ou bloqueio nos últimos 30 dias.');
+    tab('tUlt',[{t:'Quando'},{t:'Quem'},{t:'Ação'},{t:'Modelo'},{t:'Entrada',n:1},{t:'Saída',n:1},{t:'Resultado'}],
+      D.ultimos.map(function(u){return [esc(u.quando),esc(u.quem),esc(u.acao),esc(u.modelo),fmt(u.tin),fmt(u.tout),u.ok?'OK':'<span style="color:var(--erro)">'+esc(u.detalhe||'erro')+'</span>']}),'Nenhuma chamada registrada ainda.');
+    custo();
+  }
+  function kpi(r,v,s){return '<div class="kpi"><div class="r">'+r+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'}
+
+  function grafico(){
+    var dias=[],hoje=new Date();
+    for(var i=29;i>=0;i--){var d=new Date(hoje.getTime()-i*86400000);dias.push(d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2))}
+    var max=1;dias.forEach(function(k){var x=D.dias[k];if(x)max=Math.max(max,x.tin+x.tout)});
+    var W=900,H=180,bw=W/30,s='<svg viewBox="0 0 '+W+' '+(H+24)+'" width="100%" role="img" aria-label="Tokens por dia">';
+    dias.forEach(function(k,i){var x=D.dias[k]||{tin:0,tout:0},hi=Math.round(x.tin*H/max),ho=Math.round(x.tout*H/max),X=i*bw+3;
+      s+='<rect x="'+X+'" y="'+(H-hi-ho)+'" width="'+(bw-6)+'" height="'+hi+'" fill="#3477C3"><title>'+k+': entrada '+fmt(x.tin)+'</title></rect>';
+      s+='<rect x="'+X+'" y="'+(H-ho)+'" width="'+(bw-6)+'" height="'+ho+'" fill="#055384"><title>'+k+': saída '+fmt(x.tout)+'</title></rect>';
+      if(i%5===0)s+='<text x="'+X+'" y="'+(H+14)+'">'+k.slice(8)+'/'+k.slice(5,7)+'</text>'});
+    s+='<text x="0" y="10">'+fmt(max)+'</text></svg>';
+    el('grafico').innerHTML=s;
+  }
+
+  function custo(){
+    var P=precos(),modelos=Object.keys(D.por_modelo);
+    D.acoes.forEach(function(a){if(modelos.indexOf(a.modelo)<0)modelos.push(a.modelo)});
+    el('precos').innerHTML='<table><tr><th>Modelo</th><th class="n">Entrada (US$/1M)</th><th class="n">Saída (US$/1M)</th></tr>'+
+      modelos.map(function(m){var p=P[m]||{};return '<tr><td>'+esc(m)+'</td><td class="n"><input type="number" step="0.01" min="0" data-m="'+esc(m)+'" data-t="i" value="'+(p.i==null?'':p.i)+'"></td><td class="n"><input type="number" step="0.01" min="0" data-m="'+esc(m)+'" data-t="o" value="'+(p.o==null?'':p.o)+'"></td></tr>'}).join('')+'</table>';
+    Array.prototype.forEach.call(el('precos').querySelectorAll('input'),function(inp){inp.addEventListener('change',function(){var P2=precos();var m=inp.dataset.m;P2[m]=P2[m]||{};P2[m][inp.dataset.t]=inp.value===''?null:Number(inp.value);salvarPrecos(P2);calc()})});
+    calc();
+  }
+  function calc(){
+    var P=precos(),tot=0,falta=[];
+    Object.keys(D.por_modelo).forEach(function(m){var x=D.por_modelo[m],p=P[m];if(!p||p.i==null||p.o==null){falta.push(m);return}tot+=x.tin*p.i/1e6+x.tout*p.o/1e6});
+    el('custo').innerHTML='<b>Estimativa dos últimos 30 dias: US$ '+tot.toFixed(4)+'</b>'+(falta.length?'<div class="nota">Sem preço para: '+falta.map(esc).join(', ')+' (não entram na soma).</div>':'')+'<div class="nota">É uma estimativa a partir dos tokens registrados. O valor que vale é o da fatura no Console da Anthropic.</div>';
+  }
+  el('bAtu').addEventListener('click',pedir);
+  pedir();
+})();
+</script>
+</body>
+</html>

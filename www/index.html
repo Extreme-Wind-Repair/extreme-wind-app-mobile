@@ -206,6 +206,8 @@
       <div class="menu-item" data-view="calibracao"><span class="ic">&#128295;</span> Calibração</div>
       <div class="menu-item" data-view="radar-campo"><span class="ic">&#128225;</span> Radar de Campo</div>
       <div class="menu-item" data-view="estoque"><span class="ic">&#128230;</span> Estoque EPI &amp; MP</div>
+      <div class="menu-label" id="menuTiLabel" style="display:none">Tecnologia da Informação</div>
+      <div class="menu-item" id="menuConsumoApi" data-view="consumo-api" style="display:none"><span class="ic">&#129302;</span> Consumo da API</div>
     </nav>
 
     <div class="sidebar-footer">
@@ -347,12 +349,30 @@
       <iframe id="view-medicao" src="medicao/dash_ranking_horas.html" title="Ranking de Horas dos Técnicos"></iframe>
       <iframe id="view-ehs-painel" src="ehs/painel-seguranca.html" title="Painel de Segurança"></iframe>
       <iframe id="view-estoque" src="estoque/index.html" title="Estoque EPI e Matéria-Prima"></iframe>
+      <iframe id="view-consumo-api" src="dashboard-consumo-api.html" title="Consumo da API"></iframe>
     </div>
   </main>
 </div>
 
 <script>
   console.log("EW-APP-SCRIPT-BOOT-OK");
+
+  /* Consumo da API: o item de menu so aparece para quem o servidor autoriza (IA_PAINEL_MATRICULAS). A trava real e no servidor. */
+  (function(){
+    var tentativas = 0;
+    function tok(){ try { return sessionStorage.getItem("ew_tok") || localStorage.getItem("ew_tok"); } catch(e){ return null; } }
+    function perguntar(){
+      var t = tok();
+      if (!t) { if (++tentativas < 40) setTimeout(perguntar, 3000); return; }
+      fetch("https://script.google.com/macros/s/AKfycbxRBVgyZWN74VcswYUfMTfEXQEdz91Y0WFXfrZqFXeprtpjSugzVJ0dMbrNrd_JCTgjiw/exec",
+        { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "iaConsumo", soAcesso: true, token: t }), redirect: "follow" })
+        .then(function(r){ return r.text(); })
+        .then(function(x){ var j = null; try { j = JSON.parse(x); } catch(e){}
+          if (j && j.ok && j.acesso) { document.getElementById("menuTiLabel").style.display = ""; document.getElementById("menuConsumoApi").style.display = ""; } })
+        .catch(function(){});
+    }
+    perguntar();
+  })();
 
   const TITLES = {
     home: { title: "Início", path: "Extreme Wind / Painel Geral" },
@@ -374,7 +394,8 @@
     contratacao: { title: "Contratação e Convocação", path: "Extreme Wind / Painel Geral / RH/DP / Contratação e Convocação" },
     "ehs-painel": { title: "Painel de Segurança", path: "Extreme Wind / Painel Geral / SEGURANÇA/EHS / Painel de Segurança" },
     medicao: { title: "Ranking de Horas", path: "Extreme Wind / Painel Geral / Medição / Ranking de Horas" },
-    estoque: { title: "Estoque EPI & Matéria-Prima", path: "Extreme Wind / Painel Geral / Almoxarifado / Estoque EPI & Matéria-Prima" }
+    estoque: { title: "Estoque EPI & Matéria-Prima", path: "Extreme Wind / Painel Geral / Almoxarifado / Estoque EPI & Matéria-Prima" },
+    "consumo-api": { title: "Consumo da API", path: "Extreme Wind / Painel Geral / Tecnologia da Informação / Consumo da API" }
   };
 
   function showView(view){
@@ -399,6 +420,7 @@
     document.getElementById("view-ehs-painel").classList.toggle("active", view === "ehs-painel");
     document.getElementById("view-medicao").classList.toggle("active", view === "medicao");
     document.getElementById("view-estoque").classList.toggle("active", view === "estoque");
+    document.getElementById("view-consumo-api").classList.toggle("active", view === "consumo-api");
     document.getElementById("topTitle").textContent = TITLES[view].title;
     document.getElementById("topPath").textContent = TITLES[view].path;
   }
