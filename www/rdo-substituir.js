@@ -377,7 +377,7 @@ bx.innerHTML = '<h3>Card criado</h3><div class="rds-msg">O card de <b>' + esc(ST
 function criarCardTec(L) {
 var D = G('DATA'), ap = G('apiPost'), nome = ST.novo.nome, id = 'b3-tec-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
 var J = { tipo: 'tec-todos', tecnico: nome, abertura: hojeISO(), clis: ST.clis, projs: L.map(function (p) { return { id: p.ParkID, n: nomeParque(p), c: String(p.Fabricante || '') }; }), apr: {}, et: {}, ed: {}, atv: ST.atvNome || '', abr: ST.abr || '' };
-var tpl = { ParkID: id, Bloco: 'b3', Ordem: 999, Fabricante: '', NomeParque: 'TÉCNICO · ' + nome, Supervisor: '', Cliente: '', Cidade: '', Estado: '', Cintos: '', Status: 'standby', ColunasEquipe: 'Nome — Estado,Certificação,Observação', Placeholder: false };
+var tpl = { ParkID: id, Bloco: 'b3', Ordem: 999, Fabricante: '', NomeParque: 'TÉCNICO · ' + nome, Supervisor: '', Cliente: '', Cidade: '', Estado: '', Cintos: '', Status: '', ColunasEquipe: 'Nome — Estado,Certificação,Observação', Placeholder: false };
 return Promise.resolve(ap({ action: 'addRow', sheet: 'RD_Parques', template: tpl })).then(function (r) {
 if (!r || r.ok === false) throw new Error((r && r.error) || 'erro ao criar o card');
 var row = r.result && r.result.newRow, p = {}; Object.keys(tpl).forEach(function (k) { p[k] = tpl[k]; }); p.Cronograma = JSON.stringify(J); p._row = row;
