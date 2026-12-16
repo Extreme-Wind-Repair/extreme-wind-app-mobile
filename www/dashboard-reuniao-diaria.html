@@ -1669,7 +1669,7 @@
           '') : '') +
         '</div>' +
         '<div class="status-col">' +
-          '<select class="status-select st-' + p.Status + '" data-field="Status">' + statusOptions + '</select>' +
+          (p.Bloco === 'b1' ? '<select class="status-select st-' + p.Status + '" data-field="Status">' + statusOptions + '</select>' : '') + /* 16/12/2026 (Robson): status do RDO da equipe so no Bloco 1; nao influencia Gantt nem dashboards */
           (comRdo ? (
           '<div class="rdo-resumo-box" data-rdo-resumo-box data-parkname="' + escapeHtml(p.NomeParque) + '"></div>' +
           '<div class="ehs-box ehs-col-dir" data-ehs-box data-parkname="' + escapeHtml(p.NomeParque) + '">' +
