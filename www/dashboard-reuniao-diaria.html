@@ -3145,7 +3145,7 @@ function backupAlocadoEm(nome, parkId){
     const uniqueSuffix = Date.now().toString(36) + '-' + PARK_SEQ + '-' + Math.random().toString(36).slice(2, 6);
     return {
       ParkID: bloco + '-novo-' + uniqueSuffix, Bloco: bloco, Ordem: 999, Fabricante:'GE', NomeParque:'Novo Parque',
-      Tipo:'', Card:'', Supervisor:'', Cliente:'', Data:'', EHS:'', Condicao:'', Status:'standby',
+      Tipo:'', Card:'', Supervisor:'', Cliente:'', Data:'', EHS:'', Condicao:'', Status:'',
       ColunasEquipe:'Nome — Estado,Certificação,Observação', Placeholder:true, _row: null
     };
   }
@@ -3343,7 +3343,7 @@ function backupAlocadoEm(nome, parkId){
       const uniqueSuffix = Date.now().toString(36) + '-' + PARK_SEQ + '-' + Math.random().toString(36).slice(2, 6);
       const p = {
         ParkID: 'b3-novo-' + uniqueSuffix, Bloco: 'b3', Ordem: 999, Fabricante: (window.__npFab || 'GE'), NomeParque: nomeProjeto,
-        Tipo:'', Card:'', Supervisor: supervisor, Cliente: cliente, Cidade: '', Estado: '', Data:'', EHS:'', Condicao:'', Cintos: cintosNP, Status:'standby',
+        Tipo:'', Card:'', Supervisor: supervisor, Cliente: cliente, Cidade: '', Estado: '', Data:'', EHS:'', Condicao:'', Cintos: cintosNP, Status:'',
         ColunasEquipe:'Nome — Estado,Certificação,Observação', Placeholder:false, _row: null
       };
       const resp = await apiPost({ action:'addRow', sheet:'RD_Parques', template:{
@@ -6207,6 +6207,6 @@ function backupAlocadoEm(nome, parkId){
 </script>
 <!-- RD-CRONOGRAMA (03/12/2026, Robson): novo layout dos Blocos 2 e 3. Para desligar, remova esta linha. -->
 <script src="rdo-cronograma.js?v=20261215a"></script>
-<script src="rdo-substituir.js?v=20261209j"></script>
+<script src="rdo-substituir.js?v=20261216a"></script>
 <script src="rdo-perfil.js?v=20261211r"></script>
 </body></html>
