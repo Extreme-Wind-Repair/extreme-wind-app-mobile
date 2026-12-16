@@ -7,36 +7,41 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--turbina:#055384;--extreme:#016596;--ardosia:#4A6791;--ceu:#3477C3;--nevoa:#9CC7E8;--gelo:#E1EEF6;--noite:#03456F;--grafite:#1E2B38;--cinza:#5E6B7A;--ok:#2E7D32;--aviso:#B26A00;--erro:#B3261E;--degrade:linear-gradient(135deg,#055384,#016596,#2F6E9C)}
+/* tema: noturno = padrao do portal (chave 'reuniaoTheme' via ew-tema.js); diurno = body.light-mode */
+:root{--bg:#1E2B38;--panel:#03456F;--panel2:#055384;--line:#055384;--text:#E1EEF6;--muted:#9CC7E8;--h:#FFFFFF;--vk:#E1EEF6;--rot:#9CC7E8;--kpibg:#03456F;--rowline:rgba(156,199,232,.18);--c1:#9CC7E8;--c2:#3477C3;--selon-bg:#12372a;--selon:#7ED68A;--seloff-bg:#4a1f1c;--seloff:#FF9C94;--msgbg:#4a3511;--msgtx:#FFD18A;--inbg:#1E2B38;--okc:#7ED68A;--errc:#FF9C94}
+body.light-mode{--bg:#FFFFFF;--panel:#FFFFFF;--panel2:#E1EEF6;--line:#9CC7E8;--text:#1E2B38;--muted:#5E6B7A;--h:#03456F;--vk:#03456F;--rot:#016596;--kpibg:#E1EEF6;--rowline:#eef3f7;--c1:#3477C3;--c2:#055384;--selon-bg:#E3F3E5;--selon:#2E7D32;--seloff-bg:#FBE9E7;--seloff:#B3261E;--msgbg:#FFF4E5;--msgtx:#7A4B00;--inbg:#FFFFFF;--okc:#2E7D32;--errc:#B3261E}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--grafite);font-family:'Open Sans',Arial,sans-serif;font-size:14px}
-.faixa{background:var(--degrade);color:#fff;padding:18px 24px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Open Sans',Arial,sans-serif;font-size:14px}
+.faixa{background:var(--degrade);color:#fff;padding:14px 16px}
 .faixa h1{margin:0;font:800 20px Montserrat,Arial,sans-serif;text-transform:uppercase;letter-spacing:.3px}
 .faixa p{margin:4px 0 0;font-style:italic;opacity:.9}
-.wrap{padding:20px 24px;max-width:1200px;margin:0 auto}
+.wrap{padding:14px 16px;width:100%}
 .barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 button{font:700 12px Montserrat,Arial,sans-serif;background:var(--extreme);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
 button:hover{background:var(--turbina)}
 .sel{display:inline-block;padding:4px 10px;border-radius:99px;font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase}
-.sel.on{background:#E3F3E5;color:var(--ok)}.sel.off{background:#FBE9E7;color:var(--erro)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
-.kpi{background:var(--gelo);border-left:4px solid var(--extreme);border-radius:10px;padding:14px}
-.kpi .r{font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase;color:var(--extreme)}
-.kpi .v{font:800 26px Montserrat,Arial,sans-serif;color:var(--noite);margin-top:4px}
-.kpi .s{color:var(--cinza);font-size:12px;margin-top:2px}
-h2{font:700 14px Montserrat,Arial,sans-serif;color:var(--noite);margin:22px 0 4px;text-transform:uppercase}
+.sel.on{background:var(--selon-bg);color:var(--selon)}.sel.off{background:var(--seloff-bg);color:var(--seloff)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--kpibg);border-left:4px solid var(--extreme);border-radius:10px;padding:14px}
+.kpi .r{font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase;color:var(--rot)}
+.kpi .v{font:800 26px Montserrat,Arial,sans-serif;color:var(--vk);margin-top:4px}
+.kpi .s{color:var(--muted);font-size:12px;margin-top:2px}
+h2{font:700 14px Montserrat,Arial,sans-serif;color:var(--h);margin:18px 0 4px;text-transform:uppercase}
 h2::after{content:"";display:block;width:36px;height:3px;background:var(--ceu);margin-top:5px;border-radius:2px}
-.card{background:#fff;border:1px solid var(--nevoa);border-radius:10px;padding:14px;margin-top:10px;overflow-x:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:10px;overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th{font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase;color:var(--extreme);text-align:left;padding:6px 8px;border-bottom:2px solid var(--nevoa)}
-td{padding:6px 8px;border-bottom:1px solid #eef3f7}
+th{font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase;color:var(--rot);text-align:left;padding:6px 8px;border-bottom:2px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--rowline)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.bar{height:10px;border-radius:5px;background:var(--gelo);overflow:hidden}.bar i{display:block;height:100%;background:var(--ceu)}.bar i.w{background:var(--aviso)}.bar i.e{background:var(--erro)}
-.nota{color:var(--cinza);font-size:12px;margin-top:6px}
-.msg{padding:14px;border-radius:10px;background:#FFF4E5;color:#7A4B00;margin:14px 0}
-input[type=number]{width:90px;padding:6px;border:1px solid var(--nevoa);border-radius:6px;font:inherit}
-svg text{font:10px 'Open Sans',Arial,sans-serif;fill:var(--cinza)}
-.leg{display:flex;gap:14px;font-size:12px;color:var(--cinza);margin-top:6px}.leg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.bar{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden}.bar i{display:block;height:100%;background:var(--ceu)}.bar i.w{background:#E0A030}.bar i.e{background:#E5645A}
+.nota{color:var(--muted);font-size:12px;margin-top:6px}
+.msg{padding:14px;border-radius:10px;background:var(--msgbg);color:var(--msgtx);margin:14px 0}
+input[type=number]{width:90px;padding:6px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--inbg);color:var(--text)}
+svg text{font:10px 'Open Sans',Arial,sans-serif;fill:var(--muted)}
+.bi{fill:var(--c1)}.bo{fill:var(--c2)}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}.leg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 </style>
+<script src="ew-tema.js"></script>
 </head>
 <body>
 <div class="faixa"><h1>Tecnologia da Informação · Consumo da API</h1><p>Tudo que passa pela chave da Anthropic no Painel Geral.</p></div>
@@ -52,7 +57,7 @@ svg text{font:10px 'Open Sans',Arial,sans-serif;fill:var(--cinza)}
 
     <h2>Tokens por dia (últimos 30 dias)</h2>
     <div class="card"><div id="grafico"></div>
-      <div class="leg"><span><b style="background:#3477C3"></b>Entrada</span><span><b style="background:#055384"></b>Saída</span></div></div>
+      <div class="leg"><span><b style="background:var(--c1)"></b>Entrada</span><span><b style="background:var(--c2)"></b>Saída</span></div></div>
 
     <h2>O que consome a chave</h2>
     <div class="card"><table id="tAcoes"></table>
@@ -137,7 +142,7 @@ svg text{font:10px 'Open Sans',Arial,sans-serif;fill:var(--cinza)}
     tab('tAcao',cab('Ação'),mk(D.por_acao));tab('tModelo',cab('Modelo'),mk(D.por_modelo));tab('tUsuario',cab('Usuário'),mk(D.por_usuario));
     tab('tErros',[{t:'Motivo'},{t:'Ocorrências',n:1}],Object.keys(D.erros).sort(function(a,b){return D.erros[b]-D.erros[a]}).map(function(k){return [esc(k),fmt(D.erros[k])]}),'Nenhum erro ou bloqueio nos últimos 30 dias.');
     tab('tUlt',[{t:'Quando'},{t:'Quem'},{t:'Ação'},{t:'Modelo'},{t:'Entrada',n:1},{t:'Saída',n:1},{t:'Resultado'}],
-      D.ultimos.map(function(u){return [esc(u.quando),esc(u.quem),esc(u.acao),esc(u.modelo),fmt(u.tin),fmt(u.tout),u.ok?'OK':'<span style="color:var(--erro)">'+esc(u.detalhe||'erro')+'</span>']}),'Nenhuma chamada registrada ainda.');
+      D.ultimos.map(function(u){return [esc(u.quando),esc(u.quem),esc(u.acao),esc(u.modelo),fmt(u.tin),fmt(u.tout),u.ok?'OK':'<span style="color:var(--errc)">'+esc(u.detalhe||'erro')+'</span>']}),'Nenhuma chamada registrada ainda.');
     custo();
   }
   function kpi(r,v,s){return '<div class="kpi"><div class="r">'+r+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'}
@@ -148,8 +153,8 @@ svg text{font:10px 'Open Sans',Arial,sans-serif;fill:var(--cinza)}
     var max=1;dias.forEach(function(k){var x=D.dias[k];if(x)max=Math.max(max,x.tin+x.tout)});
     var W=900,H=180,bw=W/30,s='<svg viewBox="0 0 '+W+' '+(H+24)+'" width="100%" role="img" aria-label="Tokens por dia">';
     dias.forEach(function(k,i){var x=D.dias[k]||{tin:0,tout:0},hi=Math.round(x.tin*H/max),ho=Math.round(x.tout*H/max),X=i*bw+3;
-      s+='<rect x="'+X+'" y="'+(H-hi-ho)+'" width="'+(bw-6)+'" height="'+hi+'" fill="#3477C3"><title>'+k+': entrada '+fmt(x.tin)+'</title></rect>';
-      s+='<rect x="'+X+'" y="'+(H-ho)+'" width="'+(bw-6)+'" height="'+ho+'" fill="#055384"><title>'+k+': saída '+fmt(x.tout)+'</title></rect>';
+      s+='<rect x="'+X+'" y="'+(H-hi-ho)+'" width="'+(bw-6)+'" height="'+hi+'" class="bi"><title>'+k+': entrada '+fmt(x.tin)+'</title></rect>';
+      s+='<rect x="'+X+'" y="'+(H-ho)+'" width="'+(bw-6)+'" height="'+ho+'" class="bo"><title>'+k+': saída '+fmt(x.tout)+'</title></rect>';
       if(i%5===0)s+='<text x="'+X+'" y="'+(H+14)+'">'+k.slice(8)+'/'+k.slice(5,7)+'</text>'});
     s+='<text x="0" y="10">'+fmt(max)+'</text></svg>';
     el('grafico').innerHTML=s;
