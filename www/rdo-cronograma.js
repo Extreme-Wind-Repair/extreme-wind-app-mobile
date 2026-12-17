@@ -416,7 +416,7 @@ async function conflito(sheet,row,field,antes){
  aviso('Esta vaga foi alterada por outra pessoa. A tela foi atualizada; refaça a troca se ainda for necessária.');
  aplicarFresco(d);return true;}
 function sigDados(x){return JSON.stringify([(x.equipe||[]).map(r=>[r._row,r.ParkID,r.Ordem,r.Val1]),(x.aprovados||[]).map(r=>[r._row,r.ParkID,r.Ordem,r.Nome]),(x.parques||[]).map(r=>[r._row,r.ParkID,r.Cronograma])]);}
-async function sincronizar(){
+async function sincronizarFresco(){
  if(SYNCING||document.hidden||PENDG>0||Date.now()<SYNCPAUSA||Date.now()-ULTG<10000)return;
  const ae=document.activeElement;if(ae&&(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)||ae.isContentEditable))return;
   SYNCING=true;
@@ -452,7 +452,7 @@ async function sincronizar(){
   let n=0;const t=setInterval(()=>{marcar();if(++n>60)clearInterval(t);},1000);
 })();
 function iniciar(){
-  varrer();carregarContatos();setInterval(()=>{sincronizar().catch(()=>{});},30000);
+  varrer();carregarContatos();setInterval(()=>{sincronizarFresco().catch(()=>{});},30000);
   ['b2','b3'].forEach(id=>{const c=document.getElementById(id);if(!c)return;new MutationObserver(()=>varrer()).observe(c,{childList:true});});
 }
 window.RDCron={varrer,versao:1,estado(id){const S=ESTADOS[id];return S?{tit:S.tit.map(t=>t?t.nome:null),bkp:S.bkp.map(t=>t?t.nome:null),ge:!!S.ge}:null;},async trocar(id,bi,ti){const S=ESTADOS[id];if(!S)return false;P=S;await trocar(S,bi,ti);return true;},async retirar(id,g,ti,mot){const S=ESTADOS[id];if(!S)return false;P=S;await retirar(S,g,ti,mot);return true;},async substituir(id,g,ti,mot,nome){const S=ESTADOS[id];if(!S)return false;P=S;await retirar(S,g,ti,mot);P=S;await indicar(S,g,ti,nome);return true;},desligar(){document.querySelectorAll('.rdc').forEach(h=>{h.closest('.panel').classList.remove('rdc-on','rdc-old');h.remove();});}};
