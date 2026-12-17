@@ -150,7 +150,8 @@ svg text{font:10px 'Open Sans',Arial,sans-serif;fill:var(--muted)}
   function grafico(){
     var dias=[],hoje=new Date();
     for(var i=29;i>=0;i--){var d=new Date(hoje.getTime()-i*86400000);dias.push(d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2))}
-    var max=1;dias.forEach(function(k){var x=D.dias[k];if(x)max=Math.max(max,x.tin+x.tout)});
+    var max=1,temDado=false;dias.forEach(function(k){var x=D.dias[k];if(x&&(x.tin+x.tout)>0){temDado=true;max=Math.max(max,x.tin+x.tout)}});
+    if(!temDado){el('grafico').innerHTML='<div class="nota" style="padding:28px 8px;text-align:center">Sem uso registrado nos últimos 30 dias. Testes feitos direto no editor do Apps Script só entram depois da correção de 17/12.</div>';return}
     var W=900,H=180,bw=W/30,s='<svg viewBox="0 0 '+W+' '+(H+24)+'" width="100%" role="img" aria-label="Tokens por dia">';
     dias.forEach(function(k,i){var x=D.dias[k]||{tin:0,tout:0},hi=Math.round(x.tin*H/max),ho=Math.round(x.tout*H/max),X=i*bw+3;
       s+='<rect x="'+X+'" y="'+(H-hi-ho)+'" width="'+(bw-6)+'" height="'+hi+'" class="bi"><title>'+k+': entrada '+fmt(x.tin)+'</title></rect>';
