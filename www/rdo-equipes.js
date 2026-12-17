@@ -310,7 +310,7 @@
         if (f0) {
           var at0 = ATIVIDADES.filter(function (x) { return x[0] === f0.atv; })[0], cl0 = CLIENTES.filter(function (x) { return x[0] === f0.cli; })[0];
           if (f0.abr === 'brasil' && f0.uf) campos.Estado = f0.uf;
-          if (f0.dur) campos.Duracao = f0.dur; if (String(f0.qtd) === '2') campos.Cronograma = JSON.stringify({ v: 1, n: 2 });
+          if (f0.dur) campos.Duracao = f0.dur;
           if (f0.cid) campos.Cidade = f0.cid;
           if (false) {   /* 02/12/2026 (Robson): Card nao e mais usado */
             var nc = f0.card;
