@@ -244,7 +244,7 @@ function html(S){
   h+='<div class="row"><div class="lc"><span class="id">0</span><span class="tt">Montagem da equipe <i>(2 dias após criar o card)</i></span><span style="font:600 10px \'Open Sans\';color:var(--cinza)">'+fmt(S.abertura).slice(0,5)+' a '+fmt(mFim).slice(0,5)+'</span></div><div class="trk"><div class="bar" style="background:var(--gelo);border:1px solid var(--ceu);'+L(S.abertura,mFim)+'"></div><span class="lb" style="left:'+pos(idx(mFim)+1)+'%">equipe definida até '+fmt(mFim).slice(0,5)+'</span></div></div>';
   const grupo=(t,g,i,cs)=>{
     const tit=g==='t',rot=tit?'Tec.'+(i+1):'Backup '+(i+1);
-    if(!t){if(TR1||(tit&&i>=(S.n||3)))return '';return '<div class="row vazio"><div class="lc"><span class="num" style="background:#9aa7b4">'+(tit?i+1:'B')+'</span><span class="tt">'+(tit?'Vaga livre':'Vaga de backup livre')+'</span><button class="sec" data-ind="1" data-g="'+g+'" data-t="'+i+'">Indicar técnico</button></div><div class="trk"></div></div>';}
+    if(!t){if(TR1||i>=(S.n||3))return '';return '<div class="row vazio"><div class="lc"><span class="num" style="background:#9aa7b4">'+(tit?i+1:'B')+'</span><span class="tt">'+(tit?'Vaga livre':'Vaga de backup livre')+'</span><button class="sec" data-ind="1" data-g="'+g+'" data-t="'+i+'">Indicar técnico</button></div><div class="trk"></div></div>';}
     const ef=t.et.filter(e=>e.st!=='rep'),nf=ef.filter(e=>e.feito).length,tl=cs.some(r=>r.late);let cur=cs.findIndex(r=>r.ativa);if(cur<0)cur=t.et.length-1;
     const prog='<span class="prg'+(tl?' lt':' ok')+'">'+(tl?'<span class="sino">!</span>':'')+nf+'/'+ef.length+' etapas</span><span class="acts"><button class="rtr" data-rt="1" data-g="'+g+'" data-t="'+i+'" title="Retirar o técnico do processo">Retirar</button>'+(tit?'<button class="rtr rsw" data-sw="1" data-g="t" data-t="'+i+'" title="Trocar de lugar com um backup (o técnico vai para o backup)">Trocar c/ backup</button>':'<button class="rtr rsw" data-sw="1" data-g="b" data-t="'+i+'" title="Subir para o time principal">Subir p/ titular</button>')+'</span>';
     let s='<div class="row gh'+(tit?'':' bk')+'"><div class="lc"><button class="tg" data-tg="1" data-g="'+g+'" data-t="'+i+'" title="'+(t.open?'Recolher':'Expandir')+'">'+(t.open?'−':'+')+'</button><span class="num">'+(tit?i+1:'B')+'</span>'+nomeHtml(t.nome)+prog+'</div><div class="trk"><span class="dot" style="left:'+pos(idx(t.esc)+.5)+'%;margin-left:-5px"></span><span class="esc">Escolhido em <input class="dt" type="date" value="'+t.esc+'" data-g="'+g+'" data-t="'+i+'" data-k="esc"></span></div></div>';
@@ -277,7 +277,7 @@ function html(S){
     return s;
   };
   h+='<div class="sect">Titulares ('+(S.n||3)+' vagas)</div>';S.tit.forEach((t,i)=>h+=grupo(t,'t',i,cT[i]));
-  h+='<div class="sect">Backups (3 vagas sempre reservadas)</div>';S.bkp.forEach((t,i)=>h+=grupo(t,'b',i,cB[i]));
+  h+='<div class="sect">Backups ('+(S.n||3)+' vagas sempre reservadas)</div>';S.bkp.forEach((t,i)=>h+=grupo(t,'b',i,cB[i]));
   let ov='';for(let i=0;i<N;i++){const wd=new Date(ms(d0)+i*DIA).getUTCDay();if(wd===0||wd===6)ov+='<div class="we" style="left:'+pos(i)+'%;width:'+w(1)+'%"></div>';}
   ov+='<div class="hj" style="left:'+pos(idx(hoje)+.5)+'%"></div>';
   if(proj)ov+='<div class="it" style="left:'+pos(idx(proj)+.5)+'%"><span>'+(faltam>0?'Integração planejada (parcial) ':'Integração planejada ')+fmt(proj).slice(0,5)+'</span></div>';
