@@ -15,6 +15,15 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.15.0 — 17/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): cores nas velocidades e reparos como aviso amarelo no quadro "Veículos / Frota"**
+- **Vel. média:** até 40 km/h verde; acima de 40 amarelo; a partir de 50 vermelho.
+- **Vel. máx:** até 100 km/h verde; acima de 100 amarelo; a partir de 130 vermelho.
+- **Ocioso (total da semana):** até 59 min verde; de 1h00 a 1h29 amarelo; a partir de 1h30 vermelho (constante `OCIOSO_FAIXA_MIN` no HTML). O aviso "⚠ não confiável" continua igual.
+- **Reparos em aberto:** ⚠️ em amarelo, com fundo e barra amarelos, sem datas (as datas escritas no próprio texto da ação, como "(18/12)", também saem). ✅ resolvidos continuam em verde.
+- Mesmo reparo vindo da avaria e do Plano de Ação não se repete quando os dois citam a mesma peça (ex.: "Freio ruim…" e "manutenção no freio").
+- Nada é gravado em planilha.
+
 ### v1.14.0 — 15/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): condutor e telemetria em lista no quadro "Veículos / Frota"**
 - Abaixo de cada placa, um item por linha em vez de texto corrido: **👤 Condutor**, **Ocioso**, **Vel. média** e **Vel. máx**.

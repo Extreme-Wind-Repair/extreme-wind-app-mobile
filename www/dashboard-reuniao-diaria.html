@@ -384,6 +384,12 @@
   .frota-rep li{line-height:1.35; margin:1px 0;}
   .frota-rep li b{font-size:inherit; font-weight:600; color:var(--text);}
   .frota-rep li.rep-ok{color:var(--ok);}
+  .frota-rep li.rep-aberto{color:var(--warn); background:rgba(216,154,43,.12); border-left:3px solid var(--warn); border-radius:3px; padding:2px 6px; margin:3px 0;}
+  .frota-rep li.rep-aberto b{color:var(--warn); font-weight:700;}
+  .frota-tel li.tel-v b, .frota-tel li.tel-v::before{color:var(--ok);}
+  .frota-tel li.tel-a b, .frota-tel li.tel-a::before{color:var(--warn);}
+  .frota-tel li.tel-r b, .frota-tel li.tel-r::before{color:var(--nok);}
+  .frota-tel li.tel-v::before, .frota-tel li.tel-a::before, .frota-tel li.tel-r::before{content:'●'; font-size:10px; top:2px;}
   .frota-tel b{color:var(--text); font-weight:600; font-size:inherit;}
   .frota-tel .frota-tel-ruim, .frota-tel .frota-tel-ruim b{color:var(--nok);}
   .frota-tel .frota-tel-duvida, .frota-tel .frota-tel-duvida b{color:var(--warn); cursor:help;}
@@ -4450,38 +4456,64 @@ function backupAlocadoEm(nome, parkId){
     const oc = t.ocioso == null ? '—' : (naoConfiavel ? '⚠ não confiável' : horasMin(t.ocioso));
     const ocCls = naoConfiavel ? 'frota-tel-duvida' : ((t.ocioso != null && !t.ociosoOk) ? 'frota-tel-ruim' : '');
     const ocTit = naoConfiavel ? ' title="Registrou ' + horasMin(t.ocioso) + ' na semana, acima de ' + OCIOSO_LIMITE_H + 'h: provável defeito do rastreador"' : '';
-    /* v1.14.0 (15/12/2026): em lista, um item por linha (antes era texto corrido). */
+    /* v1.14.0 (15/12/2026): em lista, um item por linha (antes era texto corrido).
+       v1.15.0 (17/12/2026): cor por faixa nas velocidades (e no ocioso quando houver faixas). */
+    const ocFaixa = (!ocCls && t.ocioso != null) ? corFaixa(Math.round(t.ocioso * 60), OCIOSO_FAIXA_MIN) : '';
     return '<ul class="frota-tel" title="Telemetria Kratos da semana (dashboard de Frota)">' +
              '<li class="frota-cond">👤 Condutor: <b>' + (t.condutor ? escapeHtml(t.condutor) : '<span class="frota-muted">não informado</span>') + '</b></li>' +
-             '<li class="' + ocCls + '"' + ocTit + '>Ocioso: <b>' + oc + '</b></li>' +
-             '<li>Vel. média: <b>' + (t.velMed == null ? '—' : t.velMed + ' km/h') + '</b></li>' +
-             '<li>Vel. máx: <b>' + (t.velMax == null ? '—' : t.velMax + ' km/h') + '</b></li>' +
+             '<li class="' + (ocCls || ocFaixa) + '"' + ocTit + '>Ocioso: <b>' + oc + '</b></li>' +
+             '<li class="' + corFaixa(t.velMed, VEL_MEDIA_FAIXA) + '">Vel. média: <b>' + (t.velMed == null ? '—' : t.velMed + ' km/h') + '</b></li>' +
+             '<li class="' + corFaixa(t.velMax, VEL_MAX_FAIXA) + '">Vel. máx: <b>' + (t.velMax == null ? '—' : t.velMax + ' km/h') + '</b></li>' +
            '</ul>';
+  }
+  /* v1.15.0 (17/12/2026, pedido do usuário): faixas de cor. amarelo = acima de 'amarelo';
+     vermelho = a partir de 'vermelho'; abaixo disso, verde. Sem valor = sem cor.
+     Vel. média: até 40 verde, >40 amarelo, >=50 vermelho. Vel. máx: até 100 verde, >100 amarelo, >=130 vermelho.
+     Ocioso (em minutos): até 59 verde, de 1h00 a 1h29 amarelo, a partir de 1h30 vermelho. */
+  const VEL_MEDIA_FAIXA = { amarelo: 40, vermelho: 50 };
+  const VEL_MAX_FAIXA = { amarelo: 100, vermelho: 130 };
+  const OCIOSO_FAIXA_MIN = { amarelo: 59, vermelho: 90 };
+  function corFaixa(v, f){
+    if (v == null || !f) return '';
+    if (v >= f.vermelho) return 'tel-r';
+    if (v > f.amarelo) return 'tel-a';
+    return 'tel-v';
   }
   /* v1.14.0 (15/12/2026): lista de reparos por veiculo, com icone de resolvido ou nao.
      ❌ = reparo em aberto (nome + acao, da aba de avarias do dashboard de Frota);
      ✅ = reparos ja resolvidos (o dashboard de Frota so informa a quantidade, sem o nome).
      Veiculo sem nenhum reparo registrado nao mostra a lista. */
   function normRep(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^[\d.\s-]+/, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  /* tira datas escritas no texto ("(18/12)", "18/12/2026", "dia 18/12") -- pedido "sem contar dias" (v1.15.0) */
+  function semDatas(s){
+    return String(s || '').replace(/\(\s*(?:dia\s*)?\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s*\)/gi, '')
+      .replace(/\b(?:dia|até|ate|em|para)?\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/gi, '')
+      .replace(/\s{2,}/g, ' ').replace(/\s*[-–—·,.]\s*$/, '').trim();
+  }
+  /* palavras genericas que nao identificam o reparo */
+  const REP_GENERICAS = ['manutencao','verificar','reparo','reparar','trocar','troca','veiculo','conferir','problema','urgencia','agendar','oficina'];
   function mesmoReparo(det, tipo){
     const a = normRep(det), b = normRep(tipo);
     if (!a || !b) return false;
     if (a.indexOf(b) !== -1 || b.indexOf(a) !== -1) return true;
     const pal = b.split(' ').filter(function(w){ return w.length >= 4; });
-    return pal.length > 0 && pal.every(function(w){ return (' ' + a + ' ').indexOf(' ' + w + ' ') !== -1; });
+    if (pal.length > 0 && pal.every(function(w){ return (' ' + a + ' ').indexOf(' ' + w + ' ') !== -1; })) return true;
+    /* v1.15.0: mesma peca citada nos dois (ex.: "freio ruim..." x "manutencao no freio") = mesmo reparo */
+    const pa = a.split(' ').filter(function(w){ return w.length >= 5 && REP_GENERICAS.indexOf(w) === -1; });
+    return pa.some(function(w){ return (' ' + b + ' ').indexOf(' ' + w + ' ') !== -1; });
   }
   /* abertos: [{tipo, acao, prazo}] (avarias) ; extras: [{rot, det, prazo, title}] (Plano de Acao/checklist
      que NAO estao nas avarias) ; resolvidos: numero. Devolve '' quando nao ha nada. */
   function listaReparos(abertos, extras, qtdRes){
     if (!abertos.length && !extras.length && !qtdRes) return '';
     let h = '<div class="frota-sub">🔧 Reparos</div><ul class="frota-rep">';
+    /* v1.15.0 (17/12/2026): reparo em aberto vira aviso amarelo (⚠️), sem data/prazo. */
     abertos.forEach(function(r){
-      h += '<li class="rep-aberto" title="Em aberto">❌ <b>' + escapeHtml(r.tipo) + '</b>' + (r.acao ? ' <span class="frota-muted">— ' + escapeHtml(r.acao) + '</span>' : '') +
-           (r.prazo ? ' <span class="frota-muted">· ' + escapeHtml(r.prazo) + '</span>' : '') + '</li>';
+      const acao = semDatas(r.acao);
+      h += '<li class="rep-aberto" title="Em aberto">⚠️ <b>' + escapeHtml(semDatas(r.tipo)) + '</b>' + (acao ? ' — ' + escapeHtml(acao) : '') + '</li>';
     });
     extras.forEach(function(x){
-      h += '<li class="rep-aberto" title="' + escapeHtml(x.title || 'Em aberto') + '">❌ <b>' + escapeHtml(x.rot) + ':</b> ' + escapeHtml(x.det) +
-           (x.prazo ? ' <span class="frota-muted">· ' + escapeHtml(x.prazo) + '</span>' : '') + '</li>';
+      h += '<li class="rep-aberto" title="' + escapeHtml(x.title || 'Em aberto') + '">⚠️ <b>' + escapeHtml(x.rot) + ':</b> ' + escapeHtml(semDatas(x.det)) + '</li>';
     });
     if (qtdRes > 0) h += '<li class="rep-ok" title="O dashboard de Frota informa só a quantidade de reparos resolvidos">✅ ' + qtdRes + (qtdRes > 1 ? ' reparos resolvidos' : ' reparo resolvido') + '</li>';
     return h + '</ul>';
