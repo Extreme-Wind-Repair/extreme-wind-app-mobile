@@ -180,17 +180,17 @@ const BTN_MODAL=()=>{let m=document.getElementById('rdcMod');if(!m){m=document.c
 function html(S){
   const p=S.p,hoje=hojeISO();
   const cT=S.tit.map(t=>t?calc(t):null),cB=S.bkp.map(t=>t?calc(t):null);
-  const ativos=S.tit.filter(Boolean),faltam=3-ativos.length;
+  const TR1=String(S.p.ParkID||'').indexOf('b3-troca-')===0;const ativos=S.tit.filter(Boolean),faltam=TR1?(ativos.length?0:1):3-ativos.length;
   const atrasos=[];
   [[S.tit,cT,false],[S.bkp,cB,true]].forEach(([arr,cs,b])=>arr.forEach((t,ti)=>{if(t)cs[ti].forEach((r,i)=>{if(r.late)atrasos.push({t,e:{id:t.et[i].id,t:ETAPAS[t.et[i].k].t},d:r.atraso,b});});}));
   const finais=ativos.map(t=>{const u=[...t.et].reverse().find(e=>e.prazo);return dtOf(t.et[7])&&t.et[7].feito&&t.et[7].feito!=='sd'?t.et[7].feito:(u&&u.prazo)||null;});
   const semPrazo=finais.some(f=>!f);
   const proj=finais.filter(Boolean).reduce((a,b)=>!a||ms(b)>ms(a)?b:a,null);
   const liberada=faltam===0&&ativos.every(t=>t.et[t.et.length-1].feito);
-  let kT='Projeção de integração (equipe completa)',kV,kS='',pz=false;
+  let kT=TR1?'Projeção de integração do técnico':'Projeção de integração (equipe completa)',kV,kS='',pz=false;
   if(faltam>0){kV='Equipe incompleta';kS='faltam '+faltam+' titular'+(faltam>1?'es':'')+' para fechar a equipe de 3'+(proj?' · projeção parcial '+fmt(proj):'');}
   else if(liberada){kV='LIBERADA';kT='Equipe apta para integração';}
-  else if(semPrazo||!proj){kV='Defina os prazos';kS='depende dos prazos dos 3 titulares';}
+  else if(semPrazo||!proj){kV='Defina os prazos';kS=TR1?'depende dos prazos das etapas do técnico':'depende dos prazos dos 3 titulares';}
   else{kV=fmt(proj);kS='data do último titular a ficar liberado';if(S.integOrig&&ms(proj)>ms(S.integOrig)){pz=true;kT='Integração POSTERGADA';kS='era '+fmt(S.integOrig)+' · +'+dias(S.integOrig,proj)+' dias';}}
   if(!S.integOrig&&proj&&faltam===0&&!liberada&&!semPrazo){S.integOrig=proj;}
   const todos=[hoje,S.abertura];
@@ -221,7 +221,7 @@ function html(S){
    +(()=>{const ea=String(p.Especialista||'').trim(),nm=Array.from(new Set(((DATAx()&&DATAx().parques)||[]).map(x=>String(x.Especialista||'').trim().toUpperCase()).filter(Boolean))).sort();
      return '<label title="Especialista do cliente responsável pelo projeto">Especialista<input class="dt tx esp'+(ea?'':' vz')+'" list="rdcEsp" type="text" value="'+esc(ea)+'" data-c="Especialista" placeholder="preencher"></label><datalist id="rdcEsp">'+nm.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>';})()
    +'</div>';
-  const tnames=S.tit.map(t=>t?'<span class="tn">'+esc(curto(t.nome))+' <i>'+t.et.filter(e=>e.feito&&e.st!=='rep').length+'/'+t.et.filter(e=>e.st!=='rep').length+'</i></span>':'<span class="tn vz">vaga livre</span>').join('');
+  const tnames=S.tit.map(t=>t?'<span class="tn">'+esc(curto(t.nome))+' <i>'+t.et.filter(e=>e.feito&&e.st!=='rep').length+'/'+t.et.filter(e=>e.st!=='rep').length+'</i></span>':(TR1?'':'<span class="tn vz">vaga livre</span>')).join('');
   const nPend=atrasos.length;
   const STSPAN='<span class="st '+(nPend?'at':'ok')+'" role="img" aria-label="'+(nPend?'Projeto atrasado':'Projeto dentro do prazo')+'" title="'+(nPend?'ATRASADO · '+nPend+' etapa'+(nPend>1?'s':'')+' atrasada'+(nPend>1?'s':''):'DENTRO DO PRAZO · nenhuma etapa atrasada')+'"></span>';
   let h='<div class="rdc-card'+(S.min?' min':'')+'"><div class="topo"><button class="tg ctg" data-a2="min" title="'+(S.min?'Abrir':'Esconder')+' as informações do projeto">'+(S.min?'+':'−')+'</button>'+'<div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 auto">'+(logo?'<div class="flag"><img src="'+esc(logo)+'" alt="'+esc(p.Fabricante)+'" style="max-width:100%;max-height:100%;object-fit:contain"></div>':'')+'<div class="fab" title="Cliente (fabricante)" style="font:700 10px Montserrat,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2,#5E6B7A);text-align:center;max-width:120px">'+esc(p.Fabricante||'')+'</div><label class="cfl">Cliente final<input class="dt tx" type="text" placeholder="preencher na reunião" value="'+esc(cf)+'" data-c="Cliente" title="Dono do parque. Pode ficar em branco e ser preenchido na reunião."></label><label class="cfl">Cidade/UF<input class="dt tx" type="text" placeholder="ex.: João Câmara/RN" value="'+esc(cidUf)+'" data-c="Cidade"></label></div>'
@@ -244,7 +244,7 @@ function html(S){
   h+='<div class="row"><div class="lc"><span class="id">0</span><span class="tt">Montagem da equipe <i>(2 dias após criar o card)</i></span><span style="font:600 10px \'Open Sans\';color:var(--cinza)">'+fmt(S.abertura).slice(0,5)+' a '+fmt(mFim).slice(0,5)+'</span></div><div class="trk"><div class="bar" style="background:var(--gelo);border:1px solid var(--ceu);'+L(S.abertura,mFim)+'"></div><span class="lb" style="left:'+pos(idx(mFim)+1)+'%">equipe definida até '+fmt(mFim).slice(0,5)+'</span></div></div>';
   const grupo=(t,g,i,cs)=>{
     const tit=g==='t',rot=tit?'Tec.'+(i+1):'Backup '+(i+1);
-    if(!t){return '<div class="row vazio"><div class="lc"><span class="num" style="background:#9aa7b4">'+(tit?i+1:'B')+'</span><span class="tt">'+(tit?'Vaga livre':'Vaga de backup livre')+'</span><button class="sec" data-ind="1" data-g="'+g+'" data-t="'+i+'">Indicar técnico</button></div><div class="trk"></div></div>';}
+    if(!t){if(TR1)return '';return '<div class="row vazio"><div class="lc"><span class="num" style="background:#9aa7b4">'+(tit?i+1:'B')+'</span><span class="tt">'+(tit?'Vaga livre':'Vaga de backup livre')+'</span><button class="sec" data-ind="1" data-g="'+g+'" data-t="'+i+'">Indicar técnico</button></div><div class="trk"></div></div>';}
     const ef=t.et.filter(e=>e.st!=='rep'),nf=ef.filter(e=>e.feito).length,tl=cs.some(r=>r.late);let cur=cs.findIndex(r=>r.ativa);if(cur<0)cur=t.et.length-1;
     const prog='<span class="prg'+(tl?' lt':' ok')+'">'+(tl?'<span class="sino">!</span>':'')+nf+'/'+ef.length+' etapas</span><span class="acts"><button class="rtr" data-rt="1" data-g="'+g+'" data-t="'+i+'" title="Retirar o técnico do processo">Retirar</button>'+(tit?'<button class="rtr rsw" data-sw="1" data-g="t" data-t="'+i+'" title="Trocar de lugar com um backup (o técnico vai para o backup)">Trocar c/ backup</button>':'<button class="rtr rsw" data-sw="1" data-g="b" data-t="'+i+'" title="Subir para o time principal">Subir p/ titular</button>')+'</span>';
     let s='<div class="row gh'+(tit?'':' bk')+'"><div class="lc"><button class="tg" data-tg="1" data-g="'+g+'" data-t="'+i+'" title="'+(t.open?'Recolher':'Expandir')+'">'+(t.open?'−':'+')+'</button><span class="num">'+(tit?i+1:'B')+'</span>'+nomeHtml(t.nome)+prog+'</div><div class="trk"><span class="dot" style="left:'+pos(idx(t.esc)+.5)+'%;margin-left:-5px"></span><span class="esc">Escolhido em <input class="dt" type="date" value="'+t.esc+'" data-g="'+g+'" data-t="'+i+'" data-k="esc"></span></div></div>';
