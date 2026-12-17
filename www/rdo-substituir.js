@@ -153,11 +153,51 @@
     bx.onclick = function (e) {
       if (e.target.closest('.cn')) return fechar();
       var o = e.target.closest('.op'); if (!o) return;
-      ST.sai = itens[+o.dataset.k]; passo3();
+      ST.sai = itens[+o.dataset.k]; if (ST.sai.g === 't' && irmasB1(ST.p).length) passoEscolha(); else passo3();
     };
   }
 
-  /* passo 3: motivo + parametros da busca */
+/* troca entre equipes do mesmo projeto (Bloco 1) - 16/12/2026: faz parte do fluxo Substituir tecnico */
+  function baseNome(n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s*[-\u2013\u2014]?\s*EQ\.?\s*\d+\s*$/, '').replace(/\s+/g, ' ').trim(); }
+  function irmasB1(p) { var D = G('DATA'); if (!p || p.Bloco !== 'b1') return []; var b = baseNome(p.NomeParque); return ((D && D.parques) || []).filter(function (q) { return q && q.Bloco === 'b1' && !q.Placeholder && q.ParkID !== p.ParkID && baseNome(q.NomeParque) === b; }); }
+  function linhasEq(id) { var D = G('DATA'); return ((D && D.equipe) || []).filter(function (e) { return e.ParkID === id; }).sort(function (a, b) { return a.Ordem - b.Ordem; }); }
+  function setarEq(r, campo, valor) { return Promise.resolve(G('apiPost')({ action: 'updateCell', sheet: 'RD_Equipe', row: r._row, field: campo, value: valor })).then(function (resp) { if (resp && resp.ok === false) throw new Error(resp.error || 'o servidor recusou a troca'); r[campo] = valor; }); }
+  function trocarEntre(rA, rB) {
+    var a1 = rA.Val1 || '', am = rA.MobData || '', b1 = rB.Val1 || '', bm = rB.MobData || '', feitos = [];
+    var passos = [[rA, 'Val1', b1, a1], [rA, 'MobData', bm, am], [rB, 'Val1', a1, b1], [rB, 'MobData', am, bm]];
+    return passos.reduce(function (pr, s) { return pr.then(function () { return setarEq(s[0], s[1], s[2]).then(function () { feitos.push(s); }); }); }, Promise.resolve()).catch(function (e) {
+      return feitos.reverse().reduce(function (pr, s) { return pr.then(function () { return setarEq(s[0], s[1], s[3]); }); }, Promise.resolve()).then(function () { throw new Error('Nada foi alterado: ' + e.message); }, function () { throw new Error('Falhou no meio e nao consegui desfazer tudo. Confira a equipe no card: ' + e.message); });
+    });
+  }
+  function passoEscolha() {
+    var ir = irmasB1(ST.p);
+    abrir('<h3>' + esc(nomeParque(ST.p)) + '</h3><p>' + esc(ST.sai.t) + ' · ' + esc(curto(ST.sai.n)) + ' sai. O que fazer?</p><button class="op" data-a="busca"><b>Buscar substituto</b><small>Procurar um técnico livre</small></button>' + ir.map(function (q, i) { return '<button class="op" data-a="troca" data-q="' + i + '"><b>⇄ Trocar com técnico de ' + esc(nomeParque(q)) + '</b><small>Os dois trocam de equipe</small></button>'; }).join('') + '<button class="rds-btn cn">Cancelar</button>');
+    bx.onclick = function (e) {
+      if (e.target.closest('.cn')) return fechar();
+      var o = e.target.closest('.op'); if (!o) return;
+      if (o.dataset.a === 'busca') return passo3();
+      passoTroca(ir[+o.dataset.q]);
+    };
+  }
+  function passoTroca(q) {
+    var rowsQ = linhasEq(q.ParkID), itens = [];
+    rowsQ.forEach(function (r, i) { if (String(r.Val1 || '').trim()) itens.push({ r: r, t: 'Titular ' + (i + 1), n: String(r.Val1).trim() }); });
+    if (!itens.length) { abrir('<h3>' + esc(nomeParque(q)) + '</h3><div class="rds-msg">Esta equipe não tem técnicos.</div><button class="rds-btn cn">Fechar</button>'); bx.onclick = fechar; return; }
+    abrir('<h3>' + esc(nomeParque(q)) + '</h3><p>Quem vem para ' + esc(nomeParque(ST.p)) + ' no lugar de ' + esc(curto(ST.sai.n)) + '?</p>' + itens.map(function (x, k) { return '<button class="op" data-k="' + k + '"><b>' + esc(x.t) + '</b> · ' + esc(curto(x.n)) + '</button>'; }).join('') + '<button class="rds-btn cn">Cancelar</button>');
+    bx.onclick = function (e) {
+      if (e.target.closest('.cn')) return fechar();
+      var o = e.target.closest('.op'); if (!o) return;
+      var x = itens[+o.dataset.k], rA = linhasEq(ST.p.ParkID)[ST.sai.i];
+      if (!rA) { abrir('<h3>Trocar</h3><div class="rds-msg rds-err">Linha da equipe não encontrada.</div><button class="rds-btn cn">Fechar</button>'); bx.onclick = fechar; return; }
+      bx.onclick = null; abrir('<h3>Trocando...</h3><p>' + esc(curto(ST.sai.n)) + ' ⇄ ' + esc(curto(x.n)) + '</p>');
+      trocarEntre(rA, x.r).then(function () {
+        try { var rb = G('renderBlock'); if (typeof rb === 'function') rb('b1'); } catch (er) { }
+        abrir('<h3>Troca feita</h3><div class="rds-msg">' + esc(curto(rA.Val1)) + ' agora está em ' + esc(nomeParque(ST.p)) + ' e ' + esc(curto(x.r.Val1)) + ' em ' + esc(nomeParque(q)) + '.</div><button class="rds-btn cn">Fechar</button>'); bx.onclick = fechar;
+      }).catch(function (er) { abrir('<h3>Troca não concluída</h3><div class="rds-msg rds-err">' + esc(er.message) + '</div><button class="rds-btn cn">Fechar</button>'); bx.onclick = fechar; });
+    };
+  }
+
+    /* passo 3: motivo + parametros da busca */
   function ufDoParque(p) {
     var m = /\/\s*([A-Z]{2})\b/.exec(String(p.Cidade || '').toUpperCase()); if (m && UFS.indexOf(m[1]) >= 0) return m[1];
     var e = String(p.Estado || '').trim().toUpperCase(); return UFS.indexOf(e) >= 0 ? e : '';
