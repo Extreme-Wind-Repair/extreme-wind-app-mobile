@@ -1101,7 +1101,7 @@ async function waLer(linha){const it=REC.find(x=>x.linha===linha);if(!it)return;
   if(!d.fone&&tl.length>=10)d.fone=tl.length===11?'0'+tl.slice(0,2)+' '+tl.slice(2,7)+'-'+tl.slice(7):'0'+tl.slice(0,2)+' '+tl.slice(2,6)+'-'+tl.slice(6);
   d.fones9=(d.fones9||[]).concat(tl.length>=9?[tl.slice(-9)]:[]);
   if(!d.nome&&(o.ni||o.nw))d.nome=String(o.ni||o.nw).toUpperCase();
-  chicoIt.unshift({nome:'WhatsApp · '+(o.nw||o.ni||fmtTel(o.tel)),d,fila:linha,wa:true});say('Currículo lido. Confira os campos abaixo e salve.');chicoDesenha()}
+  await chicoIA(t,d);chicoIt.unshift({nome:'WhatsApp · '+(o.nw||o.ni||fmtTel(o.tel)),d,fila:linha,wa:true});say('Currículo lido. Confira os campos abaixo e salve.');chicoDesenha()}
  catch(e){say('Não consegui ler este arquivo ('+(e.message||'erro')+'). Você pode descartar ou cadastrar na mão.',1)}}
 async function waDescarta(linha){if(!confirm('Descartar este currículo do WhatsApp? O arquivo é apagado e não entra no banco.'))return;
  const r=await EWAuth.post({action:'onboardRecebidoFim',linha:linha,resultado:'DESCARTADO'}).catch(()=>null);if(r&&r.ok){REC=REC.filter(x=>x.linha!==linha);go(atual)}else alert('Não consegui descartar. Tente de novo.')}
@@ -1626,9 +1626,17 @@ function chicoCard(i){const it=chicoIt[i],r=it.d,nz=nzn(r.nome),fd=ult9(r.fone);
  const inp=([k,l])=>{const t=/^tempo_/.test(k);return `<div><label>${l}</label><input id="ch${i}_${k}" value="${escH(r[k]==null?'':r[k]).replace(/"/g,'&quot;')}"${t?` oninput="this.nextElementSibling.textContent=fmtAnos(this.value)?'= '+fmtAnos(this.value):''"`:''}>${t?`<small class="note" style="display:block;margin-top:2px">${fmtAnos(r[k])?'= '+fmtAnos(r[k]):''}</small>`:''}</div>`};
  return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>📄 ${escH(it.nome)}</b><span>${chip}</span></div>
  ${avisoPar}${it.url?`<details style="margin-top:8px"><summary style="cursor:pointer">Ver a imagem enviada (para completar à mão o que o Chico não leu)</summary><a href="${it.url}" target="_blank" rel="noopener"><img src="${it.url}" alt="" style="max-width:100%;max-height:480px;margin-top:6px;border-radius:8px"></a></details>`:''}${it.t?`<details style="margin-top:6px"><summary style="cursor:pointer">Ver o texto que o Chico leu</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto">${escH(it.t)}</pre></details>`:''}<div class="lab" style="margin:10px 0 4px">Dados do candidato</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_BASE.map(inp).join('')}</div>
- <div class="lab" style="margin:12px 0 4px">Dados complementares</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_COMP.map(inp).join('')}
+ ${((r.ia_completou||[]).length||(r.ia_faltam||[]).length)?`<div class="note" style="margin-top:8px">${(r.ia_completou||[]).length?'<b>IA completou:</b> '+escH(r.ia_completou.join(', '))+'. Confira antes de salvar. ':''}${(r.ia_faltam||[]).length?'<b>Não consta no currículo:</b> '+escH(r.ia_faltam.join(', '))+' (pergunte ao candidato).':''}</div>`:''}<div class="lab" style="margin:12px 0 4px">Dados complementares</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_COMP.map(inp).join('')}
  ${r.tempo_total_meses?`<div class="note" style="grid-column:1/-1">Tempo total de experiência: <b>${fmtAnos(r.tempo_total_meses)}</b> (${r.tempo_total_meses} meses; períodos que se sobrepõem contam uma vez)</div>`:''}<div style="grid-column:1/-1"><label>Experiências (empresa / função | período | meses), uma por linha</label><textarea id="ch${i}_experiencia_detalhe" rows="4" style="width:100%">${escH(r.experiencia_detalhe||'')}</textarea></div></div>
  ${it.salvo?'':`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="chicoSalvar(${i})">Salvar no banco</button><button class="btn sec" onclick="chicoDescarta(${i})">Descartar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`}</div>`}
+/* IA so completa o que a leitura por regra deixou vazio (servidor valida: valor so entra com trecho literal do curriculo). Falha da IA nunca trava o fluxo. */
+async function chicoIA(t,d){const K=['data_nascimento','email','cidade','ultima_empresa','nivel_cordas','tempo_cordas_meses','tempo_reparo_meses','tempo_parque_meses'],c={};K.forEach(k=>c[k]=d[k]==null?'':String(d[k]));
+ d.ia_completou=[];d.ia_faltam=['data_nascimento','email','cidade','ultima_empresa'].filter(k=>!d[k]);
+ if(!t||t.length<250)return;
+ const r=await EWAuth.post({action:'onboardCompletarCV',texto:t,campos:c}).catch(()=>null);
+ if(!r||!r.ok)return;
+ Object.entries(r.campos||{}).forEach(([k,v])=>{if(!d[k]){d[k]=v;d.ia_completou.push(k)}});
+ d.ia_faltam=['data_nascimento','email','cidade','ultima_empresa'].filter(k=>!d[k])}
 function chicoDesenha(){const e=document.getElementById('chicoLista');if(e)e.innerHTML=chicoIt.map((x,i)=>x.off?'':chicoCard(i)).join('')}
 function chicoDescarta(i){const it=chicoIt[i];if(it.fila&&!it.salvo){waDescarta(it.fila);}it.off=true;chicoDesenha()}
 async function chicoLer(){const m=document.getElementById('ecvM'),B=document.getElementById('ecvB'),say=(t,er)=>{m.style.display='';m.style.color=er?'#ff6b6b':'';m.textContent=t};
@@ -1638,9 +1646,9 @@ async function chicoLer(){const m=document.getElementById('ecvM'),B=document.get
  if(fs.some(f=>!/^application\/pdf$|^image\/(jpeg|png|webp)$/.test(f.type)&&!/\.(pdf|jpe?g|png|webp|docx)$/i.test(f.name)))return say('Só PDF, Word (.docx), JPG, PNG ou WebP.',1);
  B.disabled=true;chicoIt=[];let k=0;
  for(const f of fs){k++;say('Chico lendo '+k+' de '+fs.length+': '+f.name+'… (foto ou PDF escaneado demora mais)');
-  try{const t=await chicoTexto(f),d=CHICO.ler(t,f.name);if(!d.nome&&!d.email&&!d.fone)throw new Error('não achei dados');chicoIt.push({nome:f.name,d,t,url:/^image\//.test(f.type)?URL.createObjectURL(f):''})}
+  try{const t=await chicoTexto(f),d=CHICO.ler(t,f.name);if(!d.nome&&!d.email&&!d.fone)throw new Error('não achei dados');await chicoIA(t,d);chicoIt.push({nome:f.name,d,t,url:/^image\//.test(f.type)?URL.createObjectURL(f):''})}
   catch(e){chicoIt.push({nome:f.name+' (não consegui ler: '+(e.message||'erro')+')',d:{nome:'',fone:'',email:''},t:'',url:/^image\//.test(f.type)?URL.createObjectURL(f):''})}}
- B.disabled=false;say(fs.length+' arquivo(s) lido(s). Confira os campos abaixo e salve.');document.getElementById('ecvF').value='';ecvLista();chicoDesenha()}
+ B.disabled=false;{const nIA=chicoIt.reduce((n,x)=>n+((x.d.ia_completou||[]).length),0);say(fs.length+' arquivo(s) lido(s).'+(nIA?' A IA completou '+nIA+' campo(s) que a leitura por regra não achou (veja a nota em cada cartão).':'')+' Confira os campos abaixo e salve.')};document.getElementById('ecvF').value='';ecvLista();chicoDesenha()}
 const MC={EMAIL:'E-mail',WHATSAPP:'WhatsApp',INDICACAO:'Indicação',INDEED:'Indeed',LINKEDIN:'LinkedIn',SEL_EXTERNA:'Seleção externa',OUTRO:'Outro'};
 function chicoSalvar(i){const it=chicoIt[i],g=k=>(document.getElementById('ch'+i+'_'+k)||{}).value||'',M=document.getElementById('ch'+i+'_m'),say=(t,er)=>{M.style.display='';M.style.color=er?'#ff6b6b':'';M.textContent=t};
  const d={};CH_CAMPOS.concat([['experiencia_detalhe','']]).forEach(([k])=>d[k]=g(k).trim());
