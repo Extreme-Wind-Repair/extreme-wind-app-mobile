@@ -1313,7 +1313,7 @@ como:()=>head('Principal','Como funciona','Regras que o portal usa. Consulta, n�
  <div class="card" style="margin-bottom:14px"><div class="lab">Como a nota é calculada</div><div style="font-size:13px;line-height:1.7;margin-top:6px">Requisitos da vaga 60 pts · experiência 25 · currículo atualizado há até 90 dias 15 (até 180 dias 8) · indicação +5 (teto 100). Passe o mouse na nota para ver a conta. Currículo com mais de 6 meses fica marcado como possivelmente desatualizado, exceto indicado. Regra ainda a validar com o RH.</div></div>
  <div class="card"><div class="lab">O que o Chico grava no cadastro</div><div style="font-size:12px;line-height:1.6;margin-top:6px"><b>Dados pessoais:</b> nome, telefone, e-mail, data de nascimento, cidade/UF. <b>Experiência:</b> empresa, função, período e tempo (meses). <b>Certificações</b> (GWO, IRATA com nível, NRs). <b>Cursos extras. Idiomas. Especialidades.</b> Origem, indicado por, data de recebimento e marcadores de vaga. <b>Sem CPF, RG ou dados bancários.</b> O arquivo do currículo é descartado depois da leitura.</div></div>
  ${(()=>{const X=indMes();return `<div class="note" style="margin:14px 0"><b>De onde vêm os números.</b> ${X.corte?`Até ${X.corte}: planilha base (currículos, entrevista RH e técnica pelas datas que ela tem). A partir de ${X.corte}: tudo que o portal registra, com data.`:'Ainda não há registro do portal. Tudo vem da planilha base.'} Só <b>${X.comData}</b> de ${PEOPLE.length} currículos têm data de inscrição na planilha base, então os meses antigos de currículos recebidos ficam abaixo do real. <b>Contratações finalizadas e vagas canceladas só existem a partir do registro do portal</b> (a planilha base não tem essas datas). Os números começam a contar quando as ações são feitas no portal: abrir e cancelar vaga, selecionar, dar feedback de entrevista e marcar contratação finalizada.</div>`})()}`,
-contr:()=>{srvAsoRef();return board('adm')+novosAdm()},
+contr:()=>{srvAsoRef();return dirCard()+board('adm')+novosAdm()},
 minicv:()=>mcvView(),
 ponte:()=>ponteView(),
 fichas:()=>head('Pessoas','Fichas','Uma ficha única por pessoa. Cada setor vê só o que seu perfil permite.')
@@ -1631,7 +1631,7 @@ function chicoCard(i){const it=chicoIt[i],r=it.d,nz=nzn(r.nome),fd=ult9(r.fone);
  ${avisoPar}${it.url?`<details style="margin-top:8px"><summary style="cursor:pointer">Ver a imagem enviada (para completar à mão o que o Chico não leu)</summary><a href="${it.url}" target="_blank" rel="noopener"><img src="${it.url}" alt="" style="max-width:100%;max-height:480px;margin-top:6px;border-radius:8px"></a></details>`:''}${it.t?`<details style="margin-top:6px"><summary style="cursor:pointer">Ver o texto que o Chico leu</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto">${escH(it.t)}</pre></details>`:''}<div class="lab" style="margin:10px 0 4px">Dados do candidato</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_BASE.map(inp).join('')}</div>
  ${((r.ia_completou||[]).length||(r.ia_faltam||[]).length)?`<div class="note" style="margin-top:8px">${(r.ia_completou||[]).length?'<b>IA completou:</b> '+escH(r.ia_completou.join(', '))+'. Confira antes de salvar. ':''}${(r.ia_faltam||[]).length?'<b>Não consta no currículo:</b> '+escH(r.ia_faltam.join(', '))+' (pergunte ao candidato).':''}</div>`:''}<div class="lab" style="margin:12px 0 4px">Dados complementares</div><div class="form" style="grid-template-columns:1fr 1fr">${CH_COMP.map(inp).join('')}
  ${r.tempo_total_meses?`<div class="note" style="grid-column:1/-1">Tempo total de experiência: <b>${fmtAnos(r.tempo_total_meses)}</b> (${r.tempo_total_meses} meses; períodos que se sobrepõem contam uma vez)</div>`:''}<div style="grid-column:1/-1"><label>Experiências (empresa / função | período | meses), uma por linha</label><textarea id="ch${i}_experiencia_detalhe" rows="4" style="width:100%">${escH(r.experiencia_detalhe||'')}</textarea></div></div>
- ${it.salvo?'':`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="chicoSalvar(${i})">Salvar no banco</button><button class="btn sec" onclick="chicoDescarta(${i})">Descartar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`}</div>`}
+ ${it.salvo?'':it.direto?`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="dirSalvar(${i})">Salvar e contratar direto</button><button class="btn sec" onclick="fecha()">Cancelar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`:`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="chicoSalvar(${i})">Salvar no banco</button><button class="btn sec" onclick="chicoDescarta(${i})">Descartar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`}</div>`}
 /* IA so completa o que a leitura por regra deixou vazio (servidor valida: valor so entra com trecho literal do curriculo). Falha da IA nunca trava o fluxo. */
 async function chicoIA(t,d){const K=['data_nascimento','email','cidade','ultima_empresa','nivel_cordas','tempo_cordas_meses','tempo_reparo_meses','tempo_parque_meses'],c={};K.forEach(k=>c[k]=d[k]==null?'':String(d[k]));
  d.ia_completou=[];d.ia_faltam=['data_nascimento','email','cidade','ultima_empresa'].filter(k=>!d[k]);
@@ -1663,6 +1663,47 @@ function chicoSalvar(i){const it=chicoIt[i],g=k=>(document.getElementById('ch'+i
  EWAuth.post({action:'onboardCadastrar',candidato:d,da_fila:!!it.fila}).then(r=>{
   if(r&&r.ok){it.salvo=true;if(it.fila){EWAuth.post({action:'onboardRecebidoFim',linha:it.fila,resultado:'OK'}).then(()=>{REC=REC.filter(x=>x.linha!==it.fila)}).catch(()=>{})}LOG.unshift({q:nowTxt(),w:'Chico',o:`Cadastro ${r.novos?'novo':'atualizado'}: ${d.nome}. Origem: ${d.origem}${d.indicacao?' (indicado por '+d.indicacao+')':''}.`});chicoDesenha();EWAuth.post({action:'onboardLer'}).then(x=>{if(x&&x.ok){PEOPLE.length=0;mapOnb(x.colunas,x.linhas).forEach(y=>PEOPLE.push(y));rebuild();aplicarEventos()}}).catch(()=>{})}
   else say(r&&r.motivo==='NEGADO'?'Você não tem permissão para cadastrar.':r&&r.motivo==='SESSAO'?'Sessão expirada. Recarregue a página e entre de novo.':'Não consegui salvar. Tente de novo.',1)}).catch(()=>say('Sem conexão. Tente de novo.',1))}
+/* ---------- Indicação direta: currículo indicado em reunião com o RH vai para a Admissão sem entrevista ----------
+   Cadastra/atualiza no banco e grava os mesmos eventos do funil (Selecionado, Diretoria, Contratar). A vaga aberta baixa sozinha (cnt conta e>=4). */
+const dirCard=()=>`<div class="card" style="margin-bottom:16px"><div class="lab">Indicação direta · sem entrevista</div><div style="font-size:12px;color:var(--cinza);margin:4px 0 10px">Currículo indicado em reunião com o RH para contratação. Entra no banco de currículos, baixa uma vaga aberta (se houver) e já segue para a Admissão.</div><button class="btn" onclick="dirAbre()">➕ Incluir candidato para contratação</button></div>`;
+function dirAbre(){chicoIt=[];const vs=VAGAS.filter(v=>{try{return indicados(v).fal>0}catch(_){return false}});
+ modal(`<div class="lab">Indicação direta</div><h3 class="m" style="color:var(--noite);margin:4px 0 10px">Incluir candidato para contratação</h3>
+ <div class="form" style="grid-template-columns:1fr 1fr"><div style="grid-column:1/-1"><label>Currículo (PDF, Word ou imagem)</label><input type="file" id="dirF" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,application/pdf,image/*"></div>
+ <div><label>Vaga que ele vai ocupar</label><select id="dirV"><option value="">Sem vaga aberta (só banco e Admissão)</option>${vs.map(v=>`<option value="${escH(v.id)}">${escH(v.cargo)}${v.local?' · '+escH(v.local):''} · faltam ${indicados(v).fal}</option>`).join('')}</select></div>
+ <div><label>Indicado por (reunião com o RH)</label><input id="dirI" placeholder="Quem indicou"></div>
+ <div style="grid-column:1/-1"><label>Observação (opcional)</label><input id="dirO"></div></div>
+ <div class="row" style="margin:10px 0"><button class="btn" id="dirB" onclick="dirLer()">Chico, ler o currículo</button><button class="btn sec" onclick="fecha()">Cancelar</button></div>
+ <div id="dirM" class="note" style="display:none"></div><div id="dirLista"></div>`)}
+async function dirLer(){const m=document.getElementById('dirM'),B=document.getElementById('dirB'),say=(t,er)=>{m.style.display='';m.style.color=er?'#ff6b6b':'';m.textContent=t};
+ const f=document.getElementById('dirF').files[0];if(!f)return say('Escolha o arquivo do currículo.',1);
+ if(!document.getElementById('dirI').value.trim())return say('Informe quem indicou.',1);
+ if(!/\.(pdf|jpe?g|png|webp|docx)$/i.test(f.name)&&!/^(application\/pdf|image\/)/.test(f.type))return say('Só PDF, Word (.docx), JPG, PNG ou WebP.',1);
+ B.disabled=true;say('Chico lendo '+f.name+'… (foto ou PDF escaneado demora mais)');
+ try{const t=await chicoTexto(f),d=CHICO.ler(t,f.name);if(!d.nome&&!d.email&&!d.fone)throw new Error('não achei dados');await chicoIA(t,d);chicoIt=[{nome:f.name,d,t,direto:1,url:/^image\//.test(f.type)?URL.createObjectURL(f):''}]}
+ catch(e){B.disabled=false;return say('Não consegui ler: '+(e.message||'erro')+'. Tente outro arquivo.',1)}
+ B.disabled=false;say('Currículo lido. Confira os campos e clique em Salvar e contratar direto.');document.getElementById('dirLista').innerHTML=chicoCard(0)}
+function dirSalvar(i){const it=chicoIt[i],g=k=>(document.getElementById('ch'+i+'_'+k)||{}).value||'',M=document.getElementById('ch'+i+'_m'),say=(t,er)=>{M.style.display='';M.style.color=er?'#ff6b6b':'';M.textContent=t};
+ const d={};CH_CAMPOS.concat([['experiencia_detalhe','']]).forEach(([k])=>d[k]=g(k).trim());
+ if(!d.nome||d.nome.split(/\s+/).length<2)return say('Informe o nome completo.',1);if(ult9(d.fone).length<9)return say('Informe o telefone com DDD (usado para evitar duplicidade).',1);
+ const vid=document.getElementById('dirV').value,vg=VAGAS.find(v=>String(v.id)===String(vid)),ind=document.getElementById('dirI').value.trim().toUpperCase(),ob=document.getElementById('dirO').value.trim();
+ if(it.bq&&it.bq.t!=='hard'&&!confirm('Este candidato consta como bloqueado/reprovado ('+(it.bq.x||it.bq.r||'')+'). Contratar mesmo assim por indicação direta?'))return;
+ if(!confirm('Incluir '+d.nome+' para contratação'+(vg?' na vaga '+vg.cargo:' (sem vaga aberta)')+'? Ele vai para o banco e para a Admissão, sem entrevista.'))return;
+ const h=new Date(),pd=n=>String(n).padStart(2,'0'),dt=pd(h.getDate())+'/'+pd(h.getMonth()+1)+'/'+h.getFullYear();
+ d.indicacao=ind;d.origem='INDICADO '+ind;d.canal_envio='INDICACAO';d.recebido_em=dt+' '+pd(h.getHours())+':'+pd(h.getMinutes());d.data_inscricao=it.ex?undefined:dt;
+ d.obs_curriculo=['Indicação direta em reunião com o RH ('+ind+'): contratação sem entrevista',vg?'Vaga: '+vg.cargo:'',ob].filter(Boolean).join(' | ');
+ say('Salvando no banco…');
+ EWAuth.post({action:'onboardCadastrar',candidato:d,da_fila:false}).then(async r=>{
+  if(!r||!r.ok)return say(r&&r.motivo==='NEGADO'?'Você não tem permissão para cadastrar.':r&&r.motivo==='SESSAO'?'Sessão expirada. Recarregue a página e entre de novo.':'Não consegui salvar. Tente de novo.',1);
+  const x=await EWAuth.post({action:'onboardLer'}).catch(()=>null);if(x&&x.ok){PEOPLE.length=0;mapOnb(x.colunas,x.linhas).forEach(y=>PEOPLE.push(y));rebuild();aplicarEventos()}
+  const f9=ult9(d.fone),nz=nzn(d.nome),pe=PEOPLE.find(p=>ult9(p.fone)===f9&&f9.length===9)||PEOPLE.find(p=>nzn(String(p.n).replace(/&amp;/g,'&'))===nz);
+  if(!pe)return say('Cadastrado no banco, mas não localizei a pessoa para contratar. Abra a Seleção e use Contratar.',1);
+  say('Registrando a contratação…');
+  const base={id_candidato:pe.id,id_vaga:vg?vg.id:''};
+  if(!(await evtGrava(Object.assign({tipo:'SELECIONADO_VAGA',detalhe:vg?vg.cargo:'Banco geral'},base))))return;
+  if(!(await evtGrava(Object.assign({tipo:'CURRICULO_APROVADO',detalhe:'DIRETORIA aprovou · indicação direta (reunião RH)'},base))))return;
+  if(!(await evtGrava(Object.assign({tipo:'CURRICULO_APROVADO',detalhe:'CONTRATAR · indicação direta, sem entrevista ('+ind+')'},base))))return;
+  LOG.unshift({q:nowTxt(),w:'RH',o:`${d.nome} incluído(a) por indicação direta (${ind}) e enviado(a) para a Admissão${vg?' na vaga '+vg.cargo+'':' sem vaga aberta'}.`});
+  fecha();go('contr');aviso('Incluído no banco e enviado para a Admissão.')}).catch(()=>say('Sem conexão. Tente de novo.',1))}
 function ecvDropX(){}
 function sairOnb(){EWAuth.sair().then(()=>{PEOPLE.length=0;rebuild();document.getElementById('gSen').value='';mostrarGate()})}
 document.getElementById('gGo').onclick=function(){const b=this,m=document.getElementById('gMat').value.trim(),s=document.getElementById('gSen').value;if(!m||!s){gMsg('Informe matrícula e senha.',true);return}
