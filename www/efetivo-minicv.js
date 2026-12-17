@@ -5,7 +5,7 @@
  * Serviço: RDO quando existe > regra fixa (Oitis/GE 2024) > catálogo do RH (neste navegador) > IRATA = Reparo Externo (Cordas)
  * > sem IRATA = Inspeção / Reparo Interno / Reparo Piso. Nunca mostra "a classificar". Sem CPF/telefone/e-mail/salário/ASO. */
 (function () {
-  var D = null, estado = 'nao', HOJE = new Date().toISOString().slice(0, 10), KEY = 'ew_minicv_tipos';
+  var D = null, SERV = {}, podeEd = false, estado = 'nao', HOJE = new Date().toISOString().slice(0, 10), KEY = 'ew_minicv_tipos';
   var TIPOS = ['Reparo', 'Reparo Externo (Cordas)', 'Reparo + Tower Light (Cordas)', 'Reparo Interno', 'Reparo Piso', 'Inspeção', 'MCU', 'Misto'];
   var FIXO = { 'OITIS/PI|GE|2024': 'Reparo + Tower Light (Cordas)' };
   var tipos = {}; try { tipos = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
@@ -37,8 +37,10 @@
   }
   function servico(x, t) {
     if (x.s.length) return x.s.join(' + ');
-    var f = FIXO[pk(x.p, x.c) + '|' + x.ini.slice(0, 4)]; if (f) return f;
-    var m = tipos[pk(x.p, x.c)]; if (m) return m;
+    var k = pk(x.p, x.c), sv = SERV[k + '|' + x.ini.slice(0, 4)] || SERV[k + '|'] || SERV[k + '|undefined'];
+    if (sv) return sv;
+    var f = FIXO[k + '|' + x.ini.slice(0, 4)]; if (f) return f;
+    var m = tipos[k]; if (m) return m;
     return irata(t) ? 'Reparo Externo (Cordas)' : 'Inspeção / Reparo Interno / Reparo Piso';
   }
   function doc(t) {
@@ -80,21 +82,31 @@
     if (modo === 'cat') {
       var M = {}; D.forEach(function (t) { projetos(t).forEach(function (x) { var k = pk(x.p, x.c); if (!M[k]) M[k] = { p: x.p, c: x.c, rdo: !!x.s.length }; else if (x.s.length) M[k].rdo = true; }); });
       var ks = Object.keys(M).sort();
-      r.innerHTML = '<div class="mc-cat"><p>Serviço usado quando o RDO não informa. Sem ajuste, vale a regra padrão (IRATA = Reparo Externo em cordas). Fica salvo neste navegador.</p><table>' + ks.map(function (k) { var m = M[k]; return '<tr><td>' + esc(m.p) + '<br><small>' + esc(m.c) + '</small></td><td><select data-k="' + esc(k) + '"><option value="">— padrão —</option>' + TIPOS.map(function (t) { return '<option' + (tipos[k] === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></td><td>' + (m.rdo ? '<small>tem RDO</small>' : '') + '</td></tr>'; }).join('') + '</table></div>';
+      r.innerHTML = '<div class="mc-cat"><p>Serviço usado quando o RDO não informa. Sem ajuste, vale a regra padrão (IRATA = Reparo Externo em cordas). ' + (podeEd ? 'Salvo no servidor: vale para todos.' : 'Somente quem edita o Onboard pode alterar.') + '</p><table>' + ks.map(function (k) { var m = M[k]; return '<tr><td>' + esc(m.p) + '<br><small>' + esc(m.c) + '</small></td><td><select data-k="' + esc(k) + '"' + (podeEd ? '' : ' disabled') + '><option value="">— padrão —</option>' + TIPOS.map(function (t) { return '<option' + ((SERV[k + '|'] || tipos[k]) === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></td><td>' + (m.rdo ? '<small>tem RDO</small>' : '') + '</td></tr>'; }).join('') + '</table></div>';
     } else r.innerHTML = cur ? doc(cur) : '<p style="padding:30px;color:#9CC7E8">Escolha um técnico na lista.</p>';
   }
   document.body.appendChild(ov);
 
+  /* O HTML do Efetivo é regenerado por automação e pode não trazer o ew-auth.js: carrega aqui, se faltar. */
+  function comAuth(cb) {
+    if (window.EWAuth) return cb();
+    var s = document.createElement('script'); s.src = 'ew-auth.js?v=20261217';
+    s.onload = cb; s.onerror = cb; document.head.appendChild(s);
+  }
   function carregar() {
     if (estado === 'carregando' || estado === 'ok') return;
-    if (!window.EWAuth || !window.EWAuth.token()) { estado = 'semtoken'; lista(); return; }
     estado = 'carregando'; lista();
+    comAuth(carregar2);
+  }
+  function carregar2() {
+    if (!window.EWAuth || !window.EWAuth.token()) { estado = 'semtoken'; lista(); return; }
     window.EWAuth.post({ action: 'onboardMiniCV' }).then(function (r) {
       if (!r || !r.ok) { estado = r && r.motivo === 'NEGADO' ? 'negado' : 'erro'; lista(); return; }
       var M = {};
       (r.tecnicos || []).forEach(function (x) { M[x[0]] = { m: x[0], n: x[1], nv: x[2] || '', fn: x[3] || '', st: x[4] || '', cur: [], est: [], ant: [] }; });
       (r.anterior || []).forEach(function (x) { var t = M[x[0]]; if (t) t.ant.push((x[1] || '?') + (x[2] ? ' · ' + x[2] : '') + ' · ' + (x[3] || '?') + ' a ' + (x[4] || 'atual')); });
       (r.cursos || []).forEach(function (x) { var t = M[x[0]]; if (t) t.cur.push([x[1], x[2]]); });
+      (r.servicos || []).forEach(function (x) { SERV[x[0] + '|' + x[1]] = x[2]; }); podeEd = r.podeEditar === true;
       (r.estadias || []).forEach(function (x) { var t = M[x[0]]; if (t) t.est.push([x[1], x[2], x[3], x[4], (x[5] || '').split(' + ').filter(Boolean).map(rdoRot)]); });
       D = Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, b) { return a.n.localeCompare(b.n, 'pt-BR'); });
       estado = 'ok'; lista(); render();
@@ -111,7 +123,15 @@
       w.document.write('<html><head><meta charset="utf-8"><title>Mini Currículo - ' + esc(cur.n) + '</title><style>body{font:13px Arial;margin:24px}' + css.match(/\.mc-doc[^}]*}/g).join('').replace(/padding:26px;border-radius:10px/, 'padding:0') + '</style></head><body>' + doc(cur) + '</body></html>'); w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 300);
     }
   });
-  ov.addEventListener('change', function (e) { var k = e.target.dataset && e.target.dataset.k; if (k) { if (e.target.value) tipos[k] = e.target.value; else delete tipos[k]; save(); } });
+  ov.addEventListener('change', function (e) {
+    var k = e.target.dataset && e.target.dataset.k; if (!k || !podeEd) return;
+    var v = e.target.value; e.target.disabled = true;
+    window.EWAuth.post({ action: 'onboardMiniCVServico', chave: k, ano: '', servico: v }).then(function (r) {
+      e.target.disabled = false;
+      if (r && r.ok) { if (v) SERV[k + '|'] = v; else delete SERV[k + '|']; delete tipos[k]; save(); }
+      else { alert('Não foi possível salvar o serviço (sem permissão ou sessão vencida).'); render(); }
+    }).catch(function () { e.target.disabled = false; alert('Sem conexão com o servidor.'); render(); });
+  });
   ov.addEventListener('input', function (e) { if (e.target.id === 'mc-q') lista(); });
 
   var b = document.createElement('button'); b.id = 'mc-btn'; b.innerHTML = 'MINI CURRÍCULOS<small>projetos, cursos válidos e experiência anterior · pronto para enviar a clientes</small>';
