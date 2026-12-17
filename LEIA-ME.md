@@ -15,6 +15,18 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.17.0 — 17/12/2026
+**Painel Geral (`www/index.html`): tela inicial com novo visual**
+- **Banner:** saudação (Bom dia/Boa tarde/Boa noite + primeiro nome de quem entrou) e a data, no lugar do logo repetido.
+- **Atalhos principais:** Reunião Diária, Extreme Onboard e Portal Administrativo lado a lado, com ícone.
+- **Mapa + Equipes lado a lado:** a faixa de título do Google My Maps fica escondida (o mapa sobe 68 px dentro da moldura). O cartão Equipes ganhou ids (`eqAtivos`, `eqParques`, `eqMob`, `eqDesmob`, `eqTram`), então o script EQUIPES-AO-VIVO passa a atualizar os números. Mobilização/Desmob./Tramitação mostram "—" (sem fonte de dados), não 0.
+- **Todas as áreas (novo):** as telas do menu agrupadas por área, a um clique.
+- **Ícones de linha (SVG)** no azul da marca no lugar dos emojis, na tela inicial e no menu lateral.
+- **Diurno:** fundo azul-gelo claro com cartões brancos; a sombra do menu fechado não vaza mais na borda esquerda.
+- **Celular:** some o selo "Atualizado" e o botão de tema mostra só o ícone.
+- **Toque (app):** um item só abre se o dedo não arrastou, para rolar a tela inicial sem abrir telas sem querer.
+- Telas internas (iframes), `showView` e o selo `#topBadge` usado pelo `gerar_dashboards.py` não mudaram. Nada é gravado em planilha.
+
 ### v1.16.0 — 17/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): bolinha de validação do RDO pelo Líder de HUB**
 - Nos quadros do dia (Anteontem/Ontem) e no "Último RDO", ao lado do título: 🟢 RDO **validado** pelo Líder de HUB, 🟡 **aguardando validação**. Passar o mouse mostra o significado.
