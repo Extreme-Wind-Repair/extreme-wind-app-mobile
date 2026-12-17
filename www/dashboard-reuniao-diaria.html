@@ -2811,7 +2811,7 @@ function backupAlocadoEm(nome, parkId){
     wireCertCells(node);
     node.querySelectorAll('.park-info [contenteditable], .info-chips [data-field], .ehs-box [data-field]').forEach(function(f){ wireFieldSave(f, 'RD_Parques', false); });
     wireFieldSave(node.querySelector('.logo-select'), 'RD_Parques', true);
-    wireFieldSave(node.querySelector('.status-select'), 'RD_Parques', true);
+    { const _ss = node.querySelector('.status-select'); if (_ss) wireFieldSave(_ss, 'RD_Parques', true); } /* 16/12/2026: Blocos 2/3 nao tem mais caixa de Status */
     node.querySelectorAll('tbody td[contenteditable]').forEach(function(td){ wireFieldSave(td, 'RD_Equipe', false); });
     wireNomeCurto(node);
     node.querySelectorAll('.ap-text').forEach(function(t){ wireFieldSave(t, 'RD_Aprovados', false); });
