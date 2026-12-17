@@ -163,9 +163,9 @@ function retro(){
     P._retro=true;
   }
 }
-function sincronizar(){
+function sincronizar(){P.virt=[];if(String(P.p.ParkID||'').indexOf('b3-troca-')!==0){for(let vi=0;vi<(P.n||3);vi++){if(!P.tit[vi]){const vt=novoTec('',P.abertura,P.ge);vt.virt=true;P.virt.push(vt);}}}
   retro();
-  [...P.tit,...P.bkp].forEach(t=>{if(!t)return;let lst=null,ref=null;
+  [...P.tit,...P.bkp,...P.virt].forEach(t=>{if(!t)return;let lst=null,ref=null;
     t.et.forEach(e=>{
       if(f11(e))e.prazo=calcPrazo(e.k,adda(P.abertura,3));
       else if(AUTO[e.k]&&!e.st&&!e.man&&lst&&(dtOf(lst)||lst.feito==='sd')){let b=lst.feito==='sd'?(ref||adda(hojeISO(),-1)):dtOf(lst);if(lst.feito==='sd'&&ms(b)<ms(adda(hojeISO(),-1)))b=adda(hojeISO(),-1);e.prazo=calcPrazo(e.k,adda(b,1));}
@@ -183,12 +183,12 @@ function html(S){
   const TR1=String(S.p.ParkID||'').indexOf('b3-troca-')===0;const ativos=S.tit.filter(Boolean),faltam=TR1?(ativos.length?0:1):(S.n||3)-ativos.length;
   const atrasos=[];
   [[S.tit,cT,false],[S.bkp,cB,true]].forEach(([arr,cs,b])=>arr.forEach((t,ti)=>{if(t)cs[ti].forEach((r,i)=>{if(r.late)atrasos.push({t,e:{id:t.et[i].id,t:ETAPAS[t.et[i].k].t},d:r.atraso,b});});}));
-  const finais=ativos.map(t=>{const u=[...t.et].reverse().find(e=>e.prazo);return dtOf(t.et[7])&&t.et[7].feito&&t.et[7].feito!=='sd'?t.et[7].feito:(u&&u.prazo)||null;});
+  const finais=[...ativos,...(S.virt||[])].map(t=>{const u=[...t.et].reverse().find(e=>e.prazo);return dtOf(t.et[7])&&t.et[7].feito&&t.et[7].feito!=='sd'?t.et[7].feito:(u&&u.prazo)||null;});
   const semPrazo=finais.some(f=>!f);
   const proj=finais.filter(Boolean).reduce((a,b)=>!a||ms(b)>ms(a)?b:a,null);
   const liberada=faltam===0&&ativos.every(t=>t.et[t.et.length-1].feito);
   let kT=TR1?'Projeção de integração do técnico':'Projeção de integração (equipe completa)',kV,kS='',pz=false;
-  if(faltam>0){kV='Equipe incompleta';kS='faltam '+faltam+' titular'+(faltam>1?'es':'')+' para fechar a equipe de '+(S.n||3)+(proj?' · projeção parcial '+fmt(proj):'');}
+  if(faltam>0){kV=proj?fmt(proj):'Defina os prazos';kS='faltam '+faltam+' titular'+(faltam>1?'es':'')+' · prazo padrão desde a abertura do card';}
   else if(liberada){kV='LIBERADA';kT='Equipe apta para integração';}
   else if(semPrazo||!proj){kV='Defina os prazos';kS=TR1?'depende dos prazos das etapas do técnico':'depende dos prazos dos '+(S.n||3)+' titulares';}
   else{kV=fmt(proj);kS='data do último titular a ficar liberado';if(S.integOrig&&ms(proj)>ms(S.integOrig)){pz=true;kT='Integração POSTERGADA';kS='era '+fmt(S.integOrig)+' · +'+dias(S.integOrig,proj)+' dias';}}
