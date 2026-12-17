@@ -1424,7 +1424,7 @@ const CHICO={
   return ok.find(x=>x.length===11)||ok[0]||''},
  nome(Lv,arq){const nz=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   const STOP=/curr[ií]culo|curriculum|vitae|objetivo|resumo|perfil|forma[cç]|educa|experi|contato|dados pessoais|endere|profission|qualific|t[eé]cnic|reparad|alpinista|auxiliar|supervisor|operador|engenheir|analista|mec[aâ]nic|eletricist|soldador|pintor|disponib|habilidad|idioma|cursos|informa|sobre|compet/i,ALF=/^[A-Za-zÀ-ÿ'.\- ]{2,60}$/;
-  let F='';if(arq){const b=String(arq).normalize('NFC').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[_\-.()\d]+/g,' ').replace(/curr[ií]culo|curriculum|\bcv\b|\bdoc\b|whatsapp|image|c[oó]pia/gi,' ').replace(/\s+/g,' ').trim(),w=b.split(' ');if(w.length>=2&&w.length<=8&&ALF.test(b))F=b}
+  let F='';if(arq){const b=String(arq).normalize('NFC').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[_\-.()\d]+/g,' ').replace(/curr[ií]culo|curriculum|\bcv\b|\bdoc\b|whatsapp|image|c[oó]pia/gi,' ').replace(/\s+/g,' ').trim().replace(/\s+(escalador[a]?|t[eé]cnic[oa]|reparador[a]?|auxiliar|supervisor|pintor|soldador|irata|n[ií]vel|n)\b.*$/i,'').trim(),w=b.split(' ');if(w.length>=2&&w.length<=8&&ALF.test(b))F=b}
   let H='';const top=Lv.slice(0,8),ok=l=>ALF.test(l)&&l.length>=3&&l.split(/\s+/).length<=7&&!STOP.test(l);
   for(let s=0;s<4&&!H;s++){const g=[];for(let k=s;k<top.length&&g.length<3;k++){if(ok(top[k])&&!(k>s&&/[-–\/]\s*[A-Za-z]{2}$/.test(top[k])))g.push(top[k]);else break}if(g.length){const j=g.join(' ');if(j.split(/\s+/).length<=7)H=j}}
   if(H&&F){const hw=H.split(/\s+/).map(nz),fw=F.split(' ').map(nz);if(hw.every(w=>fw.includes(w)))return F;return hw.length>=2?H:F}
@@ -1457,7 +1457,7 @@ const CHICO={
   const idx=[];ex.forEach((l,i)=>{if(DR.test(l))idx.push(i)});const curto=l=>l&&l.length<70&&!/[.;]$/.test(l)&&!DR.test(l);
   const blocos=idx.map((i,k)=>{const d=DR.exec(ex[i]),prev=k?idx[k-1]:-1,nxt=k+1<idx.length?idx[k+1]:ex.length;
    let ej=-1;for(let j=i;j>prev;j--){if(/^empresa\s*:/i.test(ex[j])){ej=j;break}}
-   if(ej>=0){const emp=ex[ej].replace(DR,'').replace(/^empresa\s*:\s*/i,'').trim();let cg='';for(let j=ej;j<nxt;j++){const mc=/^cargo\s*:\s*(.{2,60})/i.exec(ex[j]);if(mc){cg=mc[1].split('/')[0].trim();break}}
+   if(ej>=0){const emp=ex[ej].replace(DR,'').replace(/^empresa\s*:\s*/i,'').trim();let cg='';for(let j=ej;j<nxt;j++){const mc=/^cargo\s*:\s*(.{2,60})/i.exec(ex[j]);if(mc){cg=mc[1].replace(DR,'').replace(/\s*[|\-–]\s*$/,'').split(/\s+\/\s+|\s*\|\s*/)[0].trim();break}}
     return {txt:[emp].concat(cg?[cg]:[]),per:d[1].trim()+' a '+d[2].trim(),m:CHICO.mesesEntre(d[1],d[2]),ini:CHICO.dt(d[1]),fim:CHICO.dt(d[2]),full:ex.slice(ej,nxt).join(' ')}}
    const ant=ex[i].slice(0,d.index).replace(/^[\s()\-–|:,•·]+|[\s()\-–|:,•·]+$/g,'').trim();let head=[],full;
    if(ant.length>=3&&!/^(cargo|fun[cç][aã]o|posi[cç][aã]o)\s*[:\-]/i.test(ant)){head=[ant];
@@ -1469,6 +1469,9 @@ const CHICO={
     if(!head.length&&!resto){for(let j=i+1;j<nxt&&head.length<2;j++){if(curto(ex[j]))head.push(ex[j]);else break}}
     full=ex.slice(Math.max(prev+1,i-2),nxt).join(' ');head=head.concat(resto?[resto]:[])}
    return {txt:head,per:d[1].trim()+' a '+d[2].trim(),m:CHICO.mesesEntre(d[1],d[2]),ini:CHICO.dt(d[1]),fim:CHICO.dt(d[2]),full}});
+  if(!blocos.length&&/empresa\s*:/i.test(T)){const emps=[];let me;const rE=/empresa\s*:\s*([^\n]{2,80})/gi;while((me=rE.exec(T)))emps.push({p:me.index,e:me[1].replace(/\s{2,}.*$/,'').trim(),f:me.index+me[0].length});
+   const rC=new RegExp('cargo\\s*:\\s*([^\\n|]{2,60}?)\\s*[|\\-–]\\s*'+DR.source,'gi');let mc2;const hit=[];while((mc2=rC.exec(T))){const e=emps.filter(x=>x.p<mc2.index).pop();if(e)hit.push({e,cg:mc2[1].trim(),a:mc2[2],b:mc2[3],i:mc2.index,fim:mc2.index+mc2[0].length})}
+   hit.forEach((h,k)=>{const full=h.e.e+' '+h.cg;/* só o título: a coluna lateral de habilidades contamina o texto; tempos ficam para a IA */blocos.push({txt:[h.e.e,h.cg],per:h.a.trim()+' a '+h.b.trim(),m:CHICO.mesesEntre(h.a,h.b),ini:CHICO.dt(h.a),fim:CHICO.dt(h.b),full})})}
   blocos.sort((a,b)=>(b.fim?+b.fim:0)-(a.fim?+a.fim:0));r.tempo_total_meses=CHICO.uniao(blocos)||'';
   r.experiencia_detalhe=blocos.map(b=>b.txt.join(' / ')+' | '+b.per+' | '+b.m+' meses').join('\n');
   r.ultima_empresa=blocos[0]?blocos[0].txt[0]||'':'';
