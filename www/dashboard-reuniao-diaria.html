@@ -324,6 +324,11 @@
     margin-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:6px;
   }
   .activity-box .ab-rdo-tag{color:var(--teal); font-weight:700; margin-right:3px;}
+  /* 17/12/2026: validacao do RDO pelo Lider de HUB (portal). Verde = validado, amarelo = aguardando.
+     So nos RDOs enviados a partir do inicio da validacao; sem leitura do portal, nao aparece. */
+  .rdo-vd{display:inline-block; width:8px; height:8px; border-radius:50%; background:#eab308; margin-right:5px; vertical-align:middle; box-shadow:0 0 0 2px rgba(234,179,8,.18);}
+  .rdo-vd.ok{background:#22c55e; box-shadow:0 0 0 2px rgba(34,197,94,.18);}
+  .rdo-vd[hidden]{display:none;}
   .activity-box .ab-nav{cursor:pointer; color:var(--muted); font-weight:700; user-select:none; padding:0 3px;}
   .activity-box .ab-nav:hover{color:var(--text);}
   .activity-box .ab-empty{color:var(--muted); font-style:italic; font-size:13.5px;}
@@ -2273,6 +2278,8 @@ function backupAlocadoEm(nome, parkId){
     if (rdoTag){
       rdoTag.textContent = (rows.length && diaTag) ? ('RDO ' + diaTag + ' · ') : '';
     }
+    box.dataset.rdoId = row && row.ID != null ? String(row.ID) : '';
+    pintarValidacaoRdo(box);
     const dots = box.querySelector('[data-ab-dots]');
     if (dots){
       dots.innerHTML = rows.length > 1 ? rows.map(function(_, i){
@@ -2342,7 +2349,7 @@ function backupAlocadoEm(nome, parkId){
         if (label) label.toggleAttribute('data-fallback-active', entry.fallback);
         box.innerHTML = '' +
           '<div class="ab-title"><span class="ab-nav" data-ab-prev>‹</span>' +
-          '<span><span class="ab-rdo-tag" data-ab-rdo-date></span>Atividades <span data-ab-title-count></span></span>' +
+          '<span><span class="rdo-vd" data-rdo-vd hidden></span><span class="ab-rdo-tag" data-ab-rdo-date></span>Atividades <span data-ab-title-count></span></span>' +
           '<span class="ab-nav" data-ab-next>›</span></div>' +
           '<div data-ab-body></div>' +
           '<div class="ab-dots" data-ab-dots></div>';
@@ -2704,7 +2711,7 @@ function backupAlocadoEm(nome, parkId){
       : '<div class="rr-empty">Sem stand-by</div>';
     const proxima = (row.Proxima_atividade || '').trim();
     return '' +
-      '<div class="ab-title">Último RDO <span style="color:var(--muted); font-weight:400;">' + escapeHtml(isoToDDMM(normalizeDateExp(row.Data_exp))) + '</span></div>' +
+      '<div class="ab-title"><span class="rdo-vd" data-rdo-vd hidden></span>Último RDO <span style="color:var(--muted); font-weight:400;">' + escapeHtml(isoToDDMM(normalizeDateExp(row.Data_exp))) + '</span></div>' +
       '<div class="rr-section"><div class="rr-label">Atividade realizada</div>' + produtivasHtml + '</div>' +
       '<div class="rr-section"><div class="rr-label">Stand-by (motivo)</div>' + standbyHtml + '</div>' +
       '<div class="rr-section"><div class="rr-label">Próxima atividade</div>' +
@@ -2718,6 +2725,8 @@ function backupAlocadoEm(nome, parkId){
     const row = ultimoRdoDoParque(parkName);
     box.innerHTML = rdoResumoHtml(row);
     box.classList.toggle('ab-alert', !row);
+    box.dataset.rdoId = row && row.ID != null ? String(row.ID) : '';
+    pintarValidacaoRdo(box);
   }
 
   /* BUG na origem (planilha/Apps Script), corrigido aqui em 03/09/2026: o
@@ -3943,6 +3952,47 @@ function backupAlocadoEm(nome, parkId){
       console.error('Falha ao carregar validacoes do EHS (portal):', err);   /* mantem as anteriores */
     }
   }
+  /* 17/12/2026: VALIDACAO DO RDO pelo Lider de HUB, feita no Status RDO do portal (aba RDO_VALIDACOES da
+     planilha do portal). Leitura por GET (?acao=rdoValidacoes: so ID, data e parque dos ultimos 21 dias +
+     'desde' = data de inicio). RDO enviado a partir de 'desde' ganha a bolinha: verde = validado, amarelo =
+     aguardando. RDO anterior, ou portal sem resposta, fica sem bolinha (quadro como antes). So leitura.
+     'var' de proposito: renderActivityBox pode rodar antes desta linha ser executada. */
+  var RDO_VALID = { desde: '', ids: {} };
+  var RDO_VALID_EM = 0;
+  var PORTAL_RDO_VALID_URL = PORTAL_EHS_VALID_URL.replace('acao=ehsValidacoes', 'acao=rdoValidacoes');
+  function pintarValidacaoRdo(el){
+    const dot = el && el.querySelector('[data-rdo-vd]');
+    if (!dot) return;
+    const id = el.dataset.rdoId || '';
+    const m = id.match(/^(\d{4})(\d{2})(\d{2})-/);
+    const novo = !!(RDO_VALID && RDO_VALID.desde && m && (m[1] + '-' + m[2] + '-' + m[3]) >= RDO_VALID.desde);
+    dot.hidden = !novo;
+    if (!novo) return;
+    const ok = !!RDO_VALID.ids[id];
+    dot.classList.toggle('ok', ok);
+    dot.title = ok ? 'RDO validado pelo Líder de HUB' : 'RDO aguardando validação do Líder de HUB';
+  }
+  async function loadValidacoesRdo(){
+    if (Date.now() - RDO_VALID_EM < 55000) return;   /* no maximo 1 leitura por minuto */
+    RDO_VALID_EM = Date.now();
+    try{
+      const r = await fetch(PORTAL_RDO_VALID_URL, { cache: 'no-store' });
+      const j = await r.json();
+      if (!j || !j.ok || !Array.isArray(j.validacoes) || !/^\d{4}-\d{2}-\d{2}$/.test(String(j.desde || ''))) throw new Error('resposta sem validacoes');
+      const ids = {};
+      j.validacoes.forEach(function(v){ if (v && v.id) ids[String(v.id)] = true; });
+      RDO_VALID = { desde: j.desde, ids: ids };
+      document.querySelectorAll('[data-rdo-vd]').forEach(function(dot){
+        const el = dot.closest('[data-rdo-id]');
+        if (el) pintarValidacaoRdo(el);
+      });
+    } catch(err){
+      console.error('Falha ao carregar validacoes do RDO (portal):', err);   /* mantem as anteriores */
+    }
+  }
+  loadValidacoesRdo();
+  setInterval(function(){ if (!document.hidden) loadValidacoesRdo(); }, 60000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) loadValidacoesRdo(); });
   const REPORT_EHS_URL = 'https://docs.google.com/spreadsheets/d/' + ANALISE_SHEET_ID + '/gviz/tq?tqx=out:json&headers=1&sheet=' + encodeURIComponent('Reports EHS');
   async function loadReportEhs(){
     try{

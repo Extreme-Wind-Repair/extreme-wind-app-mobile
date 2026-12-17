@@ -15,6 +15,13 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.16.0 — 17/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): bolinha de validação do RDO pelo Líder de HUB**
+- Nos quadros do dia (Anteontem/Ontem) e no "Último RDO", ao lado do título: 🟢 RDO **validado** pelo Líder de HUB, 🟡 **aguardando validação**. Passar o mouse mostra o significado.
+- Só nos RDOs enviados a partir do início da validação (data que vem do portal; hoje 18/12/2026). RDOs anteriores ficam sem bolinha.
+- A validação é feita no Status RDO do Portal Administrativo (v1.22.0). A RD lê por GET `?acao=rdoValidacoes` do /exec do portal (só ID, data e parque), no máximo 1 vez por minuto. Portal sem resposta = sem bolinha (quadro como antes).
+- Nada é gravado em planilha.
+
 ### v1.15.0 — 17/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): cores nas velocidades e reparos como aviso amarelo no quadro "Veículos / Frota"**
 - **Vel. média:** até 40 km/h verde; acima de 40 amarelo; a partir de 50 vermelho.
