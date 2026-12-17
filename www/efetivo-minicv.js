@@ -1,6 +1,6 @@
 /* Mini Currículos — Controle de Efetivo.
  * Os dados NÃO ficam neste arquivo nem no site: são buscados no servidor (Apps Script, ação onboardMiniCV) depois do login.
- * Regras: estadias seguidas no mesmo parque somem em uma (intervalo <=3 dias); <30 dias não entra;
+ * Regras: estadias seguidas no mesmo parque somem em uma (intervalo <=3 dias); <15 dias não entra;
  * projeto em andamento conta até hoje; só cursos válidos; experiência anterior vem da CTPS digital.
  * Serviço: RDO quando existe > regra fixa (Oitis/GE 2024) > catálogo do RH (neste navegador) > IRATA = Reparo Externo (Cordas)
  * > sem IRATA = Inspeção / Reparo Interno / Reparo Piso. Nunca mostra "a classificar". Sem CPF/telefone/e-mail/salário/ASO. */
@@ -33,7 +33,7 @@
       else L.push({ p: e[0], c: e[1], ini: e[2], fim: fim, on: !e[3], s: e[4].slice() });
     });
     L.forEach(function (x) { x.d = dd(x.ini, x.fim) + 1; });
-    return L.filter(function (x) { return x.d >= 30; }).reverse();
+    return L.filter(function (x) { return x.d >= 15; }).reverse();
   }
   function servico(x, t) {
     if (x.s.length) return x.s.join(' + ');
@@ -47,7 +47,7 @@
     var P = projetos(t), CV = t.cur.filter(function (c) { return c[1] >= HOJE; });
     var h = '<div class="mc-doc"><h2>' + esc(t.n) + '</h2><div class="mc-sub">' + esc(t.fn || '') + (t.nv ? ' · ' + esc(t.nv) : '') + ' · Extreme Wind Blade Services</div>';
     h += '<h3>Projetos atendidos na Extreme Wind</h3>';
-    if (!P.length) h += '<p class="mc-v">Sem projeto com 30 dias ou mais registrado.</p>';
+    if (!P.length) h += '<p class="mc-v">Sem projeto com 15 dias ou mais registrado.</p>';
     else h += '<table><tr><th>Projeto / Cliente</th><th>Período</th><th>Tempo</th><th>Serviço</th></tr>' + P.map(function (x) {
       return '<tr><td><b>' + esc(x.p) + '</b><br><small>' + esc(x.c) + '</small></td><td>' + br(x.ini) + ' – ' + (x.on ? 'em andamento' : br(x.fim)) + '</td><td>' + dur(x.d) + '</td><td>' + esc(servico(x, t)) + '</td></tr>';
     }).join('') + '</table>';
