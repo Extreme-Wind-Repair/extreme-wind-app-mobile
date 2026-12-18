@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chico Ventânia</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--turbina:#055384;--extreme:#016596;--ardosia:#4A6791;--ceu:#3477C3;--nevoa:#9CC7E8;--gelo:#E1EEF6;--noite:#03456F;--grafite:#1E2B38;--cinza:#5E6B7A;--degrade:linear-gradient(135deg,#055384,#016596,#2F6E9C)}
+:root{--bg:#1E2B38;--panel:#03456F;--panel2:#055384;--line:#055384;--text:#E1EEF6;--muted:#9CC7E8;--h:#FFFFFF;--vk:#E1EEF6;--rot:#9CC7E8;--kpibg:#03456F;--rowline:rgba(156,199,232,.18);--c1:#9CC7E8;--c2:#3477C3;--selon-bg:#12372a;--selon:#7ED68A;--seloff-bg:#4a1f1c;--seloff:#FF9C94;--msgbg:#4a3511;--msgtx:#FFD18A;--okc:#7ED68A;--errc:#FF9C94}
+body.light-mode{--bg:#FFFFFF;--panel:#FFFFFF;--panel2:#E1EEF6;--line:#9CC7E8;--text:#1E2B38;--muted:#5E6B7A;--h:#03456F;--vk:#03456F;--rot:#016596;--kpibg:#E1EEF6;--rowline:#eef3f7;--c1:#3477C3;--c2:#055384;--selon-bg:#E3F3E5;--selon:#2E7D32;--seloff-bg:#FBE9E7;--seloff:#B3261E;--msgbg:#FFF4E5;--msgtx:#7A4B00;--okc:#2E7D32;--errc:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Open Sans',Arial,sans-serif;font-size:14px}
+.faixa{background:var(--degrade);color:#fff;padding:14px 16px}
+.faixa h1{margin:0;font:800 20px Montserrat,Arial,sans-serif;text-transform:uppercase;letter-spacing:.3px}
+.faixa p{margin:4px 0 0;font-style:italic;opacity:.9}
+.wrap{padding:14px 16px;width:100%}
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+button{font:700 12px Montserrat,Arial,sans-serif;background:var(--extreme);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
+button:hover{background:var(--turbina)}
+.sel{display:inline-block;padding:4px 10px;border-radius:99px;font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase}
+.sel.on{background:var(--selon-bg);color:var(--selon)}.sel.off{background:var(--seloff-bg);color:var(--seloff)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--kpibg);border-left:4px solid var(--extreme);border-radius:10px;padding:14px}
+.kpi .r{font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase;color:var(--rot)}
+.kpi .v{font:800 26px Montserrat,Arial,sans-serif;color:var(--vk);margin-top:4px}
+.kpi .s{color:var(--muted);font-size:12px;margin-top:2px}
+h2{font:700 14px Montserrat,Arial,sans-serif;color:var(--h);margin:22px 0 4px;text-transform:uppercase}
+h2::after{content:"";display:block;width:36px;height:3px;background:var(--ceu);margin-top:5px;border-radius:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase;color:var(--rot);text-align:left;padding:6px 8px;border-bottom:2px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--rowline)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:var(--ceu)}
+.nota{color:var(--muted);font-size:12px;margin-top:6px}
+.msg{padding:14px;border-radius:10px;background:var(--msgbg);color:var(--msgtx);margin:14px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+svg text{font:10px 'Open Sans',Arial,sans-serif;fill:var(--muted)}
+.bi{fill:var(--c1)}.bo{fill:var(--c2)}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px;flex-wrap:wrap}.leg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style>
+<script src="ew-tema.js"></script>
+</head>
+<body>
+<div class="faixa"><h1>Tecnologia da Informação · Chico Ventânia</h1><p>O que o Chico fez no WhatsApp: pesquisa de campo (VAGAS), resumos de contratação ao Igor e avisos nos grupos.</p></div>
+<div class="wrap">
+  <div class="barra">
+    <button id="bAtu">Atualizar</button>
+    <span class="nota" id="quando"></span>
+  </div>
+  <div id="msg"></div>
+  <div id="conteudo" hidden>
+    <div class="grid" id="kpis"></div>
+
+    <h2>1. Pesquisa de campo (disponibilidade para VAGAS)</h2>
+    <div class="grid" id="kpisPesq"></div>
+    <div class="cols">
+      <div class="card"><b>Respostas recebidas por dia</b><div id="grRespostas"></div></div>
+      <div class="card"><b>Conversas iniciadas por dia</b><div id="grEnvios"></div></div>
+    </div>
+    <div class="cols">
+      <div class="card"><table id="tEstados"></table><p class="nota">Situação atual de todas as conversas do Chico com técnicos.</p></div>
+      <div class="card"><table id="tDef"></table><p class="nota">Só vira RESERVAS ou INDISPONIVEL quando a resposta é entendida. As demais ficam para revisão.</p></div>
+    </div>
+
+    <h2>2. Contratação · resumo e votação do Igor</h2>
+    <div class="grid" id="kpisDir"></div>
+    <div class="card"><div id="estadoIgor"></div></div>
+    <div class="cols">
+      <div class="card"><b>Movimento por dia (14 dias)</b><table id="tDirDia"></table></div>
+      <div class="card"><b>Últimos eventos</b><table id="tDirUlt"></table><p class="nota">Só tipo e horário. Nomes de candidatos não aparecem neste painel.</p></div>
+    </div>
+
+    <h2>3. Grupos de WhatsApp</h2>
+    <div class="grid" id="kpisGrp"></div>
+    <div class="cols">
+      <div class="card"><b>SISTEMAS - EXTREME · mensagens por dia</b><div id="grSis"></div></div>
+      <div class="card"><b>Contratação Extreme · avisos por dia</b><div id="grCon"></div></div>
+    </div>
+    <p class="nota" id="rodape"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var URL_BACKEND='https://script.google.com/macros/s/AKfycbxRBVgyZWN74VcswYUfMTfEXQEdz91Y0WFXfrZqFXeprtpjSugzVJ0dMbrNrd_JCTgjiw/exec';
+  var K_TOK='ew_tok';
+  var ROT={ENCERRADA:'Encerrada',AGUARDANDO_CONV:'Aguardando convocação',EXPIRADA:'Expirada (sem resposta)',AGUARDA_DATA:'Aguardando data',AGUARDA_OPCAO:'Aguardando opção'};
+  function ler(k){try{var v=sessionStorage.getItem(k);if(v!==null)return v}catch(e){}try{return localStorage.getItem(k)}catch(e){return null}}
+  function fmt(n){return Number(n||0).toLocaleString('pt-BR')}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function el(id){return document.getElementById(id)}
+  function kpi(r,v,s){return '<div class="kpi"><div class="r">'+r+'</div><div class="v">'+v+'</div><div class="s">'+(s||'')+'</div></div>'}
+  function soma(o){var t=0;for(var k in o)if(k!=='ult')t+=Number(o[k])||0;return t}
+  function tab(id,cab,linhas,vazio){
+    var h='<tr>'+cab.map(function(c){return '<th'+(c.n?' class="n"':'')+'>'+c.t+'</th>'}).join('')+'</tr>';
+    if(!linhas.length)h+='<tr><td colspan="'+cab.length+'" class="nota">'+(vazio||'Sem registros.')+'</td></tr>';
+    else h+=linhas.map(function(l){return '<tr>'+l.map(function(c,i){return '<td'+(cab[i].n?' class="n"':'')+'>'+c+'</td>'}).join('')+'</tr>'}).join('');
+    el(id).innerHTML=h;
+  }
+  function dias(n){var a=[],d=new Date();for(var i=n-1;i>=0;i--){var x=new Date(d.getTime()-i*86400000);a.push(x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2))}return a}
+  function grafico(id,obj,n){
+    var ks=dias(n),mx=1;ks.forEach(function(k){mx=Math.max(mx,(obj&&obj[k])||0)});
+    var W=ks.length*30+10,H=120,s='<svg viewBox="0 0 '+W+' '+(H+20)+'" width="100%" style="max-height:170px">';
+    ks.forEach(function(k,i){var v=(obj&&obj[k])||0,h=Math.round(v*(H-16)/mx),x=6+i*30;
+      s+='<rect x="'+x+'" y="'+(H-h)+'" width="22" height="'+h+'" class="bi"><title>'+k.split('-').reverse().slice(0,2).join('/')+': '+v+'</title></rect>';
+      if(v)s+='<text x="'+(x+11)+'" y="'+(H-h-3)+'" text-anchor="middle">'+v+'</text>';
+      s+='<text x="'+(x+11)+'" y="'+(H+13)+'" text-anchor="middle">'+k.slice(8)+'</text>'});
+    el(id).innerHTML=s+'</svg>';
+  }
+  function barraP(v,max){var p=max>0?Math.round(v*100/max):0;return '<div class="bar"><i style="width:'+p+'%"></i></div>'}
+
+  function pedir(){
+    el('msg').innerHTML='';
+    var tok=ler(K_TOK);
+    if(!tok){el('msg').innerHTML='<div class="msg">Sessão não encontrada. Abra esta tela pelo Painel Geral, já logado.</div>';return}
+    el('quando').textContent='Carregando…';
+    fetch(URL_BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'chicoPainel',token:tok}),redirect:'follow'})
+      .then(function(r){return r.text()}).then(function(t){var r;try{r=JSON.parse(t)}catch(e){r={ok:false,motivo:'RESPOSTA_INVALIDA'}}return r})
+      .catch(function(){return {ok:false,motivo:'SEM_REDE'}})
+      .then(function(r){
+        el('quando').textContent='';
+        if(!r||!r.ok){
+          var m={NEGADO:'Esta tela é restrita.',SESSAO:'Sessão vencida. Entre de novo no Painel Geral.',ACAO_INVALIDA:'O servidor ainda não tem este painel (falta publicar a nova versão do Apps Script).',SEM_REDE:'Sem conexão com o servidor.',RESPOSTA_INVALIDA:'Resposta inesperada do servidor.'}[r&&r.motivo]||('Não foi possível carregar ('+esc(r&&r.motivo)+').');
+          el('msg').innerHTML='<div class="msg">'+m+'</div>';el('conteudo').hidden=true;return}
+        desenhar(r);
+      });
+  }
+
+  function desenhar(R){
+    var S=R.snap,D=R.diretoria||{};
+    if(!S){el('msg').innerHTML='<div class="msg">O Chico ainda não enviou o resumo ao portal. Ele envia a cada 30 minutos.</div>';el('conteudo').hidden=true;return}
+    el('conteudo').hidden=false;
+    var P=S.pesquisa||{},C=P.conversas||{estados:{}},Rp=P.respostas||{dia:{},definidas:{}},G=S.grupos||{},I=S.igor||{};
+    var gs=G.sistemas||{dia:{}},gc=G.contratacao||{};
+    var taxa=C.total?Math.round(C.respondeu*100/C.total)+'%':'-';
+    el('kpis').innerHTML=
+      kpi('Respostas hoje',fmt(Rp.hoje),fmt(Rp.tecnicosHoje)+' técnicos diferentes')+
+      kpi('Conversas (total)',fmt(C.total),'taxa de resposta '+taxa)+
+      kpi('Resumos ao Igor',fmt(D.enviados),fmt(D.aguardando)+' aguardando decisão')+
+      kpi('Avisos nos grupos',fmt(gs.total+soma(gc)),'SISTEMAS '+fmt(gs.total)+' · Contratação '+fmt(soma(gc)));
+    el('kpisPesq').innerHTML=
+      kpi('Respostas ('+(S.dias||14)+' dias)',fmt(soma(Rp.dia)),'total geral: '+fmt(Rp.total))+
+      kpi('Viraram RESERVAS',fmt(Rp.definidas.RESERVAS||0),'últimos '+(S.dias||14)+' dias')+
+      kpi('Viraram INDISPONIVEL',fmt(Rp.definidas.INDISPONIVEL||0),'últimos '+(S.dias||14)+' dias')+
+      kpi('Para revisar',fmt(Rp.revisar),fmt(Rp.semDef)+' sem definição')+
+      kpi('Reenvios',fmt(C.reenvios),'soma de todas as conversas');
+    grafico('grRespostas',Rp.dia,S.dias||14);
+    grafico('grEnvios',C.enviosDia,S.dias||14);
+    var mx=0,es=Object.keys(C.estados||{});es.forEach(function(k){mx=Math.max(mx,C.estados[k])});
+    tab('tEstados',[{t:'Situação da conversa'},{t:'Qtd',n:1},{t:''}],es.sort(function(a,b){return C.estados[b]-C.estados[a]}).map(function(k){return [esc(ROT[k]||k),fmt(C.estados[k]),barraP(C.estados[k],mx)]}));
+    var df=Rp.definidas||{},dk=Object.keys(df);
+    tab('tDef',[{t:'Definição gravada'},{t:'Qtd',n:1}],dk.map(function(k){return [esc(k),fmt(df[k])]}).concat([['Sem definição (revisar)',fmt(Rp.semDef)]]));
+
+    el('kpisDir').innerHTML=
+      kpi('Resumos enviados',fmt(D.enviados),D.falhas?fmt(D.falhas)+' falha(s) de envio':'sem falhas')+
+      kpi('Aprovados pelo Igor',fmt(D.aprovados),'via WhatsApp')+
+      kpi('Reprovados',fmt(D.reprovados),'via WhatsApp')+
+      kpi('Vagas canceladas',fmt(D.cancelados),'via WhatsApp')+
+      kpi('Aguardando decisão',fmt(D.aguardando),fmt(D.aguardandoEnviado)+' com resumo enviado');
+    el('estadoIgor').innerHTML=
+      '<span class="sel '+(I.modo==='REAL'&&I.ativo?'on':'off')+'">Envio '+(I.modo==='REAL'&&I.ativo?'ligado':'desligado')+'</span> '+
+      '<span class="sel '+(I.foneConfigurado?'on':'off')+'">Número do Igor '+(I.foneConfigurado?'definido':'faltando')+'</span> '+
+      '<span class="sel '+(I.grupoConfigurado?'on':'off')+'">Grupo Contratação '+(I.grupoConfigurado?'definido':'faltando')+'</span> '+
+      '<span class="sel '+(I.enquete?'on':'off')+'">Enquete '+(I.enquete?'em aberto':'nenhuma aberta')+'</span>'+
+      '<p class="nota">Regras: só candidato aprovado na técnica com média geral de 6,0 ou mais é enviado, um por vez, das 8h às 18h. Lembrete após 24 h sem resposta.</p>';
+    var dd=D.porDia||{},dkk=Object.keys(dd).sort().reverse();
+    tab('tDirDia',[{t:'Dia'},{t:'Resumos',n:1},{t:'Aprovou',n:1},{t:'Reprovou',n:1},{t:'Cancelou',n:1}],dkk.map(function(k){var x=dd[k];return [k.split('-').reverse().slice(0,2).join('/'),fmt(x.enviado),fmt(x.aprovou),fmt(x.reprovou),fmt(x.cancelou)]}),'Nenhum movimento nos últimos 14 dias.');
+    var NM={enviado:'Resumo enviado ao Igor',falha:'Falha no envio',aprovou:'Igor aprovou',reprovou:'Igor reprovou',cancelou:'Vaga cancelada'};
+    tab('tDirUlt',[{t:'Quando'},{t:'Evento'}],(D.ultimos||[]).map(function(u){return [esc(u.quando),esc(NM[u.evento]||u.evento)]}),'Nenhum evento ainda.');
+
+    el('kpisGrp').innerHTML=
+      kpi('SISTEMAS - EXTREME',fmt(gs.total),'última: '+esc(gs.ult||'-'))+
+      kpi('Contratação Extreme',fmt(soma(gc)),'último aviso: '+esc(gc.ult||'-'));
+    grafico('grSis',gs.dia,S.dias||14);
+    var gcd={};for(var k in gc)if(k!=='ult')gcd[k]=gc[k];
+    grafico('grCon',gcd,S.dias||14);
+    el('rodape').textContent='Resumo do Chico gerado em '+esc(S.ts)+' (atualiza a cada 30 min) · Portal consultado em '+esc(R.agora)+'. Mensagens de teste do seu número não entram nas contagens da pesquisa. Os avisos do grupo SISTEMAS contam as mensagens enviadas pela fila do Chico; os do grupo Contratação passaram a ser contados a partir de 17/12/2026.';
+  }
+
+  el('bAtu').addEventListener('click',pedir);
+  pedir();
+})();
+</script>
+</body>
+</html>
