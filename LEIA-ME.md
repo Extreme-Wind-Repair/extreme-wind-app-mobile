@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.18.0 — 18/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): quadro "Veículos / Frota" sem barra de rolagem**
+- O quadro deixa de ter altura máxima (230px) com rolagem interna e cresce o quanto for preciso para mostrar todos os veículos, a telemetria e os reparos.
+- Só esse quadro muda. Nada é gravado em planilha.
+
 ### v1.17.0 — 17/12/2026
 **Painel Geral (`www/index.html`): tela inicial com novo visual**
 - **Banner:** saudação (Bom dia/Boa tarde/Boa noite + primeiro nome de quem entrou) e a data, no lugar do logo repetido.

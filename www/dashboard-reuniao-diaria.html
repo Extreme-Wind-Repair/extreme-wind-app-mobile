@@ -374,7 +374,8 @@
   .ehs-box{flex:1 1 auto;}
   .ehs-box .box-texto{font-size:14px; font-weight:700; color:var(--text); line-height:1.35; min-height:18px; white-space:pre-wrap; overflow-wrap:anywhere; border-radius:4px; padding:1px 4px; margin:-1px -4px;}
   .ehs-box .box-texto:empty::before{content:attr(data-vazio); color:var(--muted); font-weight:400;}
-  .frota-box .frota-auto{font-size:13.5px; line-height:1.35; max-height:230px; overflow-y:auto; margin-bottom:6px;}
+  /* v1.18.0 (18/12/2026): sem barra de rolagem -- o quadro cresce o quanto precisar (antes max-height:230px). */
+  .frota-box .frota-auto{font-size:13.5px; line-height:1.35; margin-bottom:6px;}
   .frota-muted{color:var(--muted); font-weight:400;}
   .frota-veic{margin-bottom:5px;}
   .frota-veic b{color:var(--text); font-size:14px;}
