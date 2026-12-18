@@ -30,7 +30,7 @@ const ESTADOS={};   /* ParkID -> estado do card (usado pelo botao Substituir tec
 const ETAPAS=[
  {dica:'2 dias úteis',get t(){return P.ge?'Aprovação Data Life':'Aprovação Prevent (Tdoc)'},get rp(){return P.ge?'na Aprovação Data Life':'na Aprovação Prevent (Tdoc)'},get full(){return (P.ge?'Aprovação Data Life':'Aprovação Prevent (Tdoc)')+' (padrão 2 dias úteis)';}},
  {dica:'2 dias',rp:'na Abertura do portal',t:'Abertura no sistema do cliente',full:'Solicitação de Abertura do Projeto no Sistema do Cliente'},
- {dica:'2 dias',rp:'na Documentação',t:'Documentação técnico / veículo',full:'Tramitação de Documentação do Técnico / Veículo'},
+ {dica:'2 dias',rp:'na Documentação do técnico',t:'Documentação do técnico',full:'Tramitação de Documentação do Técnico'},
  {dica:'1 dia',get rp(){return P.ge?'no E-mail do cliente':'na Solicitação de Análise por e-mail';},get t(){return P.ge?'E-mail para o cliente':'Solicitando Análise por e-mail';},get full(){return P.ge?'Envio de E-mail para o Cliente':'Solicitação de Análise (Prevent) por E-mail';}},
  {rp:'na Aprovação do cliente',t:'Aprovação do cliente',get dica(){return cliDias()+' dias úteis'},get full(){return 'Prazo de Aprovação Cliente Final ('+cliDias()+' dias úteis)';}},
  {dica:'1 dia',rp:'no Agendamento da integração',t:'Agendamento da integração',full:'Solicitação de Agendamento de Integração'},
@@ -87,7 +87,7 @@ function montarEstado(p){
   const D=DATAx();let J={};try{J=JSON.parse(p.Cronograma||'{}')||{};}catch(e){J={};}
   const ge=/^ge$/i.test(String(p.Fabricante||'').trim());
   const hoje=hojeISO();
-  const S={p,ge,J,jaSalvo:!!(J&&J.tec),n:(J&&J.n===2)?2:3,abertura:J.abertura||idData(p.ParkID)||null,semAbertura:false,abEst:!!J.abEst,obs:String(J.obs||''),obsEm:J.obsEm||null,obsLog:Array.isArray(J.ol)?J.ol:[],ret:J.ret||[],integOrig:J.integOrig||null,imp:J.imp||[],vis:0,
+  const S={p,ge,J,jaSalvo:!!(J&&J.tec),n:(J&&J.n===2)?2:3,veic:(J&&J.veic)||null,abertura:J.abertura||idData(p.ParkID)||null,semAbertura:false,abEst:!!J.abEst,obs:String(J.obs||''),obsEm:J.obsEm||null,obsLog:Array.isArray(J.ol)?J.ol:[],ret:J.ret||[],integOrig:J.integOrig||null,imp:J.imp||[],vis:0,
     eq:(D.equipe||[]).filter(r=>r.ParkID===p.ParkID).sort((a,b)=>a.Ordem-b.Ordem),
     ap:(D.aprovados||[]).filter(r=>r.ParkID===p.ParkID&&!r.Placeholder&&String(r.Nome||'').trim()).sort((a,b)=>a.Ordem-b.Ordem),tit:[],bkp:[]};
   if(!S.abertura){S.abertura=hoje;S.semAbertura=true;}
@@ -103,7 +103,7 @@ function montarEstado(p){
 }
 let tSave={};let PENDG=0,ULTG=0,SYNCING=false,SYNCN=0,SYNCPAUSA=0;
 function salvar(S){
-  const p=S.p,J={v:1,abEst:S.abEst?1:0,abertura:S.abertura,tec:{},ret:S.ret,integOrig:S.integOrig,n:S.n,imp:S.imp,obs:S.obs||'',obsEm:S.obsEm||null,ol:S.obsLog||[]};
+  const p=S.p,J={v:1,abEst:S.abEst?1:0,abertura:S.abertura,tec:{},ret:S.ret,integOrig:S.integOrig,n:S.n,veic:S.veic||null,imp:S.imp,obs:S.obs||'',obsEm:S.obsEm||null,ol:S.obsLog||[]};
   [...S.tit,...S.bkp].forEach(t=>{if(t)J.tec[norm(t.nome)]={esc:t.esc,sub:t.sub,et:t.et};});
   p.Cronograma=JSON.stringify(J);S.jaSalvo=true;ULTG=Date.now();
   clearTimeout(tSave[p.ParkID]);
@@ -276,7 +276,7 @@ function html(S){
     });
     return s;
   };
-  h+='<div class="sect">Titulares ('+(S.n||3)+' vagas)</div>';S.tit.forEach((t,i)=>h+=grupo(t,'t',i,cT[i]));
+  if(!TR1){const vf=S.veic&&S.veic.feito;const vAt=!vf&&proj&&ms(proj)<ms(hoje);h+='<div class="row"><div class="lc"><span class="id">V</span><span class="tt">Documentação do veículo <i>(item isolado · sem prazo próprio)</i></span><span style="font:600 10px \'Open Sans\';color:'+(vAt?'#E0483C':'var(--cinza)')+'">'+(vf?'feito '+fmt(vf).slice(0,5):(proj?'até '+fmt(proj).slice(0,5)+' (fim do fluxo)':'até o fim do fluxo'))+'</span><label class="fe"><input type="checkbox" data-veic="1" '+(vf?'checked':'')+'>Feito</label></div><div class="trk"></div></div>';}h+='<div class="sect">Titulares ('+(S.n||3)+' vagas)</div>';S.tit.forEach((t,i)=>h+=grupo(t,'t',i,cT[i]));
   h+='<div class="sect">Backups ('+(S.n||3)+' vagas sempre reservadas)</div>';S.bkp.forEach((t,i)=>h+=grupo(t,'b',i,cB[i]));
   let ov='';for(let i=0;i<N;i++){const wd=new Date(ms(d0)+i*DIA).getUTCDay();if(wd===0||wd===6)ov+='<div class="we" style="left:'+pos(i)+'%;width:'+w(1)+'%"></div>';}
   ov+='<div class="hj" style="left:'+pos(idx(hoje)+.5)+'%"></div>';
@@ -376,7 +376,7 @@ function ligar(S){
     if(el.dataset.vis){S.vis=+el.value;S._rolar=true;render(S);return;}
     if(el.dataset.a){S.abertura=el.value||S.abertura;S.semAbertura=!el.value&&S.semAbertura;render(S);salvar(S);return;}
     if(el.dataset.c){if(el.dataset.c==='Cidade'&&S.p.Estado)campo(S,'Estado','');campo(S,el.dataset.c,el.dataset.c==='Especialista'?el.value.trim().toUpperCase():el.value.trim());render(S);return;}
-    if(el.dataset.k===undefined)return;
+    if(el.dataset.veic){S.veic=el.checked?{feito:hojeISO()}:null;render(S);salvar(S);return;}if(el.dataset.k===undefined)return;
     const t=arr(S,el.dataset.g)[+el.dataset.t],k=el.dataset.k;if(!t)return;
     if(k==='esc'){t.esc=el.value;}
     else{const e=t.et[+el.dataset.e];
