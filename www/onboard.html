@@ -1796,13 +1796,16 @@ function chicoCard(i){const it=chicoIt[i],r=it.d,nz=nzn(r.nome),fd=ult9(r.fone);
  ${r.tempo_total_meses?`<div class="note" style="grid-column:1/-1">Tempo total de experiência: <b>${fmtAnos(r.tempo_total_meses)}</b> (${r.tempo_total_meses} meses; períodos que se sobrepõem contam uma vez)</div>`:''}<div style="grid-column:1/-1"><label>Experiências (empresa / função | período | meses), uma por linha</label><textarea id="ch${i}_experiencia_detalhe" rows="4" style="width:100%">${escH(r.experiencia_detalhe||'')}</textarea></div></div>
  ${it.salvo?'':it.direto?`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="dirSalvar(${i})">Salvar e contratar direto</button><button class="btn sec" onclick="fecha()">Cancelar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`:`<div class="row" style="margin-top:10px"><button class="btn" ${bq&&bq.t==='hard'?'disabled':''} onclick="chicoSalvar(${i})">Salvar no banco</button><button class="btn sec" onclick="chicoDescarta(${i})">Descartar</button></div><div id="ch${i}_m" class="note" style="margin-top:8px;display:none"></div>`}</div>`}
 /* IA so completa o que a leitura por regra deixou vazio (servidor valida: valor so entra com trecho literal do curriculo). Falha da IA nunca trava o fluxo. */
-async function chicoIA(t,d){const K=['data_nascimento','email','cidade','ultima_empresa','nivel_cordas','tempo_cordas_meses','tempo_reparo_meses','tempo_parque_meses'],c={};K.forEach(k=>c[k]=d[k]==null?'':String(d[k]));
- d.ia_completou=[];d.ia_faltam=['data_nascimento','email','cidade','ultima_empresa'].filter(k=>!d[k]);
+const CH_FUNC=['REPARADOR','AUXILIAR','SUPERVISOR','PINTOR','TEC EM COMPÓSITOS','QUALIDADE','SOLDADOR','ELETRICISTA','MECÂNICO','MONTADOR','OPERADOR','TEC EM SEG DO TRABALHO'];
+async function chicoIA(t,d){const K=['data_nascimento','email','cidade','ultima_empresa','experiencias','nivel_cordas','tempo_cordas_meses','tempo_reparo_meses','tempo_parque_meses','experiencia_detalhe'],c={};K.forEach(k=>c[k]=d[k]==null?'':String(d[k]));
+ c.experiencias=CH_FUNC.includes(d.experiencias)?d.experiencias:'';/* função fora do vocabulário = palpite da regra; a IA decide */
+ d.ia_completou=[];const FT=['data_nascimento','email','cidade','ultima_empresa','experiencias'];d.ia_faltam=FT.filter(k=>!d[k]);
  if(!t||t.length<250)return;
  const r=await EWAuth.post({action:'onboardCompletarCV',texto:t,campos:c}).catch(()=>null);
  if(!r||!r.ok)return;
- Object.entries(r.campos||{}).forEach(([k,v])=>{if(!d[k]){d[k]=v;d.ia_completou.push(k)}});
- d.ia_faltam=['data_nascimento','email','cidade','ultima_empresa'].filter(k=>!d[k])}
+ Object.entries(r.campos||{}).forEach(([k,v])=>{if(!d[k]||(k==='experiencias'&&!CH_FUNC.includes(d[k]))){d[k]=v;d.ia_completou.push(k)}});
+ if(d.tempo_parque_meses&&d.exp_parque!=='SIM')d.exp_parque='SIM';
+ d.ia_faltam=FT.filter(k=>!d[k])}
 function chicoDesenha(){const e=document.getElementById('chicoLista');if(e)e.innerHTML=chicoIt.map((x,i)=>x.off?'':chicoCard(i)).join('')}
 function chicoDescarta(i){const it=chicoIt[i];if(it.fila&&!it.salvo){waDescarta(it.fila);}it.off=true;chicoDesenha()}
 async function chicoLer(){const m=document.getElementById('ecvM'),B=document.getElementById('ecvB'),say=(t,er)=>{m.style.display='';m.style.color=er?'#ff6b6b':'';m.textContent=t};
