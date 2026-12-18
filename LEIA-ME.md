@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.22.0 — 18/12/2026
+- Painel Geral: tela inicial nova (v1.17.0) **reaplicada**. Ela tinha sido apagada em 17/12 22:29 pelo commit d19841c (envio pelo site do GitHub com uma cópia do index.html de antes da v1.17.0).
+- Mantido tudo do d19841c: menu e tela do Chico Ventânia (só para quem o servidor libera); o item do menu ganhou ícone de linha no padrão dos outros.
+- Atenção para quem edita pelo site do GitHub: baixe o index.html atual antes de editar, senão as mudanças feitas no meio-tempo somem.
+
 ### v1.21.0 — 18/12/2026
 - **Reunião Diária:** bolinha **vermelha** no RDO em Stop-work EW ou Stop-work Cliente (decisão do Líder de HUB no Status RDO, portal v1.26.0). Passando o mouse aparece qual dos dois.
 - Lê as listas `stopEw` e `stopCliente` da leitura pública do portal; portal sem essas listas = como antes.
