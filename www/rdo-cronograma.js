@@ -128,7 +128,7 @@ function campo(S,field,val){
 function calc(tec){
   const hoje=hojeISO();let bloq=false;const out=[];let last=null;
   tec.et.forEach((e,i)=>{
-    const _ld=last&&dtOf(last),ini=e.ini||(f11(e)?adda(P.abertura,3):_ld?adda(_ld,1):(last&&last.feito==='sd')?hoje:tec.esc);
+    const _ld=last&&dtOf(last),ini=e.ini||(f11(e)?adda(P.abertura,String(P.p.ParkID||'').indexOf('b3-troca-')===0?0:3):_ld?adda(_ld,1):(last&&last.feito==='sd')?hoje:tec.esc);
     const r={ini,late:false,atraso:0,ativa:false,estado:'c'};
     if(e.st==='rep'){r.estado='x';out.push(r);return;}
     last=e;
@@ -167,7 +167,7 @@ function sincronizar(){P.virt=[];if(String(P.p.ParkID||'').indexOf('b3-troca-')!
   retro();
   [...P.tit,...P.bkp,...P.virt].forEach(t=>{if(!t)return;let lst=null,ref=null;
     t.et.forEach(e=>{
-      if(f11(e))e.prazo=calcPrazo(e.k,adda(P.abertura,3));
+      if(f11(e))e.prazo=calcPrazo(e.k,adda(P.abertura,String(P.p.ParkID||'').indexOf('b3-troca-')===0?0:3));
       else if(AUTO[e.k]&&!e.st&&!e.man&&lst&&(dtOf(lst)||lst.feito==='sd')){let b=lst.feito==='sd'?(ref||adda(hojeISO(),-1)):dtOf(lst);if(lst.feito==='sd'&&ms(b)<ms(adda(hojeISO(),-1)))b=adda(hojeISO(),-1);e.prazo=calcPrazo(e.k,adda(b,1));}
       if(e.feito==='sd'&&!e.man)e.prazo=null;
       if(e.feito&&e.feito!=='sd')ref=e.feito;else if(e.prazo&&!e.feito)ref=e.prazo;
@@ -241,7 +241,7 @@ function html(S){
     ax+='<div class="'+(iso===hoje?'hj':(wd===0||wd===6?'we':''))+'">'+lab+'<small>'+'DSTQQSS'[wd]+'</small></div>';}
   h+='<div class="row rowh"><div class="lc"><span class="id"></span><span class="tt">ETAPA</span><span style="width:104px">PRAZO</span><span style="width:46px">FEITO</span></div><div class="trk axis">'+ax+'</div></div>';
   const mFim=adda(S.abertura,2);
-  h+='<div class="row"><div class="lc"><span class="id">0</span><span class="tt">Montagem da equipe <i>(2 dias após criar o card)</i></span><span style="font:600 10px \'Open Sans\';color:var(--cinza)">'+fmt(S.abertura).slice(0,5)+' a '+fmt(mFim).slice(0,5)+'</span></div><div class="trk"><div class="bar" style="background:var(--gelo);border:1px solid var(--ceu);'+L(S.abertura,mFim)+'"></div><span class="lb" style="left:'+pos(idx(mFim)+1)+'%">equipe definida até '+fmt(mFim).slice(0,5)+'</span></div></div>';
+  if(!TR1)h+='<div class="row"><div class="lc"><span class="id">0</span><span class="tt">Montagem da equipe <i>(2 dias após criar o card)</i></span><span style="font:600 10px \'Open Sans\';color:var(--cinza)">'+fmt(S.abertura).slice(0,5)+' a '+fmt(mFim).slice(0,5)+'</span></div><div class="trk"><div class="bar" style="background:var(--gelo);border:1px solid var(--ceu);'+L(S.abertura,mFim)+'"></div><span class="lb" style="left:'+pos(idx(mFim)+1)+'%">equipe definida até '+fmt(mFim).slice(0,5)+'</span></div></div>';
   const grupo=(t,g,i,cs)=>{
     const tit=g==='t',rot=tit?'Tec.'+(i+1):'Backup '+(i+1);
     if(!t){if(TR1||i>=(S.n||3))return '';return '<div class="row vazio"><div class="lc"><span class="num" style="background:#9aa7b4">'+(tit?i+1:'B')+'</span><span class="tt">'+(tit?'Vaga livre':'Vaga de backup livre')+'</span><button class="sec" data-ind="1" data-g="'+g+'" data-t="'+i+'">Indicar técnico</button></div><div class="trk"></div></div>';}
