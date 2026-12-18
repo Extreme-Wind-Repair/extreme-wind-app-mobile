@@ -404,7 +404,6 @@
   .frota-acao.emerg{border-left-color:var(--nok);}
   .frota-acao.prog{border-left-color:var(--warn);}
   .frota-acao.adm{border-left-color:var(--steel);}
-  .frota-box .frota-obs{font-size:13.5px; font-weight:600;}
   .frota-item{font-size:13.5px; padding:2px 0 2px 7px; border-left:3px solid var(--line); margin:3px 0; line-height:1.3;}
   .frota-item .frota-rot{font-weight:700; color:var(--text);}
   .frota-item .frota-det{color:var(--text); opacity:.85;}
@@ -1645,7 +1644,8 @@
             '<div class="ehs-box frota-box" data-frota-box data-parkname="' + escapeHtml(p.NomeParque) + '">' +
               '<div class="ab-title">Veículos / Frota</div>' +
               '<div class="frota-auto" data-frota-auto data-parkname="' + escapeHtml(p.NomeParque) + '"><span class="frota-muted">Carregando frota…</span></div>' +
-              '<div class="box-texto frota-obs" contenteditable="true" data-field="Veiculo" data-vazio="+ observação">' + escapeHtml(p.Veiculo || '') + '</div>' +
+              /* v1.19.0 (18/12/2026): sem "+ observação" manual -- o quadro mostra so o que vem do dashboard de Frota.
+                 A coluna Veiculo da RD_Parques fica intacta, so nao e mais exibida nem editada aqui. */
             '</div>' +
             '') : '') +
             '</div>' +

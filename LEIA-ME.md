@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.19.0 — 18/12/2026
+**Reunião Diária (`www/dashboard-reuniao-diaria.html`): quadro "Veículos / Frota" sem observação manual**
+- Sai o campo "+ observação" do quadro. O quadro mostra só o que vem do dashboard de Frota (condutor, telemetria e reparos), sem nada digitado à mão.
+- As observações antigas não aparecem mais. O texto continua guardado na coluna `Veiculo` da RD_Parques (nada foi apagado da planilha).
+
 ### v1.18.0 — 18/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): quadro "Veículos / Frota" sem barra de rolagem**
 - O quadro deixa de ter altura máxima (230px) com rolagem interna e cresce o quanto for preciso para mostrar todos os veículos, a telemetria e os reparos.
