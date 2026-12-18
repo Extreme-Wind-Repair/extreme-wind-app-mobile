@@ -66,6 +66,7 @@ tr:hover td{background:rgba(156,199,232,.1)}
 .filters select,.filters input{font:13px 'Open Sans';border:1px solid var(--gelo);border-radius:10px;padding:8px 10px;background:var(--panel)}
 .kan{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px}
 .col{background:var(--gelo);border-radius:14px;padding:10px;min-height:200px}
+.col.esp{background:#DDF3E4!important}.col.esp h4{color:#0B3D2E!important}
 .col h4{font:700 11px Montserrat;color:var(--noite);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;justify-content:space-between}
 .kc{background:var(--panel);border-radius:10px;padding:9px 10px;margin-bottom:8px;font-size:12px;box-shadow:0 1px 3px rgba(5,83,132,.08)}
 .kc b{display:block;font:700 12px Montserrat;color:var(--noite)}.kc span{color:var(--cinza)}
@@ -707,6 +708,17 @@ function entUlt(id,tipo){var a=(ENT[String(id)]||[]).filter(function(x){return (
 var CRIT={RH:['Comportamental','Comunicação','Aderência ao perfil e à vaga'],TEC:['Comportamental','Dicção','Experiência técnica em reparo']};
 function notasHTML(tipo,v){var N=(v&&v.n)||{};return '<div><label>Notas da '+(tipo==='RH'?'entrevista RH':'entrevista técnica')+' · de 0 a 10 · obrigatórias se aprovar ou reprovar</label><div class="row" style="gap:10px;flex-wrap:wrap">'+CRIT[tipo].map(function(c,i){return '<div style="min-width:140px;flex:1"><div style="font-size:12px;color:var(--cinza)">'+c+'</div><select id="nt_'+tipo+'_'+(i+1)+'"><option value=""></option>'+[0,1,2,3,4,5,6,7,8,9,10].map(function(x){return '<option'+(String(N[i+1])===String(x)?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'}).join('')+'</div></div>'}
 function notasLe(tipo){var n={},ok=true;CRIT[tipo].forEach(function(c,i){var e=document.getElementById('nt_'+tipo+'_'+(i+1)),x=e?e.value:'';if(x==='')ok=false;else n[i+1]=Number(x)});return{n:n,ok:ok}}
+var DIR_MIN=6;
+function nF(x){return x==null?'-':String(x).replace('.',',')}
+function ntMed3(n){return n&&Object.keys(n).length>=3?notaMedia(n):null}
+/* média geral = (média das notas do RH + média das notas da técnica) / 2; só existe com as duas entrevistas notadas (3 critérios cada) */
+function mediaGeral(id,notasTec){var r=entUlt(id,'RH'),t=notasTec?{n:notasTec}:entUlt(id,'TEC'),a=r?ntMed3(r.n):null,b=t?ntMed3(t.n):null;return{a:a,b:b,g:(a!==null&&b!==null)?Math.round((a+b)/2*10)/10:null}}
+function dirInfo(c){var m=mediaGeral(c.id),h='<div style="margin-top:6px;font-size:12px;white-space:normal">';
+ if(m.g===null){var f=[];if(m.a===null)f.push('do RH');if(m.b===null)f.push('da técnica');h+='<span class="chip rs" style="white-space:normal">Sem média geral: falta a nota '+f.join(' e ')+'. Edite a entrevista para liberar o envio ao diretor.</span>'}
+ else{h+='<b>Média geral '+nF(m.g)+'</b> (RH '+nF(m.a)+' · Técnica '+nF(m.b)+')';
+  if(m.g<DIR_MIN)h+='<br><span class="chip rs" style="white-space:normal">Abaixo de 6,0: não vai para o diretor</span>';
+  else h+=c.dirEnv?'<br><span class="chip ok" style="white-space:normal">Resumo enviado ao diretor (WhatsApp) · '+String(c.dirEnv).slice(0,10)+'</span>':'<br><span class="chip at" style="white-space:normal">Aguardando envio do resumo ao diretor (WhatsApp)</span>'}
+ return h+'</div>'}
 function notaMedia(n){var a=Object.keys(n).map(function(k){return n[k]});return a.length?Math.round(a.reduce(function(s,x){return s+x},0)/a.length*10)/10:null}
 function entAttr(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
 function fbRH(pid,ed){var p=PEOPLE.find(function(x){return x.id===pid});if(!p)return;var v=entUlt(p.id),A=(v&&v.r)||{},o=p.raw||{},M=function(n){return n?n+' meses':''},H={7:M(o.tempo_parque_meses),8:M(o.tempo_cordas_meses),11:M(o.tempo_reparo_meses),16:o.certificacoes||'',18:o.cidade||''};
@@ -783,6 +795,9 @@ function confFbTec(pid,ed){var p=PEOPLE.find(function(x){return x.id===pid});if(
  var motivo=res==='DESISTIU'?document.getElementById('tMD').value:res==='REPROVADO'?document.getElementById('tM').value:'',
   det=(res==='SEM_RETORNO'?'DESISTIU · Sem retorno':res==='BANCO'?'Banco de talentos (entrevista técnica)':res+(motivo&&res!=='APROVADO'?' · '+motivo:''))+(o?' ('+o+')':''),
   evd=res==='EM_ANALISE'?null:res==='BANCO'?{tipo:'RETIRADO',id_candidato:p.id,id_vaga:p.v||'',detalhe:det}:{tipo:'ENTREVISTA_TEC',id_candidato:p.id,id_vaga:p.v||'',detalhe:det};
+ var mgT=res==='APROVADO'?mediaGeral(p.id,nl.n):null,corte=!!(mgT&&mgT.g!==null&&mgT.g<DIR_MIN&&!p.d);
+ if(corte){if(!confirm('Média geral '+nF(mgT.g)+' (RH '+nF(mgT.a)+' · Técnica '+nF(mgT.b)+'), abaixo de 6,0.\nPelo critério de seleção, o candidato é DESQUALIFICADO, não vai para o diretor e fica bloqueado por 6 meses.\n\nConfirmar?'))return;
+  evd={tipo:'DESQUALIFICADO',id_candidato:p.id,id_vaga:p.v||'',detalhe:'Média geral '+nF(mgT.g)+' abaixo de 6,0 (critério de seleção)'}}
  msg.style.display='block';msg.textContent='Salvando…';
  var rw=p.raw||{},campos={};Object.keys(TEC_K).forEach(function(i){var val=String(ans[i]||'').trim(),k=TEC_K[i];if(val!==''&&val!==String(rw[k]==null?'':rw[k]).trim())campos[k]=val});
  var md=notaMedia(nl.n);if(md!==null&&String(md)!==String(rw.nota_tecnica||''))campos.nota_tecnica=String(md);
@@ -793,7 +808,7 @@ function confFbTec(pid,ed){var p=PEOPLE.find(function(x){return x.id===pid});if(
   var cad=nc?EWAuth.post({action:'onboardCadastrar',candidato:Object.assign({nome:rw.nome,fone:rw.fone},campos),da_fila:true}).catch(function(){return null}):Promise.resolve({ok:true});
   return cad.then(function(cr){var bancoOk=!!(cr&&cr.ok);
    var rec=(nc&&bancoOk)?EWAuth.post({action:'onboardLer'}).then(function(z){if(z&&z.ok){PEOPLE.length=0;mapOnb(z.colunas,z.linhas).forEach(function(y){PEOPLE.push(y)});rebuild();aplicarEventos()}}).catch(function(){}):Promise.resolve();
-   return rec.then(function(){var mover=evd&&(!ed||troca);var ev=mover?evtGrava(evd):Promise.resolve(true);
+   return rec.then(function(){var mover=evd&&(!ed||troca||corte);var ev=mover?evtGrava(evd):Promise.resolve(true);
     return ev.then(function(ok){return entCarrega().then(function(){if(!ok){er('As respostas foram guardadas, mas o funil não foi atualizado. Tente de novo.');return}
      LOG.unshift({q:nowTxt(),w:'RH',o:(ed?'Entrevista técnica editada (v'+(x.versao||'?')+')':'Entrevista técnica registrada')+': '+nmP+' · '+rt+(nc?'. Banco de currículos atualizado ('+nc+' campo(s)).':'.')});fecha();go(atual);
      aviso((ed?'Nova versão salva. ':'Entrevista registrada. ')+(res==='EM_ANALISE'?'Candidato segue na etapa (em análise). ':'')+(nc?(bancoOk?nc+' campo(s) atualizado(s) no banco de currículos.':'Atenção: o banco de currículos NÃO foi atualizado. Abra Editar dados e confira.'):'Banco de currículos sem alterações.'))})})})})}).catch(function(){er('Sem conexão. Tente de novo.')})}
@@ -869,14 +884,14 @@ function salvarNovaVaga(){const B=document.getElementById('nvB'),M=document.getE
   obsV=[['Escolaridade',gv('nvEsc')],['CNH',gv('nvCnh')],['Viagens',gv('nvVia')],['Modalidade',gv('nvMod')],['Local',gv('nvLoc')],['Prazo',pz?pz.split('-').reverse().join('/'):''],['Prioridade',gv('nvPri')]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join(' · ');
  B.disabled=true;say('Salvando…');
  srvVaga({cargo:cg,qtd:q,exp:ex,req:req,obs:obsV}).then(r=>{B.disabled=false;
-  if(r&&r.ok){VAGAS.push({id:r.id,cargo:cg,qtd:q,exp:ex,req:req,aberta:nowTxt().slice(0,10),obs:obsV});LOG.unshift({q:nowTxt(),w:'RH',o:`Nova vaga "${cg}": ${q} posição(ões).`});go('vagas');aviso('Vaga aberta.',"bv.vaga='"+r.id+"';go('banco')",'Ver currículos indicados')}
+  if(r&&r.ok){VAGAS.push({id:r.id,cargo:cg,qtd:q,exp:ex,req:req,aberta:nowTxt().slice(0,10),obs:obsV});LOG.unshift({q:nowTxt(),w:'RH',o:`Nova vaga "${cg}": ${q} posição(ões).`});promoverEspera(r.id).then(n=>{go('vagas');aviso('Vaga aberta.'+(n?' '+n+' candidato(s) aprovado(s) em espera foram direto para a aprovação da diretoria.':''),"bv.vaga='"+r.id+"';go('banco')",'Ver currículos indicados')})}
   else say(r&&r.motivo==='NEGADO'?'Sem permissão para criar vagas.':r&&r.motivo==='SESSAO'?'Sessão expirada. Recarregue a página e entre de novo.':'Não consegui salvar. Tente de novo.',1)})}
 function confAjuste(id){const v=VAGAS.find(x=>x.id===id),sel=cnt(id,4),fal=Math.max(0,v.qtd-sel),ant=v.qtd;let nq,mo,lg;
  if(document.getElementById('ajT').value==='e'){let ex=parseInt(document.getElementById('ajE').value,10);if(isNaN(ex)||ex<0)ex=0;ex=Math.min(30,ex);const rq=[...new Set([...document.querySelectorAll('#ajBe .xc')].filter(b=>b.dataset.s==='o').map(b=>b.dataset.v).map(x=>x==='N1'?'N1 ou N2':x))];
   srvVaga({id:id,exp:ex,req:rq,motivo:'Correção de exigências'}).then(r=>{if(r&&r.ok){v.exp=ex;v.req=rq;LOG.unshift({q:nowTxt(),w:'RH',o:`Vaga "${v.cargo}": exigências corrigidas (${rq.join(' + ')||'nenhuma'}; ${ex} ano(s)).`});fecha();go(atual);aviso('Exigências da vaga atualizadas.')}else alert(r&&r.motivo==='NEGADO'?'Sem permissão para editar vagas.':'Não consegui salvar a alteração. Tente de novo.')});return}
  if(document.getElementById('ajT').value==='a'){let a=parseInt(document.getElementById('ajA').value,10);if(isNaN(a)||a<1)a=1;a=Math.min(50,a);mo=document.getElementById('ajMa').value;nq=ant+a;lg=`Vaga "${v.cargo}": +${a} posição(ões) (de ${ant} para ${nq} autorizadas). Motivo: ${mo}.`}
  else{let n=parseInt(document.getElementById('ajN').value,10);if(isNaN(n))n=fal;n=Math.max(0,Math.min(fal,n));mo=document.getElementById('ajM').value;nq=sel+n;lg=`Vaga "${v.cargo}": posições autorizadas de ${ant} para ${nq} (${n} ainda aberta${n===1?'':'s'}). Motivo: ${mo}.`}
- srvVaga({id:id,qtd:nq,motivo:mo}).then(r=>{if(r&&r.ok){v.qtd=nq;LOG.unshift({q:nowTxt(),w:'RH',o:lg});fecha();go(atual)}else alert(r&&r.motivo==='NEGADO'?'Sem permissão para editar vagas.':'Não consegui salvar a alteração. Tente de novo.')})}
+ srvVaga({id:id,qtd:nq,motivo:mo}).then(r=>{if(r&&r.ok){v.qtd=nq;LOG.unshift({q:nowTxt(),w:'RH',o:lg});fecha();promoverEspera(id).then(n=>{go(atual);if(n)aviso(n+' candidato(s) aprovado(s) em espera foram direto para a aprovação da diretoria.')})}else alert(r&&r.motivo==='NEGADO'?'Sem permissão para editar vagas.':'Não consegui salvar a alteração. Tente de novo.')})}
 function encerrar(pid){const p=PEOPLE.find(x=>x.id===pid);if(!p||p.d)return;
  const M=(p.mat||p.contr)?['Candidato desistiu','Empresa desistiu da contratação','ASO inapto','Reprovado pelo cliente','Documentação não regularizada','Outro']:['Desqualificado pela gestão / saiu por problema','Comportamento inadequado','Informação falsa no currículo','Outro'];
  modal(`<div class="lab">${(p.mat||p.contr)?'Encerrar contratação':'Desqualificar candidato'}</div><h3 class="m" style="color:var(--noite);margin:4px 0 10px">${p.n}</h3>
@@ -914,9 +929,19 @@ let EVT=[],REC=[];
 const erroEvt=x=>x&&x.motivo==='NEGADO'?'Sem permissão para registrar.':x&&x.motivo==='SESSAO'?'Sessão expirada. Recarregue a página e entre de novo.':'Não consegui gravar. Tente de novo.';
 function srvEvt(d){return EWAuth.post(Object.assign({action:'onboardEvento'},d)).catch(()=>null)}
 function evtGrava(d){return srvEvt(d).then(x=>{if(!x||!x.ok){alert(erroEvt(x));return false}EVT.push({dh:nowTxt(),t:d.tipo,v:d.id_vaga||'',c:String(d.id_candidato),d:d.detalhe||''});aplicarEventos();return true})}
+/* Vaga aberta (nova ou com posições a mais): quem está em "Aprovados em espera" e serve para a vaga vai direto para a aprovação da diretoria,
+   sem repetir entrevistas (as notas e respostas continuam as mesmas). Respeita o número de posições abertas e a ordem de prioridade do ranking. */
+async function promoverEspera(vid){const v=VAGAS.find(x=>x.id===vid);if(!v)return 0;let n=0;
+ try{const I=indicados(v),L=I.rec.filter(x=>x.c.espera&&!x.c.d&&x.c.e<0).slice(0,I.fal);
+  for(const x of L){const b={id_candidato:x.c.id,id_vaga:v.id};
+   if(!await evtGrava(Object.assign({tipo:'SELECIONADO_VAGA',detalhe:v.cargo+' · aprovado em espera, reaproveitado'},b)))break;
+   await evtGrava(Object.assign({tipo:'ENTREVISTA_RH',detalhe:'APROVADO (reaproveitada: aprovado em espera)'},b));
+   await evtGrava(Object.assign({tipo:'ENTREVISTA_TEC',detalhe:'APROVADO (reaproveitada: aprovado em espera)'},b));
+   LOG.unshift({q:nowTxt(),w:'RH',o:`${String(x.c.n).replace(/&amp;/g,'&')} (aprovado em espera) foi direto para a aprovação da diretoria na vaga ${v.cargo}.`});n++}}catch(_){}
+ return n}
 function carregarEventos(){return EWAuth.post({action:'onboardEventosLer'}).then(r=>{if(r&&r.ok){EVT=r.eventos||[];aplicarEventos()}}).catch(()=>{})}
 function aplicarEventos(){
- PEOPLE.forEach(p=>{if(p._b){p.v=p._b.v;p.e=p._b.e;p.d=p._b.d;p.lib=p._b.lib;p.motivo=p._b.motivo;p.fin=false;p.rep=null;p.dq=false;p.cv=null;p.espera=false;p.dqDt=null;p.contr=null}});
+ PEOPLE.forEach(p=>{if(p._b){p.v=p._b.v;p.e=p._b.e;p.d=p._b.d;p.lib=p._b.lib;p.motivo=p._b.motivo;p.fin=false;p.rep=null;p.dq=false;p.cv=null;p.espera=false;p.dqDt=null;p.contr=null;p.dirEnv=null}});
  const dtE=h=>{const m=/\d{2}\/\d{2}\/\d{2,4}/.exec(h||'');return m?m[0]:null};
  const rs=d=>{const m=/^(APROVADO|REPROVADO|DESISTIU)/.exec(d||'');return{r:m?m[1]:'',x:String(d||'').replace(/^(APROVADO|REPROVADO|DESISTIU)/,'')}};
  EVT.forEach(e=>{const p=PEOPLE.find(x=>String(x.id)===String(e.c));if(!p)return;
@@ -925,7 +950,8 @@ function aplicarEventos(){
   if(t==='SELECIONADO_VAGA'){if(p.dq)return;if(segCh(p)){p.rep=repInfo(p);p.d=false;p.motivo=''}p.v=e.v||null;p.e=1;p.cv=null;p.espera=false}
   else if(/^CONVITE_/.test(t)){const dt=dtE(e.dh);if(t==='CONVITE_NAO'){p.v=null;p.e=-1;p.cv=null;p.nao=dt}else p.cv={s:t.slice(8),dt:dt}}
   else if(t==='CURRICULO_APROVADO'){if(/^CONTRATAR/.test(e.d||'')){p.e=5;p.contr=e.dh;p.espera=false}else p.e=/^DIRETORIA/.test(e.d||'')?4:1}
-  else if(t==='ENTREVISTA_RH'||t==='ENTREVISTA_TEC'){if(q.r==='APROVADO')p.e=t==='ENTREVISTA_RH'?2:3;else{p.d=true;p.lib=null;p.motivo=(q.r==='DESISTIU'?'Candidato desistiu (continua disponível)':t==='ENTREVISTA_RH'?'Reprovado na entrevista RH':'Reprovado na entrevista técnica')+q.x;if(q.r==='REPROVADO'){p.rep={tp:t==='ENTREVISTA_RH'?'RH':'Técnica',dt:dtE(e.dh),x:q.x};p.v=null;p.e=-1}}}
+  else if(t==='ENTREVISTA_RH'||t==='ENTREVISTA_TEC'){if(q.r==='APROVADO'){p.e=t==='ENTREVISTA_RH'?2:3;if(t==='ENTREVISTA_TEC')p.dirEnv=null}else{p.d=true;p.lib=null;p.motivo=(q.r==='DESISTIU'?'Candidato desistiu (continua disponível)':t==='ENTREVISTA_RH'?'Reprovado na entrevista RH':'Reprovado na entrevista técnica')+q.x;if(q.r==='REPROVADO'){p.rep={tp:t==='ENTREVISTA_RH'?'RH':'Técnica',dt:dtE(e.dh),x:q.x};p.v=null;p.e=-1}}}
+  else if(t==='DIRETORIA_ENVIADO'){p.dirEnv=e.dh}
   else if(t==='REPROVADO'){p.d=true;p.lib=null;p.motivo='Reprovado na triagem'+q.x}
   else if(t==='DESISTIU'){p.d=true;p.lib=null;p.motivo='Candidato desistiu (continua disponível)'+q.x}
   else if(t==='DESQUALIFICADO'){p.d=true;p.lib=null;p.dq=/^DEFINITIVO/.test(e.d||'');p.motivo=String(e.d||'').replace(/^DEFINITIVO\s*·\s*/,'');p.dqDt=dtE(e.dh);if(/^Diretoria/.test(p.motivo)&&!p.dq){p.rep={tp:'Diretoria',dt:dtE(e.dh),x:p.motivo.replace(/^Diretoria[^·]*·?\s*/,'')}}if(p.dq){p.v=null;p.e=-1}}
@@ -1428,7 +1454,7 @@ banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim()),hd=/^[\d\s
  <div class="note"><a href="#" onclick="go('como');return false">Como a nota é calculada</a></div>
  <div style="margin-top:14px">${fnCard('banco')}</div>`},
 funil:()=>head('1 · Seleção','Funil e entrevistas','')
- +`<div class="kan" style="grid-auto-columns:minmax(210px,1fr)">${ET_SEL.map((e,i)=>`<div class="col" ondragover="kOver(event)" ondragleave="kLeave(event)" ondrop="kDrop(event,${i})"><h4>${e}<span>${kcol(i).length}</span></h4>${kcol(i).map(c=>`<div class="kc"${c.fin||c.e<0?'':` draggable="true" ondragstart="kDrag(event,${c.id})" ondragend="kFim(event)"`}>${c.fin?'':`<button class="xbtn" title="Retirar" onclick="retirar(${c.id})">✕</button>`}<b>${c.n}</b><span>${vagaNome(c.v)}</span>${i===1?cvChip(c):''}<br><small style="color:var(--cinza)">${c.espera&&c.e<0?'Aprovado em todas as etapas · aguardando nova vaga':pctSel(c)+'% da seleção'}</small>${selCont(c)}${i<3?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fb(${c.id})">Registrar entrevista</button>`:''}${i===3?`<br><button class="btn sm" style="margin-top:6px" onclick="dirAprova(${c.id})">Diretoria aprovou</button> <button class="btn sm sec" style="margin-top:6px" onclick="dirNao(${c.id},'C')">Reprovar</button> <button class="btn sm sec" style="margin-top:6px" onclick="dirNao(${c.id},'V')">Cancelar vaga</button>`:''}${c.fin?'':`${i>=2?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fbRH(${c.id},true)">Editar entrevista RH</button>`:''}${i>=3?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fbTec(${c.id},true)">Editar entrevista técnica</button>`:''}<br><button class="btn sm sec" style="margin-top:6px" onclick="editaCand(${c.id})">Editar dados</button> <button class="btn sm sec" style="margin-top:6px" onclick="fichaCand(${c.id})">Ficha</button><details class="mais"><summary>Mais</summary><button class="btn sm sec" onclick="encerrar(${c.id})">Desqualificar</button></details>`}${i===4&&c.e===4?`<br><button class="btn sm" style="margin-top:6px" onclick="contratar(${c.id})">Contratar</button>`:''}${i===4&&c.e<0?`<br><button class="btn sm" style="margin-top:6px" onclick="go('banco')">Ver vagas e banco</button>`:''}</div>`).join('')}</div>`).join('')}
+ +`<div class="kan" style="grid-auto-columns:minmax(210px,1fr)">${ET_SEL.map((e,i)=>`<div class="col${i===4?' esp':''}" ondragover="kOver(event)" ondragleave="kLeave(event)" ondrop="kDrop(event,${i})"><h4>${e}<span>${kcol(i).length}</span></h4>${kcol(i).map(c=>`<div class="kc"${c.fin||c.e<0?'':` draggable="true" ondragstart="kDrag(event,${c.id})" ondragend="kFim(event)"`}>${c.fin?'':`<button class="xbtn" title="Retirar" onclick="retirar(${c.id})">✕</button>`}<b>${c.n}</b><span>${vagaNome(c.v)}</span>${i===1?cvChip(c):''}<br><small style="color:var(--cinza)">${c.espera&&c.e<0?'Aprovado em todas as etapas · aguardando nova vaga':pctSel(c)+'% da seleção'}</small>${selCont(c)}${i===3?dirInfo(c):''}${i<3?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fb(${c.id})">Registrar entrevista</button>`:''}${i===3?`<br><button class="btn sm" style="margin-top:6px" onclick="dirAprova(${c.id})">Diretoria aprovou</button> <button class="btn sm sec" style="margin-top:6px" onclick="dirNao(${c.id},'C')">Reprovar</button> <button class="btn sm sec" style="margin-top:6px" onclick="dirNao(${c.id},'V')">Cancelar vaga</button>`:''}${c.fin?'':`${i>=2?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fbRH(${c.id},true)">Editar entrevista RH</button>`:''}${i>=3?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fbTec(${c.id},true)">Editar entrevista técnica</button>`:''}<br><button class="btn sm sec" style="margin-top:6px" onclick="editaCand(${c.id})">Editar dados</button> <button class="btn sm sec" style="margin-top:6px" onclick="fichaCand(${c.id})">Ficha</button><details class="mais"><summary>Mais</summary><button class="btn sm sec" onclick="encerrar(${c.id})">Desqualificar</button></details>`}${i===4&&c.e===4?`<br><button class="btn sm" style="margin-top:6px" onclick="contratar(${c.id})">Contratar</button>`:''}${i===4&&c.e<0?`<br><button class="btn sm" style="margin-top:6px" onclick="go('banco')">Ver vagas e banco</button>`:''}</div>`).join('')}</div>`).join('')}
  </div>
  <div class="note"><b>Passagem para a Admissão:</b> quando a diretoria aprova, o candidato vai direto para a Admissão, com os dados do currículo. A coluna <b>Aprovados em espera</b> guarda quem passou em todas as etapas mas ficou sem vaga (vaga cancelada pela diretoria); eles têm prioridade quando uma vaga abrir.</div>
  <div style="margin-top:14px">${fnCard('funil')}</div>`,
