@@ -329,6 +329,7 @@
   .rdo-vd{display:inline-block; width:8px; height:8px; border-radius:50%; background:#eab308; margin-right:5px; vertical-align:middle; box-shadow:0 0 0 2px rgba(234,179,8,.18);}
   .rdo-vd.ok{background:#22c55e; box-shadow:0 0 0 2px rgba(34,197,94,.18);}
   .rdo-vd.sb{background:#f97316; box-shadow:0 0 0 2px rgba(249,115,22,.18);} /* v1.20.0 (18/12/2026): stand-by (laranja, padrao dos quadros) */
+  .rdo-vd.stop{background:#ef4444; box-shadow:0 0 0 2px rgba(239,68,68,.18);} /* v1.21.0 (18/12/2026): stop-work EW / Cliente (vermelho) */
   .rdo-vd[hidden]{display:none;}
   .activity-box .ab-nav{cursor:pointer; color:var(--muted); font-weight:700; user-select:none; padding:0 3px;}
   .activity-box .ab-nav:hover{color:var(--text);}
@@ -3959,7 +3960,7 @@ function backupAlocadoEm(nome, parkId){
      'desde' = data de inicio). RDO enviado a partir de 'desde' ganha a bolinha: verde = validado, amarelo =
      aguardando. RDO anterior, ou portal sem resposta, fica sem bolinha (quadro como antes). So leitura.
      'var' de proposito: renderActivityBox pode rodar antes desta linha ser executada. */
-  var RDO_VALID = { desde: '', ids: {}, sb: {} };   /* 18/12/2026: sb = RDOs em stand-by (laranja) */
+  var RDO_VALID = { desde: '', ids: {}, sb: {}, stop: {} };   /* 18/12/2026: sb = stand-by (laranja); stop = 'EW' | 'Cliente' (vermelho) */
   var RDO_VALID_EM = 0;
   var PORTAL_RDO_VALID_URL = PORTAL_EHS_VALID_URL.replace('acao=ehsValidacoes', 'acao=rdoValidacoes');
   function pintarValidacaoRdo(el){
@@ -3972,9 +3973,11 @@ function backupAlocadoEm(nome, parkId){
     if (!novo) return;
     const ok = !!RDO_VALID.ids[id];
     const sb = !ok && !!(RDO_VALID.sb && RDO_VALID.sb[id]);
+    const stop = !ok && !sb && RDO_VALID.stop ? (RDO_VALID.stop[id] || '') : '';
     dot.classList.toggle('ok', ok);
     dot.classList.toggle('sb', sb);
-    dot.title = ok ? 'RDO validado pelo Líder de HUB' : sb ? 'RDO em stand-by' : 'RDO aguardando validação do Líder de HUB';
+    dot.classList.toggle('stop', !!stop);
+    dot.title = ok ? 'RDO validado pelo Líder de HUB' : sb ? 'RDO em stand-by' : stop ? 'RDO em stop-work ' + stop : 'RDO aguardando validação do Líder de HUB';
   }
   async function loadValidacoesRdo(){
     if (Date.now() - RDO_VALID_EM < 55000) return;   /* no maximo 1 leitura por minuto */
@@ -3987,7 +3990,10 @@ function backupAlocadoEm(nome, parkId){
       j.validacoes.forEach(function(v){ if (v && v.id) ids[String(v.id)] = true; });
       const sb = {};
       (Array.isArray(j.standby) ? j.standby : []).forEach(function(v){ if (v && v.id) sb[String(v.id)] = true; });
-      RDO_VALID = { desde: j.desde, ids: ids, sb: sb };
+      const stop = {};
+      (Array.isArray(j.stopEw) ? j.stopEw : []).forEach(function(v){ if (v && v.id) stop[String(v.id)] = 'EW'; });
+      (Array.isArray(j.stopCliente) ? j.stopCliente : []).forEach(function(v){ if (v && v.id) stop[String(v.id)] = 'Cliente'; });
+      RDO_VALID = { desde: j.desde, ids: ids, sb: sb, stop: stop };
       document.querySelectorAll('[data-rdo-vd]').forEach(function(dot){
         const el = dot.closest('[data-rdo-id]');
         if (el) pintarValidacaoRdo(el);

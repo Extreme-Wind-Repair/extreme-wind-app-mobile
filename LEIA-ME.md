@@ -15,6 +15,10 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.21.0 — 18/12/2026
+- **Reunião Diária:** bolinha **vermelha** no RDO em Stop-work EW ou Stop-work Cliente (decisão do Líder de HUB no Status RDO, portal v1.26.0). Passando o mouse aparece qual dos dois.
+- Lê as listas `stopEw` e `stopCliente` da leitura pública do portal; portal sem essas listas = como antes.
+
 ### v1.20.0 — 18/12/2026
 - **Reunião Diária: bolinha laranja de stand-by do RDO.** Além de verde (validado) e amarelo (aguardando), o RDO que o
   Líder de HUB (ou a matrícula 166) colocou em stand-by no Status RDO do portal fica **laranja**. Lê a lista nova
