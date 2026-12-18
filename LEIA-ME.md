@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.20.0 — 18/12/2026
+- **Reunião Diária: bolinha laranja de stand-by do RDO.** Além de verde (validado) e amarelo (aguardando), o RDO que o
+  Líder de HUB (ou a matrícula 166) colocou em stand-by no Status RDO do portal fica **laranja**. Lê a lista nova
+  `standby` do `?acao=rdoValidacoes` (portal v1.25.0); portal sem a lista = como antes.
+
 ### v1.19.0 — 18/12/2026
 **Reunião Diária (`www/dashboard-reuniao-diaria.html`): quadro "Veículos / Frota" sem observação manual**
 - Sai o campo "+ observação" do quadro. O quadro mostra só o que vem do dashboard de Frota (condutor, telemetria e reparos), sem nada digitado à mão.
