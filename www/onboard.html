@@ -44,6 +44,7 @@ h1.t::after{content:"";display:block;width:44px;height:3px;background:var(--ceu)
 @media(max-width:700px){.hero{grid-template-columns:1fr}.hero img{height:140px;justify-self:end}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
 .kpi{background:var(--extreme);color:#fff;border-radius:16px;padding:14px 16px}.kpi .v{font:800 30px Montserrat;line-height:1}.kpi .l{font:700 10px Montserrat;letter-spacing:.08em;text-transform:uppercase;opacity:.9;margin-top:4px}
+.kpi.clk{cursor:pointer;transition:transform .15s,filter .15s}.kpi.clk:hover,.kpi.clk:focus-visible{transform:translateY(-2px);filter:brightness(1.12)}
 .kpi.w{background:var(--panel);color:var(--noite);border:1px solid var(--gelo)}.kpi.a{background:#B07A00}.kpi.r{background:var(--risco)}
 .card{background:var(--panel);border:1px solid var(--gelo);border-radius:16px;padding:16px;box-shadow:0 2px 8px rgba(5,83,132,.05)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -348,7 +349,13 @@ const FN={
 const fnCard=id=>`<div class="fn"><h3><span class="chip at">Estrutura pronta</span> Funções a conectar</h3><ul>${(FN[id]||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 const head=(lab,t,sub)=>`<div class="lab">${lab}</div><h1 class="t">${t}</h1>${sub?`<p class="sub">${sub}</p>`:''}`;
 const hero=(lab,t,p,k)=>`<div class="hero"><div><div class="lab">${lab}</div><h1>${t}</h1><p>${p}</p></div>${img(k)}</div>`;
-const kp=(v,l,c='')=>`<div class="kpi ${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+const kp=(v,l,c='',go='')=>`<div class="kpi ${c}${go===''?'':' clk'}"${go===''?'':` role="button" tabindex="0" title="Clique para abrir" onclick="kpiVai(${go})" onkeydown="if(event.key==='Enter')kpiVai(${go})"`}><div class="v">${v}</div><div class="l">${l}</div></div>`;
+/* indicadores clicáveis: -1 = tabela de vagas; 0 = indicados pelo Chico (abre direto se só há uma vaga com indicados); 1..4 = coluna do funil */
+function kpiVai(i){
+ if(i<=0){let L=[];if(i===0)L=VAGAS.filter(v=>{try{return indicados(v).rec.length+cnt(v.id,0)>0}catch(_){return false}});
+  if(L.length===1)return verIndicados(L[0].id);
+  const t=document.getElementById('tbVagas');if(t){t.scrollIntoView({behavior:'smooth',block:'start'});t.style.outline='2px solid #2FCB8C';setTimeout(()=>{t.style.outline=''},2500)}return}
+ go('funil');setTimeout(()=>{const c=document.querySelectorAll('.kan .col')[i];if(c){try{c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})}catch(_){}c.style.outline='2px solid #2FCB8C';setTimeout(()=>{c.style.outline=''},2500)}},60)}
 const steps=e=>`<div class="steps">${ETAPAS.map((_,i)=>`<i class="${i<e?'d':i===e?'a':''}"></i>`).join('')}</div>`;
 const locked=t=>`<span class="lock">🔒 ${t}</span>`;
 /* ---------- Seleção: dados fictícios ---------- */
@@ -1355,8 +1362,8 @@ inicio:()=>{
  <div class="bgh"></div><div class="cfx"><img src="${A.padrao}" alt="Chico Ventânia"></div>
  <div class="stack">${NS.map((n,i)=>st(n)+(i<NS.length-1?'<div class="dn">↓</div>':'')).join('')}</div>${shelfHTML()}`},
 vagas:()=>`<div class="vh"><div>${head('1 · Seleção','Vagas e requisitos','')}</div><div class="cta" onclick="novaVaga()" role="button" tabindex="0"><div><b>+ Abrir nova vaga</b></div></div></div>`
- +`<div class="kpis">${kp(VAGAS.reduce((s,v)=>s+v.qtd,0),'Posições autorizadas')}${kp(VAGAS.reduce((s,v)=>s+indicados(v).rec.length+cnt(v.id,0),0),'Em seleção de currículos (Chico indicou)','w')}${kp(CURR.filter(c=>c.e===1&&!c.d).length,'Aguardando entrevista RH','w')}${kp(CURR.filter(c=>c.e===2&&!c.d).length,'Aguardando entrevista técnica','w')}${kp(CURR.filter(c=>c.e===3&&!c.d).length,'Aguardando diretoria','w')}${kp(kcol(4).length,'Aprovados em espera','a')}</div>
-  <div class="card" style="overflow-x:auto;margin-bottom:16px"><h3 style="color:var(--noite);margin-bottom:8px">Status das vagas em aberto</h3><table><tr><th>Vaga</th><th>Autorizadas</th><th>Exigências mínimas</th><th>Em seleção de currículos<br><small>(Chico indicou)</small></th><th>Aguard. entrev. RH</th><th>Aguard. entrev. técnica</th><th>Selecionados</th><th class="cg">Já prontos</th><th class="cl">Faltam</th><th>Aberta em</th><th>Ações</th></tr>
+ +`<div class="kpis">${kp(VAGAS.reduce((s,v)=>s+v.qtd,0),'Posições autorizadas','','-1')}${kp(VAGAS.reduce((s,v)=>s+indicados(v).rec.length+cnt(v.id,0),0),'Em seleção de currículos (Chico indicou)','w','0')}${kp(CURR.filter(c=>c.e===1&&!c.d).length,'Aguardando entrevista RH','w','1')}${kp(CURR.filter(c=>c.e===2&&!c.d).length,'Aguardando entrevista técnica','w','2')}${kp(CURR.filter(c=>c.e===3&&!c.d).length,'Aguardando diretoria','w','3')}${kp(kcol(4).length,'Aprovados em espera','a','4')}</div>
+  <div class="card" id="tbVagas" style="overflow-x:auto;margin-bottom:16px"><h3 style="color:var(--noite);margin-bottom:8px">Status das vagas em aberto</h3><table><tr><th>Vaga</th><th>Autorizadas</th><th>Exigências mínimas</th><th>Em seleção de currículos<br><small>(Chico indicou)</small></th><th>Aguard. entrev. RH</th><th>Aguard. entrev. técnica</th><th>Selecionados</th><th class="cg">Já prontos</th><th class="cl">Faltam</th><th>Aberta em</th><th>Ações</th></tr>
  ${VAGAS.map(v=>`<tr><td><b>${v.cargo}</b></td><td><b>${v.qtd}</b></td><td style="max-width:260px"><small style="color:var(--cinza)">${v.exp}+ ano(s) de experiência · ${v.obs}${locTxt(v)?' · '+locTxt(v):''}</small><br>${chips(v.req)}</td><td>${(()=>{const n=indicados(v).rec.length+cnt(v.id,0);return `<button class="btn sm ${n?'':'sec'}" ${n?'':'disabled'} onclick="verIndicados('${v.id}')">${n} currículo(s) · abrir</button>`})()}</td>${[1,2].map(e=>`<td><span class="chip at">${cnt(v.id,e)}</span></td>`).join('')}<td><b>${cnt(v.id,4)}</b></td><td class="cg"><span class="chip ok">${PEOPLE.filter(p=>p.v===v.id&&!p.d&&faseTxt(p)==='Pronto').length}</span></td><td class="cl"><span class="chip ${Math.max(0,v.qtd-cnt(v.id,4))?'lj':'ok'}">${Math.max(0,v.qtd-cnt(v.id,4))}</span></td><td>${v.aberta}</td><td><button class="btn sm sec" onclick="ajusteVaga('${v.id}')">Editar</button></td></tr>`).join('')}</table></div>`,
 novavaga:()=>`<div class="row" style="margin-bottom:10px"><button class="btn sm sec" onclick="go('vagas')">← Voltar para Vagas</button></div>`
  +head('1 · Seleção','Abrir nova vaga','')
