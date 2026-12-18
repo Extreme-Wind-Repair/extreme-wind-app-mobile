@@ -25,6 +25,9 @@ const ordC=ge=>ge?[0,1,2,3,4,5,6,7]:[1,2,3,0,4,5,6,7];
 const dtOf=e=>(e.feito&&e.feito!=='sd')?e.feito:e.prazo;
 const f11=e=>!e.st&&e.id==='1.1';
 let P=null;   /* estado do card em uso (todas as funcoes abaixo trabalham sobre P) */
+
+/* 18/12: Dupla gravada no card novo (Cronograma n=2). rdo-equipes.js e espelhado do Dropbox a cada 10 min e apaga edicao feita no GitHub; por isso o gancho fica aqui. So age com Formacao=Dupla visivel no Novo projeto. */
+(function(){var ok=false;function gancho(){if(ok)return true;if(typeof window.apiPost!=='function')return false;ok=true;var orig=window.apiPost;window.apiPost=function(payload){var pid=null;try{if(payload&&payload.action==='addRow'&&payload.sheet==='RD_Parques'&&payload.template&&String(payload.template.ParkID||'').indexOf('b3-novo-')===0){var f=document.getElementById('rdoeqMFor');if(f&&f.value==='2'&&!f.closest('[hidden]'))pid=payload.template.ParkID;}}catch(e){}var pr=orig.apply(this,arguments);if(!pid)return pr;Promise.resolve(pr).then(function(){var n=0,t=setInterval(function(){n++;var L=(typeof DATA!=='undefined'&&DATA&&DATA.parques)||[];var p=L.filter(function(x){return x.ParkID===pid;})[0];if(p&&p._row){clearInterval(t);var J={};try{J=JSON.parse(p.Cronograma||'{}')||{};}catch(e){}if(J.n===2)return;J.v=1;J.n=2;orig({action:'updateCell',sheet:'RD_Parques',row:p._row,field:'Cronograma',value:JSON.stringify(J)});}else if(n>40)clearInterval(t);},1000);});return pr;};return true;}if(!gancho()){var t=setInterval(function(){if(gancho())clearInterval(t);},500);setTimeout(function(){clearInterval(t);},20000);}})();
 const ESTADOS={};   /* ParkID -> estado do card (usado pelo botao Substituir tecnico) */
 /* k = tipo da etapa. GE: Data Life primeiro. Demais (Siemens/Nordex): ordem Prevent. */
 const ETAPAS=[
