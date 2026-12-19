@@ -1563,20 +1563,24 @@ function pendBox(abrir){
  let b=document.getElementById('pendBox');
  if(!b){b=document.createElement('div');b.id='pendBox';b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;max-width:320px;font-family:inherit';document.body.appendChild(b)}
  if(abrir)b.dataset.min='';
- const L=[],S=(t,n,c)=>L.push({t,n,c});
+ const L=[],S=(t,n,c,g)=>L.push({t,n,c,g});
  const vabs=VAGAS.length,fals=VAGAS.map(v=>{let f=0;try{f=indicados(v).fal}catch(_){}return{c:String(v.cargo||'Vaga'),f}}).filter(x=>x.f>0);
  const q=i=>CURR.filter(c=>c.e===i&&!c.d).length;
- let tit='Pendências';
- if(perfil==='rh'||perfil==='admin'){tit=perfil==='rh'?'Pendências do RH / DP':'Pendências (todos os setores)';
-  S('Vagas abertas',vabs);fals.forEach(x=>S('Faltam · '+x.c,x.f,1));
-  S('Selecionados p/ entrevista RH',q(1));S('Aguardando entrevista técnica',q(2));S('Aguardando diretoria',q(3));S('Aprovados em espera',kcol(4).length)}
+ let tit='Pendências',inf=null;try{inf=EWAuth.info()}catch(_){}
+ const nm=nrm(String((inf&&inf.nome)||'')),pn=String((inf&&inf.nome)||'').trim().split(/\s+/)[0]||'',jana=/janaina/.test(nm),will=/williana/.test(nm);
+ if(perfil==='rh'||perfil==='admin'){tit=pn?'Pendências de '+pn+(inf.funcao?' · '+inf.funcao:''):(perfil==='rh'?'Pendências do RH / DP':'Pendências (todos os setores)');
+  S('Vagas abertas',vabs,0,'vagas');fals.forEach(x=>S('Faltam · '+x.c,x.f,1,'vagas'));
+  S('Selecionados p/ entrevista RH',q(1),0,'funil');S('Aguardando entrevista técnica',q(2),0,'funil');S('Aguardando diretoria',q(3),0,'funil');S('Aprovados em espera',kcol(4).length,0,'funil');
+  if(jana||perfil==='admin'){try{const A=ADM.map(a=>({a,i:admInfo(a)}));
+   S('— Contratação (etapa 2) —',0,2);S('Em contratação',ADM.length,0,'contr');S('Aguardando aceite da proposta',ADM.filter(a=>a.aceite===null).length,0,'contr');
+   S('Admissão com item inapto/reprovado',A.filter(x=>x.i.bloq).length,0,'contr');S('Admissão com item atrasado (5+ dias)',A.filter(x=>x.a.aceite!==null&&x.i.its.some(t=>t.s!=='ok'&&t.dias>=5)).length,0,'contr')}catch(_){}}}
  else if(perfil==='gestor'){tit='Pendências da Gestão / Operação';
-  S('Vagas abertas',vabs);fals.forEach(x=>S('Faltam · '+x.c,x.f,1));S('Aguardando entrevista técnica',q(2));S('Aguardando diretoria',q(3))}
+  S('Vagas abertas',vabs,0,'vagas');fals.forEach(x=>S('Faltam · '+x.c,x.f,1,'vagas'));S('Aguardando entrevista técnica',q(2),0,'funil');S('Aguardando diretoria',q(3),0,'funil')}
  const tot=L.reduce((s,x)=>s+(x.c?0:x.n),0),min=b.dataset.min==='1';
  if(!L.length){b.innerHTML=min?'':'';b.style.display='none';return}
  b.style.display='block';
- if(min){b.innerHTML='<button onclick="document.getElementById(\'pendBox\').dataset.min=\'\';pendBox()" style="background:#0B2A3F;color:#fff;border:0;border-radius:20px;padding:10px 16px;cursor:pointer;box-shadow:0 4px 16px #0006;font-weight:700">📌 Pendências</button>';return}
- b.innerHTML='<div style="background:#fff;color:#0B2A3F;border-radius:14px;box-shadow:0 8px 28px #0005;border:1px solid #cfdde8;overflow:hidden"><div style="background:#0B2A3F;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">'+tit+'</b><button onclick="document.getElementById(\'pendBox\').dataset.min=\'1\';pendBox()" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer" aria-label="Fechar">×</button></div><div style="padding:10px 14px;max-height:50vh;overflow:auto">'+L.map(x=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px;border-bottom:1px solid #eef3f7"><span style="'+(x.c?'padding-left:10px;color:#5b6b78':'')+'">'+x.t+'</span><b style="color:'+(x.n>0?'#c2410c':'#0a7a4b')+'">'+x.n+'</b></div>').join('')+'</div></div>'}
+ if(min){b.innerHTML='<button onclick="document.getElementById(\'pendBox\').dataset.min=\'\';pendBox()" style="background:#0B2A3F;color:#fff;border:0;border-radius:20px;padding:10px 16px;cursor:pointer;box-shadow:0 4px 16px #0006;font-weight:700">🔔 Notificações'+(tot?' ('+tot+')':'')+'</button>';return}
+ b.innerHTML='<div style="background:#fff;color:#0B2A3F;border-radius:14px;box-shadow:0 8px 28px #0005;border:1px solid #cfdde8;overflow:hidden"><div style="background:#0B2A3F;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">🔔 '+tit+(tot?' · '+tot:'')+'</b><button onclick="document.getElementById(\'pendBox\').dataset.min=\'1\';pendBox()" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer" aria-label="Fechar">×</button></div><div style="padding:10px 14px;max-height:50vh;overflow:auto">'+L.filter(x=>x.c===2||x.n>0).map(x=>x.c===2?'<div style="padding:8px 0 3px;font-size:11px;font-weight:700;color:#5b6b78;text-transform:uppercase">'+x.t+'</div>':'<div '+(x.g?'onclick="go(\''+x.g+'\')" ':'')+'style="cursor:'+(x.g?'pointer':'default')+';display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13px;border-bottom:1px solid #eef3f7"><span style="'+(x.c?'padding-left:10px;color:#5b6b78':'')+'">'+x.t+'</span><b style="color:'+(x.n>0?'#c2410c':'#0a7a4b')+'">'+x.n+'</b></div>').join('')+'</div></div>'}
 document.getElementById('q').onkeydown=e=>{if(e.key==='Enter')bNomeTopo()};document.getElementById('q').onchange=bNomeTopo;
 document.getElementById('bg').onclick=()=>document.getElementById('side').classList.toggle('open');
 /* barra lateral recolhe ao tirar o mouse de cima (e ao clicar fora) */
