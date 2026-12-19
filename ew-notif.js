@@ -3,17 +3,20 @@
 (function(){
   var URL_AV='https://script.google.com/macros/s/AKfycbyIT6qWi8CXQog8eQ6EHg65_CDVc1JPevbCGUj9wziNuhHDhyWXmOXvk-9shPrNwuxe/exec?acao=avaliacoes';
   function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();}
-  /* Base pessoa -> setor (primeiro nome; vem dos avaliadores de cada setor). Editar aqui. */
-  var POR_NOME={herlanderson:'ENGENHARIA',john:'EHS',janaina:'RH E DP',williana:'RH E DP',tiago:'FROTA',tarcisio:'MEDICAO',thayna:'ALMOXARIFADO',joao:'LOGISTICA'};
-  /* Base função -> setor (palavras-chave; usada quando o nome não está acima). */
-  var POR_FUNCAO=[[/LOGIST|HUB/,'LOGISTICA'],[/ALMOXARIF/,'ALMOXARIFADO'],[/SEG.*TRAB|TRAB.*SEG|TEC\.? SEG/,'EHS'],[/GESTAO DOCUMENTAL|\bRH\b/,'RH E DP'],[/\bENG/,'ENGENHARIA'],[/OPERA/,'OPERACIONAL'],[/FROTA|MANUTEN/,'FROTA'],[/MEDICAO/,'MEDICAO']];
-  var VE_TUDO=/DIRETOR|COORDENADOR DE OPERA/;
+  /* Base pessoa -> setores (primeiro nome; confirmada pelo Robson em 19/12/2026). [] = sem notificação. Editar aqui. */
+  var POR_NOME={herlanderson:['OPERACIONAL','ENGENHARIA'],john:['EHS'],jamile:['EHS'],janaina:['RH E DP'],williana:['RH E DP'],pollyana:['RH E DP'],
+    thayna:['ALMOXARIFADO'],jonas:['ALMOXARIFADO'],jadson:['ALMOXARIFADO'],manoel:['ALMOXARIFADO'],sandoval:['FROTA'],tarcisio:['MEDICAO'],joao:['LOGISTICA'],
+    braulle:['ENGENHARIA'],maria:['ENGENHARIA'],sabrina:['ENGENHARIA'],ramiro:['ENGENHARIA'],francisco:['OPERACIONAL'],rafael:['OPERACIONAL'],
+    tiago:[],rebeca:[],talyanna:[],carlos:[]};
+  /* Base função -> setor (palavras-chave; só para quem não está acima, ex.: pessoa nova). */
+  var POR_FUNCAO=[[/LOGIST/,'LOGISTICA'],[/ALMOXARIF/,'ALMOXARIFADO'],[/SEG.*TRAB|TRAB.*SEG|TEC\.? SEG/,'EHS'],[/GESTAO DOCUMENTAL|\bRH\b/,'RH E DP'],[/\bENG|QUALIDADE/,'ENGENHARIA'],[/OPERA|SUPERVISOR|LIDER DE HUB/,'OPERACIONAL'],[/FROTA|MANUTEN/,'FROTA'],[/MEDICAO/,'MEDICAO']];
+  var VE_TUDO=/DIRETOR (ADMINISTRATIVO|OPERACIONAL)|COORDENADOR DE OPERA/;
   function meuSetor(inf){
     var n=norm((inf.nome||'')).split(/\s+/)[0].toLowerCase(), f=norm(inf.funcao||'');
     if(VE_TUDO.test(f)||String(inf.perfil||'').toLowerCase()==='admin') return '*';
-    if(POR_NOME[n.toLowerCase()]) return POR_NOME[n.toLowerCase()];
-    for(var i=0;i<POR_FUNCAO.length;i++) if(POR_FUNCAO[i][0].test(f)) return POR_FUNCAO[i][1];
-    return '';
+    if(Object.prototype.hasOwnProperty.call(POR_NOME,n)) return POR_NOME[n];
+    for(var i=0;i<POR_FUNCAO.length;i++) if(POR_FUNCAO[i][0].test(f)) return [POR_FUNCAO[i][1]];
+    return [];
   }
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   var box=document.createElement('div');box.id='ewNotif';box.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;max-width:340px;font-family:inherit;display:none';document.body.appendChild(box);
@@ -30,11 +33,11 @@
     var inf=null;try{inf=window.EWAuth&&EWAuth.token()&&EWAuth.info();}catch(e){}
     if(!inf){itens=[];desenha();return;}
     var set=meuSetor(inf);
-    if(!set){itens=[];desenha();return;}
+    if(set!=='*'&&!set.length){itens=[];desenha();return;}
     fetch(URL_AV).then(function(r){return r.json();}).then(function(d){
       var out=[];
       ((d&&d.projetos)||[]).forEach(function(p){
-        var pend=(p.setores||[]).filter(function(s){return !s.ok&&(set==='*'||norm(s.setor)===set);});
+        var pend=(p.setores||[]).filter(function(s){return !s.ok&&(set==='*'||set.indexOf(norm(s.setor))>=0);});
         if(!pend.length) return;
         var dias=p.dias!=null?' \u00b7 h\u00e1 '+p.dias+' dias':'';
         out.push({t:'Avaliar projeto conclu\u00eddo: '+(p.parque||p.codigo||'Projeto'),d:(set==='*'?pend.map(function(s){return s.setor;}).join(', ')+' aguardando':'Seu setor est\u00e1 devendo a avalia\u00e7\u00e3o')+dias,dias:p.dias||0});
