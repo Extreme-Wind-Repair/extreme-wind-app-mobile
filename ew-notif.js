@@ -5,9 +5,9 @@
   function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();}
   /* Base pessoa -> setores (primeiro nome; confirmada pelo Robson em 19/12/2026). [] = sem notificação. Editar aqui. */
   var POR_NOME={herlanderson:['OPERACIONAL','ENGENHARIA'],john:['EHS'],jamile:['EHS'],janaina:['RH E DP'],williana:['RH E DP'],pollyana:['RH E DP'],
-    thayna:['ALMOXARIFADO'],jonas:['ALMOXARIFADO'],jadson:['ALMOXARIFADO'],manoel:['ALMOXARIFADO'],sandoval:['FROTA'],tarcisio:['MEDICAO'],joao:['LOGISTICA'],
+    thayna:['ALMOXARIFADO'],jonas:['ALMOXARIFADO'],jadson:['ALMOXARIFADO'],manoel:['ALMOXARIFADO'],sandoval:['FROTA'],tarcisio:['MEDICAO'],rebeca:['MEDICAO'],joao:['LOGISTICA'],
     braulle:['ENGENHARIA'],maria:['ENGENHARIA'],sabrina:['ENGENHARIA'],ramiro:['ENGENHARIA'],francisco:['OPERACIONAL'],rafael:['OPERACIONAL'],
-    tiago:[],rebeca:[],talyanna:[],carlos:[]};
+    tiago:[],talyanna:[],carlos:[]};
   /* Base função -> setor (palavras-chave; só para quem não está acima, ex.: pessoa nova). */
   var POR_FUNCAO=[[/LOGIST/,'LOGISTICA'],[/ALMOXARIF/,'ALMOXARIFADO'],[/SEG.*TRAB|TRAB.*SEG|TEC\.? SEG/,'EHS'],[/GESTAO DOCUMENTAL|\bRH\b/,'RH E DP'],[/\bENG|QUALIDADE/,'ENGENHARIA'],[/OPERA|SUPERVISOR|LIDER DE HUB/,'OPERACIONAL'],[/FROTA|MANUTEN/,'FROTA'],[/MEDICAO/,'MEDICAO']];
   var VE_TUDO=/DIRETOR (ADMINISTRATIVO|OPERACIONAL)|COORDENADOR DE OPERA/;
