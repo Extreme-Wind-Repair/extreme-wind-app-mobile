@@ -940,6 +940,21 @@ async function promoverEspera(vid){const v=VAGAS.find(x=>x.id===vid);if(!v)retur
    LOG.unshift({q:nowTxt(),w:'RH',o:`${String(x.c.n).replace(/&amp;/g,'&')} (aprovado em espera) foi direto para a aprovação da diretoria na vaga ${v.cargo}.`});n++}}catch(_){}
  return n}
 function carregarEventos(){return EWAuth.post({action:'onboardEventosLer'}).then(r=>{if(r&&r.ok){EVT=r.eventos||[];aplicarEventos()}}).catch(()=>{})}
+/* Resumo para o Chico (mensagem diária das 07:00 no grupo Contratação). Sai do MESMO cálculo do painel (indicados/cnt/etapas) e é gravado no servidor;
+   o Chico só lê. Enviado ao carregar, a cada mudança de etapa e a cada 10 min com o portal aberto. Só editores conseguem gravar (o servidor confere). */
+let SNAP_T=null;
+function snapChicoAgenda(){if(SNAP_T)clearTimeout(SNAP_T);SNAP_T=setTimeout(snapChicoEnvia,5000)}
+function snapChicoEnvia(){
+ try{
+  if(!PEOPLE.length||!VAGAS.length||!window.EWAuth)return;
+  const vs=VAGAS.map(v=>{const i=indicados(v);return{cargo:String(v.cargo||''),req:(v.req||[]).map(String),qtd:v.qtd,fal:i.fal,ind:i.rec.length+cnt(v.id,0),meta:10*i.fal}}).filter(x=>x.fal>0);
+  const d={action:'onboardChicoSnap',posicoes:VAGAS.reduce((s,v)=>s+v.qtd,0),selecao:VAGAS.reduce((s,v)=>s+indicados(v).rec.length+cnt(v.id,0),0),
+   rh:CURR.filter(c=>c.e===1&&!c.d).length,tec:CURR.filter(c=>c.e===2&&!c.d).length,dir:CURR.filter(c=>c.e===3&&!c.d).length,vagas:vs};
+  EWAuth.post(d).catch(function(){});
+ }catch(e){}
+}
+setInterval(snapChicoEnvia,600000);
+(function(){const o=aplicarEventos;aplicarEventos=function(){const r=o.apply(this,arguments);snapChicoAgenda();return r}})();
 function aplicarEventos(){
  PEOPLE.forEach(p=>{if(p._b){p.v=p._b.v;p.e=p._b.e;p.d=p._b.d;p.lib=p._b.lib;p.motivo=p._b.motivo;p.fin=false;p.rep=null;p.dq=false;p.cv=null;p.espera=false;p.dqDt=null;p.contr=null;p.dirEnv=null}});
  const dtE=h=>{const m=/\d{2}\/\d{2}\/\d{2,4}/.exec(h||'');return m?m[0]:null};
