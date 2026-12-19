@@ -78,6 +78,16 @@ svg text{font:10px 'Open Sans',Arial,sans-serif;fill:var(--muted)}
       <div class="card"><b>SISTEMAS - EXTREME · mensagens por dia</b><div id="grSis"></div></div>
       <div class="card"><b>Contratação Extreme · avisos por dia</b><div id="grCon"></div></div>
     </div>
+    <h2>4. Currículos recebidos pelo Chico (WhatsApp)</h2>
+    <div class="grid" id="kpisCv"></div>
+    <div class="cols">
+      <div class="card"><b>Currículos que subiram para o banco por dia</b><div id="grCvBanco"></div></div>
+      <div class="card"><b>Currículos recebidos por dia</b><div id="grCvRec"></div></div>
+    </div>
+    <div class="cols">
+      <div class="card"><b>Questionários completos por dia</b><div id="grCvQ"></div></div>
+      <div class="card"><b>Travados</b><table id="tCvTrav"></table><p class="nota" id="notaCv"></p></div>
+    </div>
     <p class="nota" id="rodape"></p>
   </div>
 </div>
@@ -179,8 +189,33 @@ svg text{font:10px 'Open Sans',Arial,sans-serif;fill:var(--muted)}
     el('rodape').textContent='Resumo do Chico gerado em '+esc(S.ts)+' (atualiza a cada 30 min) · Portal consultado em '+esc(R.agora)+'. Mensagens de teste do seu número não entram nas contagens da pesquisa. Os avisos do grupo SISTEMAS contam as mensagens enviadas pela fila do Chico; os do grupo Contratação passaram a ser contados a partir de 17/12/2026.';
   }
 
-  el('bAtu').addEventListener('click',pedir);
-  pedir();
+  function pedirCv(){
+    var tok=ler(K_TOK);if(!tok)return;
+    fetch(URL_BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'onboardChicoFunil',token:tok,ano:new Date().getFullYear()}),redirect:'follow'})
+      .then(function(r){return r.text()}).then(function(t){try{return JSON.parse(t)}catch(e){return {ok:false,motivo:'RESPOSTA_INVALIDA'}}})
+      .catch(function(){return {ok:false,motivo:'SEM_REDE'}})
+      .then(function(F){
+        if(!F||!F.ok){var m={NEGADO:'Seu perfil não enxerga o banco de currículos.',ACAO_INVALIDA:'O servidor ainda não tem este quadro (falta publicar a nova versão).',SEM_REDE:'Sem conexão.'}[F&&F.motivo]||'Não foi possível carregar.';
+          el('kpisCv').innerHTML='<div class="msg">'+esc(m)+'</div>';return}
+        var T=F.total||{},TR=F.travados||{},Dv=F.dias||{},b={},r={},q={},d14=dias(14),hoje=d14[d14.length-1],s14=0,sr14=0,sq14=0;
+        Object.keys(Dv).forEach(function(k){b[k]=Dv[k].cad;r[k]=Dv[k].rec;q[k]=Dv[k].resp});
+        d14.forEach(function(k){s14+=b[k]||0;sr14+=r[k]||0;sq14+=q[k]||0});
+        var pc=function(a,t){return t?Math.round(100*a/t)+'%':'-'};
+        el('kpisCv').innerHTML=
+          kpi('Subiram ao banco hoje',fmt(b[hoje]||0),'últimos 14 dias: '+fmt(s14))+
+          kpi('Recebidos (total)',fmt(T.rec),'últimos 14 dias: '+fmt(sr14))+
+          kpi('No banco (total)',fmt(T.cad),pc(T.cad,T.rec)+' dos recebidos')+
+          kpi('Questionário completo',fmt(T.resp),pc(T.resp,T.rec)+' dos recebidos · 14 dias: '+fmt(sq14))+
+          kpi('Travados',fmt((TR.pendentes||0)+(TR.respostas_sem_candidato||0)),fmt(TR.pendentes_antigos)+' há mais de 2 dias');
+        grafico('grCvBanco',b,14);grafico('grCvRec',r,14);grafico('grCvQ',q,14);
+        var mo=TR.motivos||{},lin=Object.keys(mo).sort(function(a,c){return mo[c]-mo[a]}).map(function(k){return ['Currículo parado no portal: '+esc(k),fmt(mo[k])]});
+        lin.push(['Questionário completo sem candidato no banco',fmt(TR.respostas_sem_candidato)]);
+        tab('tCvTrav',[{t:'Onde travou'},{t:'Qtd',n:1}],lin);
+        el('notaCv').textContent='Já estavam no banco (duplicados): '+fmt(T.dup)+'. Questionário iniciado e abandonado ainda não aparece aqui (fica só no Chico).';
+      });
+  }
+  el('bAtu').addEventListener('click',function(){pedir();pedirCv()});
+  pedir();pedirCv();
 })();
 </script>
 </body>
