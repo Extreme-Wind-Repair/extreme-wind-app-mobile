@@ -1441,6 +1441,7 @@ banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim()),hd=/^[\d\s
  L.sort((a,b)=>(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||((b.c.marc||[]).includes(v?v.id:'')?1:0)-((a.c.marc||[]).includes(v?v.id:'')?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
  const {fal,emProc,alvo,need,rec,pool,empates}=indicados(v);if(bv.soRec&&v)L=rec.map(x=>({c:x.c,sc:x.sc}));
  return head('1 · Seleção','Banco de currículos','')
+ +placarBanco()
  +`<div class="filters"><select onchange="bfil('vaga',this.value)"><option value="">Sem vaga (só busca livre)</option>${VAGAS.map(x=>`<option value="${x.id}" ${x.id===bv.vaga?'selected':''}>Ranquear para: ${x.cargo}</option>`).join('')}</select>
  <input placeholder="Nome, telefone, status ou observação" value="${escH(bv.hab)}" onchange="bfil('hab',this.value)">
  <select onchange="bfil('org',this.value)">${[''].concat([...new Set(CURR.map(c=>c.org))].sort()).map(o=>`<option value="${o}" ${o===bv.org?'selected':''}>${o||'Toda origem'}</option>`).join('')}</select>
@@ -1604,6 +1605,14 @@ function indPor(ind,origem){const out=new Set(),add=t=>{t=String(t||'').toUpperC
   else if(/^ENVIADO|^ENV\./.test(seg))k='E';
   else if(k==='I'&&seg&&!NAOPESSOA.test(seg))seg.split(/ E |,/).forEach(add)});
  return [...out]}
+/* Placar do mês no Banco de currículos: recebidos, novos por nível, duplicados (duplicados vêm do servidor: ENVIOS do WhatsApp) */
+var FUN=null,FUNp=false;
+function placarBanco(){var t=new Date(),M=t.getMonth()+1,A=t.getFullYear(),n=0,N={N1:0,N2:0,N3:0,REP:0};
+ CURR.forEach(function(c){var x=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(c.rec||c.insc||'');if(!x||+x[2]!==M||+x[3]!==A)return;n++;var nv=/N([123])/i.exec(c.nivel||'');if(nv)N['N'+nv[1]]++;else if(parseFloat(c.trep)>0)N.REP++});
+ if(!FUN&&!FUNp){FUNp=true;try{EWAuth.post({action:'onboardChicoFunil',ano:A}).then(function(r){if(r&&r.ok&&r.meses&&r.meses.dup){FUN=r;var e=document.getElementById('pl_dup');if(e)e.textContent=r.meses.dup[M-1]}}).catch(function(){FUNp=false})}catch(e){FUNp=false}}
+ var dup=FUN&&FUN.meses&&FUN.meses.dup?FUN.meses.dup[M-1]:'…',mes=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][M-1];
+ var box=function(l,v,id){return '<div style="flex:1;min-width:110px;background:rgba(255,255,255,.05);border-radius:12px;padding:10px 14px"><div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--cinza)">'+l+'</div><div'+(id?' id="'+id+'"':'')+' style="font-size:26px;font-weight:700">'+v+'</div></div>'};
+ return '<div class="card" style="margin:0 0 14px"><div class="lab">Placar de '+mes+'/'+A+'</div><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">'+box('Currículos recebidos no mês',n)+box('Novos N1',N.N1)+box('Novos N2',N.N2)+box('Novos N3',N.N3)+box('Novos reparador',N.REP)+box('Duplicados (WhatsApp)',dup,'pl_dup')+'</div><div style="font-size:11px;color:var(--cinza);margin-top:8px">Reparador = sem nível de cordas e com experiência em reparo. Duplicados: só os recebidos pelo WhatsApp.</div></div>'}
 function mapOnb(cols,rows){return rows.map((r,i)=>{const o={};cols.forEach((c,k)=>o[c]=r[k]);
  const hab=String(o.certificacoes||'').split(/[\/,;]/).map(x=>x.trim()).filter(x=>x&&x!=='-');if(o.nivel_cordas&&o.nivel_cordas!=='-'&&!hab.includes(o.nivel_cordas))hab.push(o.nivel_cordas);
  const m=parseFloat(o.tempo_parque_meses),exp=m?Math.round(m/12*10)/10:0;
