@@ -1647,14 +1647,19 @@ function mapOnb(cols,rows){return rows.map((r,i)=>{const o={};cols.forEach((c,k)
 function gMsg(t,er){const e=document.getElementById('gMsg');e.textContent=t||'';e.style.color=er?'#ff6b6b':''}
 function mostrarGate(){document.body.classList.remove('checando');document.body.classList.add('gated');gMsg('')}
 function carregarOnb(){document.body.classList.add('checando');gMsg('Você já está logado. Carregando os currículos… pode levar alguns segundos.');return EWAuth.post({action:'onboardLer'}).then(r=>{
- if(r&&r.ok){PEOPLE.length=0;mapOnb(r.colunas,r.linhas).forEach(x=>PEOPLE.push(x));candsInj();rebuild();aplicarPerm(r.podeEditar===true);return carregarVagas().then(()=>carregarEventos()).then(()=>r.podeEditar===true?entCarrega():null).then(()=>r.podeEditar===true?carregarRecebidos():null).then(()=>{document.body.classList.remove('checando');document.body.classList.remove('gated');gMsg('');go('inicio');try{pendBox(true)}catch(_){}})}
+ if(r&&r.ok){PEOPLE.length=0;mapOnb(r.colunas,r.linhas).forEach(x=>PEOPLE.push(x));candsInj();rebuild();aplicarPerm(r.podeEditar===true||r.podeFunil===true,r.podeEditar!==true&&r.podeFunil===true);return carregarVagas().then(()=>carregarEventos()).then(()=>(r.podeEditar===true||r.podeFunil===true)?entCarrega():null).then(()=>r.podeEditar===true?carregarRecebidos():null).then(()=>{document.body.classList.remove('checando');document.body.classList.remove('gated');gMsg('');go('inicio');try{pendBox(true)}catch(_){}})}
  if(r&&r.motivo==='NEGADO'){EWAuth.sair();mostrarGate();gMsg('Seu perfil não tem acesso ao Extreme Onboard.',true);return}
  if(r&&r.motivo==='SESSAO'){mostrarGate();gMsg('');return}
  mostrarGate();gMsg('Serviço indisponível no momento. Tente novamente.',true)})}
 function carregarVagas(){return EWAuth.post({action:'onboardVagasLer'}).then(r=>{if(r&&r.ok){VAGAS.length=0;r.vagas.forEach(x=>{if(x&&typeof x.aberta==='string'&&/GMT|\d{4}-\d{2}-\d{2}T/.test(x.aberta)){const d=new Date(x.aberta);if(!isNaN(d))x.aberta=d.toLocaleDateString('pt-BR')}VAGAS.push(x)});try{MODS.find(m=>m.id==='vagas').badge=VAGAS.length}catch(e){}}}).catch(()=>{})}
-function aplicarPerm(ed){
+function aplicarPerm(ed,so){
  document.body.classList.toggle('leitor',!ed);
- var N=['chicoLer','chicoSalvar','fb','confFb','confRetirar','encerrar','confEncerrar','reprovar','confReprovar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar','selecionar','finalizar','cancelarVaga','confCancelarVaga','waLer','waDescarta','vagaLer'];
+ /* so = acesso só ao funil e entrevistas: bloqueia o resto (o servidor também confere) e esconde os botões correspondentes. */
+ document.body.classList.toggle('so-funil',!!so);
+ if(!document.getElementById('stSoFunil')){var stl=document.createElement('style');stl.id='stSoFunil';stl.textContent=['encerrar','contratar','finalizar','dirAprova','dirNao','editaCand','ctForm','cancelarVaga','ajusteVaga','novaVaga','reconsiderar','lerCV'].map(function(f){return 'body.so-funil button[onclick*="'+f+'("]'}).join(',')+'{display:none!important}';document.head.appendChild(stl)}
+ var NF=['encerrar','confEncerrar','finalizar','cancelarVaga','confCancelarVaga','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','cvSalvar','reconsiderar','confReconsiderar','contratar','dirAprova','dirNao','editaCand','ctForm','chicoLer','chicoSalvar','cicla','apagaPDFs','waLer','waDescarta','vagaLer'];
+ if(so){if(!window.__orig)window.__orig={};NF.forEach(function(n){if(typeof window[n]!=='function')return;if(!window.__orig[n])window.__orig[n]=window[n];window[n]=function(){alert('Seu acesso é só para o funil e as entrevistas.')}})}
+ var N=['desistiu','confDesistiu','chicoLer','chicoSalvar','fb','confFb','confRetirar','encerrar','confEncerrar','reprovar','confReprovar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar','selecionar','finalizar','cancelarVaga','confCancelarVaga','waLer','waDescarta','vagaLer'];
  if(!window.__orig)window.__orig={};
  N.forEach(function(n){if(typeof window[n]!=='function')return;if(!window.__orig[n])window.__orig[n]=window[n];
   window[n]=ed?window.__orig[n]:function(){alert('Você tem acesso somente leitura ao Extreme Onboard.')}});
