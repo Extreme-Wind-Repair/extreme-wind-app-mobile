@@ -15,6 +15,18 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.23.0 — 21/12/2026
+- **Reunião Diária: quadro Veículos / Frota pela planilha de Controle de Frota.** Parque, condutor e reparos em aberto
+  passam a vir da planilha "Controle de Frota … ATUAL" (abas ACOMPANHAMENTO e ACOMPANHAMENTO DE AVARIAS), que é salva
+  todo dia, e não mais só do "KPI consolidado da frota" (manual, semanal).
+- Reparo em aberto = item **N/OK** no último checklist do carro, com a observação da planilha; a ação do KPI ("agendar a
+  troca", "em acompanhamento") continua aparecendo quando é o mesmo reparo. Itens do KPI que não são coluna do checklist
+  (ex.: luz de airbag) continuam; item que a planilha já marca OK sai.
+- Carro que trocou de parque na planilha vai para o card certo (ex.: Ventos do Piauí 1 e 2 agora têm veículo).
+- Telemetria (ocioso e velocidades) e quantidade de reparos resolvidos continuam vindo do KPI.
+- Depende do bloco `frotaPlanilhaData` gravado pelo `gerar_dashboards.py` (Dropbox) no dashboard de Frota; sem o bloco,
+  o quadro fica exatamente como antes.
+
 ### v1.22.0 — 18/12/2026
 - Painel Geral: tela inicial nova (v1.17.0) **reaplicada**. Ela tinha sido apagada em 17/12 22:29 pelo commit d19841c (envio pelo site do GitHub com uma cópia do index.html de antes da v1.17.0).
 - Mantido tudo do d19841c: menu e tela do Chico Ventânia (só para quem o servidor libera); o item do menu ganhou ícone de linha no padrão dos outros.
