@@ -15,6 +15,17 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.24.0 — 21/12/2026
+- **Reunião Diária: caixa de status do card (Em atividade / Stand-by / Stop Work) com regra nova e destravada**
+  (`www/rdo-status-rdo.js`).
+- Ordem da regra: (1) decisão do Líder de HUB no Status RDO do portal para o último RDO (Stop-work EW = Stop Work
+  Extreme, Stop-work Cliente = Stop Work Cliente, stand-by = Em Stand-by); (2) sem decisão, o último dia com RDO:
+  "Em atividade" só com atividade de **reparo** — DDS, mobilização, deslocamento, integração, organização, LOTO,
+  subida, ancoragem/cordas, almoço, "outra atividade não listada" e paradas não contam; sem reparo = Em Stand-by
+  (ou Stop Work Extreme se alguma parada tiver "EXTREME"); (3) RDO com mais de 3 dias = não mexe (fica o gravado).
+- A caixa não fica mais travada: a troca manual grava na planilha como antes e vale neste computador até chegar
+  um RDO mais novo da equipe. A dica (passar o mouse) diz de onde veio o status. Desmobilização continua manual.
+
 ### v1.23.0 — 21/12/2026
 - **Reunião Diária: quadro Veículos / Frota pela planilha de Controle de Frota.** Parque, condutor e reparos em aberto
   passam a vir da planilha "Controle de Frota … ATUAL" (abas ACOMPANHAMENTO e ACOMPANHAMENTO DE AVARIAS), que é salva
