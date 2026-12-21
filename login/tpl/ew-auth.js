@@ -58,7 +58,9 @@
     ativar: function (d) { d.action = 'ativar'; return EWAuth.raw(d).then(EWAuth.guardar); },
     entrarConvite: function (cod) { return EWAuth.raw({ action: 'loginConvite', codigo: cod }).then(EWAuth.guardar); },
     /* Login único, caminho de volta (21/12/2026): código de uso único que o Portal Administrativo entrega (ver portalEntrada abaixo) */
-    entrarPortal: function (cod) { return EWAuth.raw({ action: 'sessaoPortal', codigo: cod }).then(EWAuth.guardar); },
+    entrarPortal: function (cod) {   /* fica guardada no navegador (12 h renovando), igual ao Painel -> Portal */
+      return EWAuth.raw({ action: 'sessaoPortal', codigo: cod }).then(function (r) { return EWAuth.guardar(r, true); });
+    },
     pedirRecuperacao: function (m) { return EWAuth.raw({ action: 'recuperarPedir', matricula: m }); },
     confirmarRecuperacao: function (d) { d.action = 'recuperarConfirmar'; return EWAuth.raw(d); },
     validar: function () {
