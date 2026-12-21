@@ -15,7 +15,7 @@
 //   (o "?_=" muda sempre), o mesmo com Apps Script/gviz de outros dominios. Agora: outro dominio e URL
 //   com "_=" ou "v=" (cache-buster) passam direto pela rede, sem SW; .html buscado por fetch() e
 //   network-first. v9 apaga o cache inchado.
-const CACHE_NAME = "extreme-wind-v10";
+const CACHE_NAME = "extreme-wind-v11";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

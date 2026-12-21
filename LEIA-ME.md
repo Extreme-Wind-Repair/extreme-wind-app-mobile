@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.25.1 — 21/12/2026
+- **Entrada pelo Portal não mostra mais o Painel de outra pessoa** (`www/ew-auth.js` e `login/tpl/ew-auth.js`).
+  Achado no teste de ponta a ponta: se o navegador já tinha outra pessoa logada no Painel e a entrada pelo Portal era recusada (ex.: conta pendente), a tela ficava com a sessão antiga e o aviso ficava escondido. Agora, ao chegar com `#ewPortal=`, o Painel encerra a sessão antiga antes da troca: se der certo entra a pessoa certa; se falhar aparece o login com o motivo.
+- `www/sw.js` cache `extreme-wind-v11`.
+
 ### v1.25.0 — 21/12/2026
 - **Login único, caminho de volta: o Portal Administrativo abre o Painel Geral já logado** (`www/ew-auth.js` e `login/tpl/ew-auth.js`).
   No Portal, menu da conta > **Painel Geral**: abre o Painel numa aba nova com `#ewPortal=CODIGO` (uso único, 2 minutos). O `ew-auth.js` tira o código da barra de endereço na hora e chama `sessaoPortal` no servidor de login; o servidor troca o código com o servidor do Portal (quem diz a matrícula é o servidor, nunca o navegador) e abre a sessão do Painel com o perfil do Painel.

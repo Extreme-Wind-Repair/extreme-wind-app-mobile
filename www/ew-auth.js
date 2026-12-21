@@ -94,6 +94,10 @@
     var m = /(?:^#|&)ewPortal=([A-Za-z0-9]{40})(?:&|$)/.exec(location.hash || '');
     if (!m) return;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    // Quem chegou pelo Portal não pode ver a sessão de outra pessoa que ficou aberta neste navegador:
+    // encerra a antiga antes da troca. Se a troca falhar, aparece o login com o motivo, nunca o Painel alheio.
+    var antigo = EWAuth.token();
+    if (antigo) { EWAuth.limpar(); EWAuth.raw({ action: 'sair', token: antigo }).catch(function () {}); }
     var MSG = {
       PENDENTE: 'Sua conta do Painel ainda não foi ativada. Faça o primeiro acesso aqui (matrícula, CPF e nascimento) uma vez; depois o Portal abre o Painel direto.',
       SEM_CONTA_PAINEL: 'Sua matrícula não tem conta no Painel Geral. Procure o administrador do Painel.',
