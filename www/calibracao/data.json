@@ -1,13 +1,13 @@
 {
-  "generated_at": "21/12/2026 às 08:10",
+  "generated_at": "21/12/2026 às 08:40",
   "total": 170,
   "counts": {
-    "OK": 104,
-    "VENCE": 44,
-    "VENCIDO": 22,
+    "OK": 112,
+    "VENCE": 40,
+    "VENCIDO": 18,
     "SEM": 0
   },
-  "due_soon": 44,
+  "due_soon": 40,
   "rows": [
     {
       "codigo": "DEG-001",
@@ -1043,43 +1043,43 @@
     },
     {
       "codigo": "VAC-015",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "29/01/2026",
-      "proximaCalibracao": "29/01/2027",
-      "certificado": "0091/26",
-      "diasRaw": "39"
+      "status": "OK",
+      "dataCalibracao": "18/12/2026",
+      "proximaCalibracao": "18/12/2027",
+      "certificado": "2946/26",
+      "diasRaw": "362"
     },
     {
       "codigo": "VAC-022",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "07/01/2026",
-      "proximaCalibracao": "07/01/2027",
-      "certificado": "0026/26",
-      "diasRaw": "17"
+      "status": "OK",
+      "dataCalibracao": "18/12/2026",
+      "proximaCalibracao": "18/12/2027",
+      "certificado": "2947/26",
+      "diasRaw": "362"
     },
     {
       "codigo": "VAC-024",
-      "status": "VENCIDO",
-      "dataCalibracao": "12/12/2025",
-      "proximaCalibracao": "12/12/2026",
-      "certificado": "0778/25",
-      "diasRaw": "-9"
+      "status": "OK",
+      "dataCalibracao": "18/12/2026",
+      "proximaCalibracao": "18/12/2027",
+      "certificado": "2948/26",
+      "diasRaw": "362"
     },
     {
       "codigo": "VAC-025",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "29/01/2026",
-      "proximaCalibracao": "29/01/2027",
-      "certificado": "0089/26",
-      "diasRaw": "39"
+      "status": "OK",
+      "dataCalibracao": "18/12/2026",
+      "proximaCalibracao": "18/12/2027",
+      "certificado": "2949/26",
+      "diasRaw": "362"
     },
     {
       "codigo": "VAC-026",
-      "status": "VENCE EM 90 DIAS",
-      "dataCalibracao": "29/01/2026",
-      "proximaCalibracao": "29/01/2027",
-      "certificado": "0090/26",
-      "diasRaw": "39"
+      "status": "OK",
+      "dataCalibracao": "18/12/2026",
+      "proximaCalibracao": "18/12/2027",
+      "certificado": "2950/26",
+      "diasRaw": "362"
     },
     {
       "codigo": "ANE-005",
@@ -1243,27 +1243,27 @@
     },
     {
       "codigo": "TIV-005",
-      "status": "VENCIDO",
-      "dataCalibracao": "12/12/2025",
-      "proximaCalibracao": "12/12/2026",
-      "certificado": "0768/25",
-      "diasRaw": "-9"
+      "status": "OK",
+      "dataCalibracao": "18/12/2026",
+      "proximaCalibracao": "18/12/2027",
+      "certificado": "2951/26",
+      "diasRaw": "362"
     },
     {
       "codigo": "TIV-007",
-      "status": "VENCIDO",
-      "dataCalibracao": "12/12/2025",
-      "proximaCalibracao": "12/12/2026",
-      "certificado": "0769/25",
-      "diasRaw": "-9"
+      "status": "OK",
+      "dataCalibracao": "18/12/2026",
+      "proximaCalibracao": "18/12/2027",
+      "certificado": "2952/26",
+      "diasRaw": "362"
     },
     {
       "codigo": "TIV-002",
-      "status": "VENCIDO",
-      "dataCalibracao": "12/12/2025",
-      "proximaCalibracao": "12/12/2026",
-      "certificado": "0770/25",
-      "diasRaw": "-9"
+      "status": "OK",
+      "dataCalibracao": "18/12/2026",
+      "proximaCalibracao": "18/12/2027",
+      "certificado": "2953/26",
+      "diasRaw": "362"
     },
     {
       "codigo": "TIV-001",
