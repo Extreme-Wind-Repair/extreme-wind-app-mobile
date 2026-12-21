@@ -15,6 +15,13 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.25.0 — 21/12/2026
+- **Login único, caminho de volta: o Portal Administrativo abre o Painel Geral já logado** (`www/ew-auth.js` e `login/tpl/ew-auth.js`).
+  No Portal, menu da conta > **Painel Geral**: abre o Painel numa aba nova com `#ewPortal=CODIGO` (uso único, 2 minutos). O `ew-auth.js` tira o código da barra de endereço na hora e chama `sessaoPortal` no servidor de login; o servidor troca o código com o servidor do Portal (quem diz a matrícula é o servidor, nunca o navegador) e abre a sessão do Painel com o perfil do Painel.
+  Só entra quem tem conta **ATIVA** no Painel; pendente vê o aviso para fazer o primeiro acesso uma vez.
+- Servidor de login (conta extwindlog): arquivo novo `PortalSso.gs` + 1 linha no roteador (`sessaoPortal`). Cópia em Dropbox `17 - SITE E APP (DASHBOARDS)/_novo_login/PortalSso.gs`.
+- `www/sw.js` cache `extreme-wind-v10`.
+
 ### v1.24.0 — 21/12/2026
 - **Reunião Diária: caixa de status do card (Em atividade / Stand-by / Stop Work) com regra nova e destravada**
   (`www/rdo-status-rdo.js`).

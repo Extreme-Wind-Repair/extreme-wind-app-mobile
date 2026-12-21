@@ -57,6 +57,8 @@
     login: function (m, s, lembrar) { return EWAuth.raw({ action: 'login', matricula: m, senha: s, lembrar: lembrar === true }).then(function (r) { return EWAuth.guardar(r, lembrar === true); }); },
     ativar: function (d) { d.action = 'ativar'; return EWAuth.raw(d).then(EWAuth.guardar); },
     entrarConvite: function (cod) { return EWAuth.raw({ action: 'loginConvite', codigo: cod }).then(EWAuth.guardar); },
+    /* Login único, caminho de volta (21/12/2026): código de uso único que o Portal Administrativo entrega (ver portalEntrada abaixo) */
+    entrarPortal: function (cod) { return EWAuth.raw({ action: 'sessaoPortal', codigo: cod }).then(EWAuth.guardar); },
     pedirRecuperacao: function (m) { return EWAuth.raw({ action: 'recuperarPedir', matricula: m }); },
     confirmarRecuperacao: function (d) { d.action = 'recuperarConfirmar'; return EWAuth.raw(d); },
     validar: function () {
@@ -69,4 +71,30 @@
     }
   };
   window.EWAuth = EWAuth;
+
+  /* Login único, caminho de volta (21/12/2026): o Portal Administrativo abre o Painel com #ewPortal=CODIGO.
+     O código vale uma vez só e por 2 minutos; sai da barra de endereço na hora (não fica no histórico).
+     Quem diz a matrícula é o servidor (o do Painel troca o código no do Portal), nunca o navegador. */
+  (function portalEntrada() {
+    var m = /(?:^#|&)ewPortal=([A-Za-z0-9]{40})(?:&|$)/.exec(location.hash || '');
+    if (!m) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    var MSG = {
+      PENDENTE: 'Sua conta do Painel ainda não foi ativada. Faça o primeiro acesso aqui (matrícula, CPF e nascimento) uma vez; depois o Portal abre o Painel direto.',
+      SEM_CONTA_PAINEL: 'Sua matrícula não tem conta no Painel Geral. Procure o administrador do Painel.',
+      INATIVO: 'Sua conta do Painel Geral está inativa. Procure o administrador do Painel.',
+      CODIGO_INVALIDO: 'O link do Portal venceu ou já foi usado. Volte ao Portal e clique em Painel Geral de novo.'
+    };
+    function avisar(t, ok) {
+      function por() { var el = document.getElementById('ewL_m'); if (!el) return false; el.className = 'm ' + (ok ? 'ok' : 'er'); el.textContent = t; return true; }
+      if (!por()) document.addEventListener('DOMContentLoaded', por);
+    }
+    avisar('Entrando com o login do Portal Administrativo…', true);
+    EWAuth.entrarPortal(m[1]).then(function (r) {
+      if (r && r.ok && r.token) { location.reload(); return; }
+      avisar(MSG[r && r.motivo] || 'Não consegui entrar pelo Portal agora. Entre com matrícula e senha do Painel.', false);
+    }, function () {
+      avisar('Não consegui entrar pelo Portal agora. Entre com matrícula e senha do Painel.', false);
+    });
+  })();
 })();
