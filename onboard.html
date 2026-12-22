@@ -313,6 +313,7 @@ const MODS=[
  {g:'1 · Seleção',id:'funil',ic:'🎯',t:'Funil e entrevistas'},
  {g:'1 · Seleção',id:'indic',ic:'📊',t:'Indicadores'},
  {g:'2 · Contratação',id:'contr',ic:'🧭',t:'Admissão'},
+ {g:'2 · Contratação',id:'convoc',ic:'📨',t:'Convocação e desconvocação'},
  {g:'2 · Contratação',id:'indctr',ic:'📊',t:'Indicadores'},
  {g:'3 · EHS',id:'ehs',ic:'🦺',t:'EHS e integração'},
  {g:'3 · EHS',id:'indehs',ic:'📊',t:'Indicadores'},
@@ -1986,6 +1987,72 @@ document.getElementById('gGo').onclick=function(){const b=this,m=document.getEle
 document.getElementById('gSen').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('gGo').click()});
 document.body.classList.add('gated');document.body.classList.add('checando');gMsg('Verificando seu acesso…');
 EWAuth.validar().then(r=>{if(r)carregarOnb();else mostrarGate()});
+</script>
+<script>
+/* ---------- Convocação e desconvocação (só interface) ----------
+   Contrato com o servidor: convocPermissao, convocPreview, convocEnviar, convocCancelar, convocLista (via EWAuth.post).
+   Nenhuma regra, matrícula autorizada, token ou CPF fica aqui. Trocar CVC.SIM para false quando o backend existir. */
+var CVC={SIM:true,perm:null,tipo:'CONVOCACAO',rid:null,sim:[],t0:0};
+var CVC_ET=['RASCUNHO','ENVIADO_ZAPSIGN','LINK_ENVIADO','VISUALIZADO','ASSINADO','SALVO_DROPBOX','MASTER_ATUALIZADA'];
+var CVC_ETL={RASCUNHO:'Rascunho',ENVIADO_ZAPSIGN:'Enviado à ZapSign',LINK_ENVIADO:'Link enviado pelo Chico',VISUALIZADO:'Visualizado',ASSINADO:'Assinado',SALVO_DROPBOX:'Salvo no Dropbox',MASTER_ATUALIZADA:'Master atualizada',CANCELADO:'Cancelado',FALHA:'Falha'};
+var CVC_ERR={NEGADO:'Você não tem permissão para convocar ou desconvocar.',INDETERMINADO:'Técnico indeterminado não é convocado nem desconvocado (entra em banco de horas).',DATA_INVALIDA:'Data inválida. Confira a data informada.',DUPLICADO:'Já existe um evento igual em aberto para esta matrícula e data.',RASCUNHO_EXPIRADO:'O rascunho expirou. Gere o documento de novo.',FALHA_ZAPSIGN:'Falha ao criar o documento na ZapSign. Tente de novo em instantes.',TENTE_MAIS_TARDE:'Servidor ocupado. Tente de novo em instantes.',SEM_REDE:'Sem conexão com o servidor.',SESSAO:'Sessão vencida. Entre de novo.'};
+function cvcMsg(r){return CVC_ERR[r&&r.motivo]||'Não foi possível concluir. Tente de novo.'}
+function cvcSimEst(e){var n=Math.min(CVC_ET.length-1,1+Math.floor((Date.now()-e.t)/6000));return CVC_ET[n]}
+function cvcPost(acao,d){
+ if(!CVC.SIM)return EWAuth.post(Object.assign({action:acao},d||{}));
+ return new Promise(function(res){setTimeout(function(){
+  if(acao==='convocPermissao')return res({ok:true,autorizado:true});
+  if(acao==='convocPreview'){CVC.rid='SIM-'+Date.now();
+   var h='<body style="font:14px Open Sans,Arial;padding:24px;color:#1E2B38"><h2 style="font-family:Montserrat,Arial;color:#055384">'+(d.tipo==='CONVOCACAO'?'INF-05-RH · Convocação':'INF-06-RH · Desconvocação')+'</h2><p><b>DOCUMENTO SIMULADO.</b> O texto real do modelo virá do servidor.</p><p>Matrícula: '+escH(d.matricula)+'<br>Parque: '+escH(d.parque)+' / '+escH(d.uf)+'<br>'+(d.tipo==='CONVOCACAO'?'Início':'Fim')+': '+escH(d.data)+'</p><p style="color:#5E6B7A">Nome, CPF e carga horária aparecem aqui quando o servidor gerar o documento.</p></body>';
+   return res({ok:true,rascunhoId:CVC.rid,htmlDocumento:h,avisos:['Modo simulação: nada será enviado a ninguém.']})}
+  if(acao==='convocEnviar'){var ev={eventoId:'EV-SIM-'+(CVC.sim.length+1),matricula:d.m,nome:'(simulação)',tipo:d.t,data:d.dt,t:Date.now()};CVC.sim.unshift(ev);return res({ok:true,eventoId:ev.eventoId,estado:'ENVIADO_ZAPSIGN'})}
+  if(acao==='convocCancelar')return res({ok:true});
+  if(acao==='convocLista')return res({ok:true,eventos:CVC.sim.map(function(e){return{eventoId:e.eventoId,matricula:e.matricula,nome:e.nome,tipo:e.tipo,data:e.data,estado:cvcSimEst(e),atualizadoEm:new Date(e.t).toLocaleString('pt-BR')}})});
+  res({ok:false,motivo:'TENTE_MAIS_TARDE'})},250)})
+}
+V.convoc=function(){setTimeout(cvcInit,0);
+ return head('2 · Contratação','Convocação e desconvocação','Técnicos intermitentes: o documento é conferido por você, vai para assinatura e o Chico envia o link ao técnico.')
+ +(CVC.SIM?'<div class="note" style="border-left:4px solid var(--alerta)"><b>MODO SIMULAÇÃO.</b> Nada é enviado a técnico, ZapSign, Dropbox ou Master. A lista abaixo é de teste.</div>':'')
+ +'<div class="card" style="margin-bottom:14px"><div class="row" id="cvcBt"><button class="btn" id="cvcBC" onclick="cvcAbrir(\'CONVOCACAO\')" disabled>Convocar</button><button class="btn sec" id="cvcBD" onclick="cvcAbrir(\'DESCONVOCACAO\')" disabled>Desconvocar</button><span id="cvcPerm" style="font-size:12px;color:var(--cinza)">Verificando permissão…</span></div>'
+ +'<div id="cvcForm" style="display:none;margin-top:14px"><div class="lab" id="cvcTit"></div><div class="form" style="margin-top:10px"><div><label for="cvM">Matrícula</label><input id="cvM" inputmode="numeric" autocomplete="off"></div><div><label for="cvD" id="cvDl">Data</label><input id="cvD" type="date"></div><div><label for="cvP">Parque</label><input id="cvP" style="text-transform:uppercase" autocomplete="off"></div><div><label for="cvU">UF</label><input id="cvU" maxlength="2" style="text-transform:uppercase" autocomplete="off"></div></div>'
+ +'<div id="cvcEr" class="note" style="display:none;margin:10px 0"></div><div class="row" style="margin-top:12px"><button class="btn sec" onclick="cvcFechaForm()">Cancelar</button><button class="btn" id="cvcGo" onclick="cvcPrev()">Gerar documento para conferência</button></div></div></div>'
+ +'<div class="card"><div class="lab">Acompanhamento</div><div id="cvcLs" style="overflow-x:auto;margin-top:8px"><span style="color:var(--cinza);font-size:13px">Carregando…</span></div></div>'};
+function cvcInit(){if(!document.getElementById('cvcBC'))return;
+ cvcPost('convocPermissao').then(function(r){var ok=!!(r&&r.ok&&r.autorizado);CVC.perm=ok;var a=document.getElementById('cvcBC'),b=document.getElementById('cvcBD'),p=document.getElementById('cvcPerm');if(!a)return;a.disabled=b.disabled=!ok;if(!ok){a.style.display=b.style.display='none'}p.textContent=ok?'':(r&&r.motivo==='SEM_REDE'?CVC_ERR.SEM_REDE:'Você não tem permissão para convocar ou desconvocar. Acompanhamento abaixo é só leitura.')});
+ cvcLista()}
+function cvcAbrir(t){CVC.tipo=t;var f=document.getElementById('cvcForm');f.style.display='block';document.getElementById('cvcTit').textContent=t==='CONVOCACAO'?'Nova convocação':'Nova desconvocação';document.getElementById('cvDl').textContent=t==='CONVOCACAO'?'Data de início':'Data de fim';document.getElementById('cvcEr').style.display='none';document.getElementById('cvM').focus()}
+function cvcFechaForm(){document.getElementById('cvcForm').style.display='none'}
+function cvcErro(t){var e=document.getElementById('cvcEr');if(!e)return;e.textContent=t;e.style.display=t?'block':'none'}
+function cvcPrev(){
+ var m=document.getElementById('cvM').value.trim(),d=document.getElementById('cvD').value,p=document.getElementById('cvP').value.trim().toUpperCase(),u=document.getElementById('cvU').value.trim().toUpperCase();
+ if(!/^\d{1,6}$/.test(m)){cvcErro('Informe a matrícula (só números).');return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){cvcErro('Informe a data.');return}
+ if(!p){cvcErro('Informe o parque.');return}
+ if(!/^[A-Z]{2}$/.test(u)){cvcErro('Informe a UF com 2 letras.');return}
+ cvcErro('');var b=document.getElementById('cvcGo');b.disabled=true;
+ cvcPost('convocPreview',{matricula:m,tipo:CVC.tipo,data:d,parque:p,uf:u}).then(function(r){b.disabled=false;
+  if(!r||!r.ok){cvcErro(cvcMsg(r));return}
+  CVC.rid=r.rascunhoId;CVC.dados={m:m,t:CVC.tipo,dt:d};
+  var av=(r.avisos||[]).map(function(a){return '<div class="note" style="border-left:4px solid var(--alerta);margin:8px 0" data-av></div>'}).join('');
+  modal('<div class="lab">Conferência do documento</div><h3 class="m" style="color:var(--noite);margin:4px 0 8px">'+(CVC.tipo==='CONVOCACAO'?'Convocação':'Desconvocação')+'</h3>'+av+'<iframe id="cvcFr" sandbox="" style="width:100%;height:50vh;border:1px solid #cfdde8;border-radius:12px;background:#fff"></iframe><div id="cvcMe" class="note" style="display:none;margin:10px 0"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="cvcCancelar()">Cancelar</button><button class="btn" id="cvcEn" onclick="cvcEnviar()">Enviar</button></div>');
+  var md=document.querySelector('#ov .mdl');if(md)md.style.maxWidth='860px';
+  document.querySelectorAll('#ov [data-av]').forEach(function(el,i){el.textContent=r.avisos[i]});
+  document.getElementById('cvcFr').srcdoc=r.htmlDocumento||'';
+  r.htmlDocumento=null})}
+function cvcCancelar(){var id=CVC.rid;CVC.rid=null;fecha();if(id)cvcPost('convocCancelar',{rascunhoId:id})}
+function cvcEnviar(){var b=document.getElementById('cvcEn');if(!CVC.rid||b.disabled)return;b.disabled=true;
+ cvcPost('convocEnviar',{rascunhoId:CVC.rid,m:CVC.dados.m,t:CVC.dados.t,dt:CVC.dados.dt}).then(function(r){
+  if(!r||!r.ok){b.disabled=false;var e=document.getElementById('cvcMe');e.textContent=cvcMsg(r);e.style.display='block';return}
+  CVC.rid=null;fecha();cvcFechaForm();['cvM','cvD','cvP','cvU'].forEach(function(i){var x=document.getElementById(i);if(x)x.value=''});aviso('Enviado para assinatura.');cvcLista()})}
+function cvcLista(){var box=document.getElementById('cvcLs');if(!box)return;
+ cvcPost('convocLista',{}).then(function(r){box=document.getElementById('cvcLs');if(!box)return;
+  if(!r||!r.ok){box.textContent=cvcMsg(r);return}
+  if(!r.eventos.length){box.innerHTML='<div style="border:2px dashed var(--borda,#cfd8e3);border-radius:12px;padding:24px;text-align:center;color:var(--cinza)">Nenhuma convocação ou desconvocação ainda.</div>';return}
+  var h='<table><tr><th>Matrícula</th><th>Nome</th><th>Tipo</th><th>Data</th><th>Etapa</th><th>Atualizado</th></tr>';
+  r.eventos.forEach(function(e){var i=CVC_ET.indexOf(e.estado),bad=e.estado==='FALHA',cls=bad?'rs':e.estado==='MASTER_ATUALIZADA'?'ok':e.estado==='CANCELADO'?'lk':'at';
+   h+='<tr><td>'+escH(e.matricula)+'</td><td>'+escH(e.nome)+'</td><td>'+(e.tipo==='CONVOCACAO'?'Convocação':'Desconvocação')+'</td><td>'+escH(e.data)+'</td><td><span class="chip '+cls+'">'+escH((CVC_ETL[e.estado]||e.estado)+(i>=0?' ('+(i+1)+'/'+CVC_ET.length+')':''))+'</span>'+(e.erro?'<br><small style="color:#9B2D22">'+escH(e.erro)+'</small>':'')+'</td><td>'+escH(e.atualizadoEm||'')+'</td></tr>'});
+  box.innerHTML=h+'</table>'})}
+setInterval(function(){if(atual==='convoc')cvcLista()},30000);
 </script>
 <script src="onboard-ind-rdo.js?v=20261206a"></script>
 </body>
