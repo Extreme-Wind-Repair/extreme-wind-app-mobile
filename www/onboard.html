@@ -386,10 +386,10 @@ function indicados(v){if(!v)return{fal:0,emProc:0,alvo:0,need:0,rec:[],pool:[],e
  const tier=c=>(c.dias!=null&&c.dias<=7?1:0)+(c.q?1:0);
  L.sort((a,b)=>(b.c.espera?1:0)-(a.c.espera?1:0)||tier(b.c)-tier(a.c)||(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp||((b.c.marc||[]).includes(v.id)?1:0)-((a.c.marc||[]).includes(v.id)?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
  const fal=Math.max(0,v.qtd-cnt(v.id,4)),emProc=CURR.filter(c=>c.v===v.id&&c.e>=0&&c.e<4&&!c.d).length,alvo=10*fal,
-  pool=L.filter(x=>x.c.e===-1&&x.sc&&(x.sc.s>=50||x.c.q)&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)),
+  pool=L.filter(x=>x.c.e===-1&&!nomeSusp(x.c)&&x.sc&&(x.sc.s>=50||x.c.q)&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)),
   need=Math.max(0,alvo-emProc),rec0=pool.slice(0,need),empates=rec0.length?pool.filter(x=>x.sc.s===rec0[0].sc.s).length:0;
  /* sem mais indicações novas: busca os reprovados em entrevista (2ª chance), do melhor para o pior */
- let rec=rec0;if(rec0.length<need){const L2=CURR.filter(segCh).map(c=>({c,sc:score(c,v),seg:true})).filter(x=>x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)).sort((a,b)=>b.sc.s-a.sc.s||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp);rec=rec0.concat(L2.slice(0,need-rec0.length))}
+ let rec=rec0;if(rec0.length<need){const L2=CURR.filter(c=>segCh(c)&&!nomeSusp(c)).map(c=>({c,sc:score(c,v),seg:true})).filter(x=>x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)).sort((a,b)=>b.sc.s-a.sc.s||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp);rec=rec0.concat(L2.slice(0,need-rec0.length))}
  return{fal,emProc,alvo,need,rec,pool,empates}}
 const FUNC=[['Reparador / Técnico de reparo',/reparador|reparo|blade repair/],['Auxiliar',/auxiliar|aux\./],['Supervisor / Líder',/supervisor|lider|encarregado/],['Alpinista / Acesso por cordas',/alpinista|cordas|escalador/],['Técnico em compósitos',/composit/],['Qualidade',/qualidade/],['Pintor',/pintor|pintura/],['Soldador / Montador / Eletricista',/soldador|montador|eletricista|mecanico/],['Operador de produção',/operador/]];
 const CERTS=[['BST',/(^|[^A-Z])BST([^A-Z]|$)/],['ART',/(^|[^A-Z])ART([^A-Z]|$)/],['BTT',/(^|[^A-Z])BTT/],['BR',/(^|[^A-Z])BR([^A-Z]|$)/],['SLU',/(^|[^A-Z])SLU([^A-Z]|$)/],['LIFT',/(^|[^A-Z])LIFT/],['Acesso por cordas',/ACESSO CORDAS/]];
@@ -925,6 +925,7 @@ function confReprovar(pid){const p=PEOPLE.find(x=>x.id===pid),tp=document.getEle
   LOG.unshift({q:nowTxt(),w:'RH',o:`Reprovado na entrevista ${tp==='RH'?'RH':'técnica'}: ${p.n}. ${m}${ob?' ('+ob+')':''}. Pode receber nova chance se o banco esgotar.`});fecha();go(atual)})}
 function diasDesde(t){const m=/(\d{2})\/(\d{2})\/(\d{2,4})/.exec(t||'');if(!m)return 999;const y=+m[3]<100?2000+(+m[3]):+m[3];return (Date.now()-new Date(y,+m[2]-1,+m[1]).getTime())/864e5}
 const RET_DIAS=7;
+function nomeSusp(c){const n=String(c&&c.n||'').trim(),w=n.split(/\s+/).filter(Boolean);return w.length<2||/\d/.test(n)||/\s-\s*[A-Z]{2}$/i.test(n)||/PASSAPORTE|IRATA|CURR[IÍ]CULO|CERTIFIC|V[AÁ]LIDO|CNH|HABILITA|\bASO\b|NR-?\d|ALPINISTA|REPARADOR|T[EÉ]CNICO|CURSO/i.test(n)}
 function desistente(c){return !!(c&&c.d&&!c.lib&&!c.dq&&!c.ja&&!bloq(c)&&/desisti/i.test(c.motivo||''))}
 function reconsiderar(pid){const p=PEOPLE.find(x=>x.id===pid),b=p&&bloq(p),des=!!(p&&!b&&desistente(p));if(!des&&(!b||b.t!=='soft'))return;
  modal(`<div class="lab">${des?'Retornar ao processo (candidato mudou de ideia)':'Reconsiderar candidato (caso extremo)'}</div><h3 class="m" style="color:var(--noite);margin:4px 0 10px">${p.n}</h3>
