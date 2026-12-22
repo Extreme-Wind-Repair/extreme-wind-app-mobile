@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Aprovação de contratações | Extreme Wind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,600&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--turbina:#055384;--extreme:#016596;--ardosia:#4A6791;--ceu:#3477C3;--nevoa:#9CC7E8;--gelo:#E1EEF6;--noite:#03456F;--grafite:#1E2B38;--cinza:#5E6B7A;--degrade:linear-gradient(135deg,#055384,#016596,#2F6E9C);--ok:#1F7A4D;--erro:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;background:#F6F9FC;color:var(--grafite);font-family:'Open Sans',system-ui,sans-serif;font-size:15px;line-height:1.45}
+header{background:var(--degrade);color:#fff;padding:18px 16px 16px}
+header .in{max-width:760px;margin:0 auto}
+header small{font-family:Montserrat,sans-serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:11px;opacity:.85}
+header h1{margin:4px 0 0;font-family:Montserrat,sans-serif;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.02em}
+main{max-width:760px;margin:0 auto;padding:16px}
+.aviso{background:var(--gelo);border-radius:10px;padding:12px 14px;color:var(--noite);margin-bottom:14px}
+.aviso.err{background:#FBE9E7;color:var(--erro)}
+.topo{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.topo b{font-family:Montserrat,sans-serif;color:var(--noite);font-size:16px}
+.btn{font-family:Montserrat,sans-serif;font-weight:700;font-size:14px;border-radius:10px;border:2px solid var(--extreme);padding:12px 16px;cursor:pointer;min-height:46px}
+.btn.pri{background:var(--extreme);color:#fff}
+.btn.sec{background:#fff;color:var(--extreme)}
+.btn.neu{background:#fff;color:var(--cinza);border-color:#C5CFDA}
+.btn:disabled{opacity:.45;cursor:default}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(3,69,111,.12);padding:14px;margin-bottom:14px;border-left:5px solid var(--ceu)}
+.card h2{margin:0;font-family:Montserrat,sans-serif;font-weight:800;font-size:17px;color:var(--noite);text-transform:uppercase}
+.card .vaga{color:var(--cinza);margin:2px 0 8px}
+.chip{display:inline-block;font-family:Montserrat,sans-serif;font-weight:700;font-size:12px;background:var(--gelo);color:var(--noite);border-radius:20px;padding:3px 10px;margin-right:6px}
+details{margin:10px 0}
+summary{cursor:pointer;font-family:Montserrat,sans-serif;font-weight:700;color:var(--extreme);padding:6px 0}
+.txt{background:#F6F9FC;border-radius:8px;padding:10px 12px;margin-top:6px;word-wrap:break-word;overflow-wrap:anywhere}
+.acoes{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+@media(min-width:560px){.acoes{grid-template-columns:2fr 1fr 1fr}}
+.feito{padding:10px 12px;border-radius:8px;background:var(--gelo);font-family:Montserrat,sans-serif;font-weight:700;color:var(--noite)}
+.feito.ok{color:var(--ok)}
+.feito.no{color:var(--erro)}
+#modal{position:fixed;inset:0;background:rgba(3,30,50,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal .box{background:#fff;border-radius:14px;padding:18px;max-width:440px;width:100%}
+#modal h3{margin:0 0 8px;font-family:Montserrat,sans-serif;color:var(--noite)}
+#modal .bt{display:flex;gap:10px;margin-top:14px}
+#modal .bt .btn{flex:1}
+.sim{background:#FFF4CE;color:#6B5500;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-weight:600}
+.rodape{color:var(--cinza);font-size:12px;text-align:center;padding:18px 0}
+</style>
+</head>
+<body>
+<header><div class="in"><small>Extreme Wind Blade Services</small><h1>Aprovação de contratações</h1></div></header>
+<main id="app"><div class="aviso">Carregando candidatos…</div></main>
+<div id="modal"><div class="box"><h3 id="mt"></h3><div id="mp"></div><div class="bt"><button class="btn neu" id="mn">Voltar</button><button class="btn pri" id="ms">Confirmar</button></div></div></div>
+<div class="rodape">Cada decisão é gravada no sistema na hora e aparece no portal de seleção.</div>
+<script>
+(function(){
+var BACKEND='https://script.google.com/macros/s/AKfycbxRBVgyZWN74VcswYUfMTfEXQEdz91Y0WFXfrZqFXeprtpjSugzVJ0dMbrNrd_JCTgjiw/exec';
+var h=(location.hash||'').replace(/^#/,''),P={};h.split('&').forEach(function(x){var i=x.indexOf('=');if(i>0)P[x.slice(0,i)]=decodeURIComponent(x.slice(i+1))});
+var TOKEN=P.t||'',SIM=P.sim==='1',app=document.getElementById('app'),ITENS=[],ocupado=false;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(s){return esc(s).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/_([^_\n]+)_/g,'<i>$1</i>').replace(/\n/g,'<br>')}
+function api(corpo){return fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(corpo),redirect:'follow'}).then(function(r){return r.json()})}
+function msg(t,erro){app.innerHTML='<div class="aviso'+(erro?' err':'')+'">'+esc(t)+'</div>'}
+function nota(m){return m==null?'sem média':'média '+String(m).replace('.',',')}
+function pergunta(titulo,corpo,ok){document.getElementById('mt').textContent=titulo;document.getElementById('mp').innerHTML=corpo;var m=document.getElementById('modal');m.style.display='flex';document.getElementById('mn').onclick=function(){m.style.display='none'};document.getElementById('ms').onclick=function(){m.style.display='none';ok()}}
+function desenhar(){
+  if(!ITENS.length){msg('Nenhum candidato aguardando a sua aprovação no momento.');return}
+  var pend=ITENS.filter(function(x){return !x.feito});
+  var h='';
+  if(SIM)h+='<div class="sim">MODO TESTE: nada é gravado no sistema.</div>';
+  h+='<div class="topo"><b>'+pend.length+' aguardando</b>'+(pend.length>1?'<button class="btn pri" id="todos">Aprovar todos ('+pend.length+')</button>':'')+'</div>';
+  ITENS.forEach(function(x,i){
+    h+='<div class="card"><h2>'+esc(x.nome)+'</h2><div class="vaga">'+esc(x.cargo||'Vaga não informada')+'</div><span class="chip">'+esc(nota(x.media))+'</span>';
+    h+='<details><summary>Ver resumo completo (currículo e entrevistas)</summary><div class="txt">'+fmt(x.textos&&x.textos[0])+'</div>'+(x.textos&&x.textos[1]?'<div class="txt">'+fmt(x.textos[1])+'</div>':'')+'</details>';
+    if(x.feito){h+='<div class="feito '+(x.feito.ok?(x.feito.d==='APROVAR'?'ok':''):'no')+'">'+esc(x.feito.t)+'</div>'}
+    else h+='<div class="acoes"><button class="btn pri" data-i="'+i+'" data-d="APROVAR">Aprovar</button><button class="btn sec" data-i="'+i+'" data-d="REPROVAR">Reprovar</button><button class="btn neu" data-i="'+i+'" data-d="CANCELAR">Cancelar vaga</button></div>';
+    h+='</div>';
+  });
+  app.innerHTML=h;
+  Array.prototype.forEach.call(app.querySelectorAll('button[data-d]'),function(b){b.onclick=function(){um(+b.getAttribute('data-i'),b.getAttribute('data-d'))}});
+  var t=document.getElementById('todos');if(t)t.onclick=todos;
+}
+var ROT={APROVAR:'Aprovado e enviado à Admissão',REPROVAR:'Reprovado (bloqueio de 6 meses)',CANCELAR:'Vaga cancelada (fica como aprovado em espera)'};
+function enviar(idxs,dec){
+  if(ocupado)return;ocupado=true;
+  Array.prototype.forEach.call(app.querySelectorAll('button'),function(b){b.disabled=true});
+  var ds=idxs.map(function(i){return {c:ITENS[i].c,v:ITENS[i].v,d:dec}});
+  api({action:'dirPaginaDecidir',t:TOKEN,decisoes:ds,simular:SIM?1:0}).then(function(r){
+    ocupado=false;
+    if(!r||!r.ok){alert(r&&r.motivo==='LINK'?'Link vencido. Peça um novo ao Chico.':'Não consegui registrar agora. Tente de novo em instantes.');desenhar();return}
+    r.res.forEach(function(x,k){var it=ITENS[idxs[k]];
+      if(x.ok)it.feito={ok:true,d:dec,t:(SIM?'[Teste] ':'')+ROT[dec]};
+      else it.feito={ok:false,d:dec,t:x.motivo==='ESTADO'?'Já decidido no portal. Nada foi alterado.':'Não foi possível registrar ('+x.motivo+').'}});
+    desenhar();
+  }).catch(function(){ocupado=false;alert('Sem conexão. Nada foi registrado. Tente de novo.');desenhar()});
+}
+function um(i,d){var x=ITENS[i];pergunta('Confirmar',"<b>"+esc(x.nome)+"</b><br>"+esc(ROT[d])+"?",function(){enviar([i],d)})}
+function todos(){var idx=[];ITENS.forEach(function(x,i){if(!x.feito)idx.push(i)});
+  pergunta('Aprovar todos?','Você vai <b>aprovar '+idx.length+' candidatos</b> de uma vez e enviá-los à Admissão:<br><br>'+idx.map(function(i){return '• '+esc(ITENS[i].nome)}).join('<br>'),function(){enviar(idx,'APROVAR')})}
+if(P.demo==='1'){SIM=true;TOKEN='x';ITENS=[{c:'1',v:'a',nome:'Candidato Exemplo Um',cargo:'Técnico de Acesso N3',media:8.5,textos:['*APROVAÇÃO DE CONTRATAÇÃO | Extreme Wind*\n\nCandidato: *EXEMPLO UM*\nCidade: RECIFE - PE\nNível de cordas: N3\n\n*MÉDIA GERAL: 8,5*','*ENTREVISTA TÉCNICA*\n• Pergunta de exemplo: _resposta de exemplo_']},{c:'2',v:'b',nome:'Candidato Exemplo Dois',cargo:'Técnico de Reparo',media:7.2,textos:['Resumo de exemplo','']}];
+  api=function(c){return Promise.resolve(c.action==='dirPaginaDecidir'?{ok:true,res:c.decisoes.map(function(){return {ok:true}})}:{ok:true,itens:ITENS})};desenhar()}
+else if(!TOKEN||TOKEN.length<40){msg('Link inválido. Peça um novo ao Chico.',true)}
+else api({action:'dirPaginaLer',t:TOKEN}).then(function(r){
+  if(!r||!r.ok){msg(r&&r.motivo==='LINK'?'Este link venceu ou não é válido. Peça um novo ao Chico.':'Não consegui carregar agora. Atualize a página em instantes.',true);return}
+  ITENS=r.itens||[];desenhar();
+}).catch(function(){msg('Sem conexão. Atualize a página.',true)});
+})();
+</script>
+</body>
+</html>
