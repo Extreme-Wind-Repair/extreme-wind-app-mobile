@@ -292,11 +292,11 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
   </div>
   <div class="kpi">
     <div class="label">Conformidade Geral &amp; Ações Pendentes</div>
-    <div class="value" style="color:var(--ok)">97%</div>
-    <div class="foot">WK 52 · 16 ações pendentes no total</div>
+    <div class="value" style="color:var(--ok)">100%</div>
+    <div class="foot">WK 52 · 13 ações pendentes no total</div>
     <div class="locadoras" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">3</span><span class="l">Emergenciais</span></div>
-      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">10</span><span class="l">Programadas</span></div>
+      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">1</span><span class="l">Emergenciais</span></div>
+      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">9</span><span class="l">Programadas</span></div>
       <div class="loc-badge" style="background:rgba(92,122,147,.24); color:var(--na)"><span class="n">3</span><span class="l">Administrativas</span></div>
     </div>
   </div>
@@ -849,8 +849,8 @@ render();
   </div>
   <div class="collapsible" id="acaoBody">
     <div class="locadoras" style="max-width:420px; margin:6px 0 16px">
-      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">3</span><span class="l">Emergencial</span></div>
-      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">10</span><span class="l">Programado</span></div>
+      <div class="loc-badge" style="background:rgba(224,72,60,.18); color:var(--nok)"><span class="n">1</span><span class="l">Emergencial</span></div>
+      <div class="loc-badge" style="background:rgba(216,154,43,.24); color:var(--warn)"><span class="n">9</span><span class="l">Programado</span></div>
       <div class="loc-badge" style="background:rgba(92,122,147,.24); color:var(--na)"><span class="n">3</span><span class="l">Administrativa</span></div>
     </div>
     <div class="tablewrap">
@@ -1109,10 +1109,10 @@ render();
     <text x="600.0" y="49.0" fill="#D89A2B" font-size="11.5" font-weight="700" text-anchor="end" font-family="Segoe UI,Arial,sans-serif">Meta 95%</text>
 
     <!-- area fill under the smoothed trend curve -->
-    <path d="M70.0,20.0 C92.1,22.9 158.3,36.2 202.5,37.5 C246.7,38.8 290.8,27.8 335.0,27.7 C379.2,27.6 423.3,34.7 467.5,36.8 C511.7,38.9 577.9,39.7 600.0,40.3 L600.0,160 L70.0,160 Z" fill="url(#areaGrad)"></path>
+    <path d="M70.0,20.0 C92.1,22.9 158.3,36.2 202.5,37.5 C246.7,38.8 290.8,27.8 335.0,27.7 C379.2,27.6 423.3,38.1 467.5,36.8 C511.7,35.5 577.9,22.8 600.0,20.0 L600.0,160 L70.0,160 Z" fill="url(#areaGrad)"></path>
 
     <!-- smoothed trend line -->
-    <path d="M70.0,20.0 C92.1,22.9 158.3,36.2 202.5,37.5 C246.7,38.8 290.8,27.8 335.0,27.7 C379.2,27.6 423.3,34.7 467.5,36.8 C511.7,38.9 577.9,39.7 600.0,40.3" fill="none" stroke="#00679A" stroke-width="3" stroke-linecap="round"></path>
+    <path d="M70.0,20.0 C92.1,22.9 158.3,36.2 202.5,37.5 C246.7,38.8 290.8,27.8 335.0,27.7 C379.2,27.6 423.3,38.1 467.5,36.8 C511.7,35.5 577.9,22.8 600.0,20.0" fill="none" stroke="#00679A" stroke-width="3" stroke-linecap="round"></path>
 
     <!-- points -->
     <g font-family="Segoe UI,Arial,sans-serif">
@@ -1128,8 +1128,8 @@ render();
       <circle cx="467.5" cy="36.8" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
       <text x="467.5" y="24.8" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">98%</text>
 
-      <circle cx="600.0" cy="40.3" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
-      <text x="600.0" y="28.3" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">97%</text>
+      <circle cx="600.0" cy="20.0" r="5.5" fill="#0F2A40" stroke="#12A874" stroke-width="2.5" filter="url(#ptShadow)"></circle>
+      <text x="600.0" y="8.0" fill="#EAF1F7" font-size="13.5" font-weight="700" text-anchor="middle">100%</text>
     </g>
 
     <!-- x labels -->
@@ -1177,7 +1177,7 @@ render();
       <rect x="740.0" y="147.7" width="46" height="40.0" rx="4" fill="#12A874"></rect>
       <rect x="808.0" y="187.8" width="46" height="24.2" rx="4" fill="#E0483C"></rect>
       <rect x="876.0" y="172.5" width="46" height="15.3" rx="4" fill="#12A874"></rect>
-      <rect x="944.0" y="187.8" width="46" height="20.0" rx="4" fill="#E0483C"></rect>
+      <rect x="944.0" y="184.8" width="46" height="3.0" rx="4" fill="#12A874"></rect>
       <rect x="1012.0" y="187.8" width="46" height="7.8" rx="4" fill="#E0483C"></rect>
       <text x="83.0" y="201.8" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-1.615</text>
       <text x="151.0" y="165.7" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">794</text>
@@ -1192,7 +1192,7 @@ render();
       <text x="763.0" y="139.7" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">2.260</text>
       <text x="831.0" y="201.8" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-1.368</text>
       <text x="899.0" y="164.5" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">862</text>
-      <text x="967.0" y="201.8" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-1.132</text>
+      <text x="967.0" y="176.8" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">167</text>
       <text x="1035.0" y="201.8" fill="#EAF1F7" font-size="11.5" font-weight="700" text-anchor="middle">-443</text>
       <text x="83.0" y="221.8" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 83.0 221.8)">OITIS 2/PI</text>
       <text x="151.0" y="221.8" fill="#8FA9C0" font-size="10.5" text-anchor="end" transform="rotate(-38 151.0 221.8)">OITIS 1/PI</text>
@@ -1238,14 +1238,14 @@ render();
       <tr><td>Checklist</td><td class="cell-ok">100%</td><td class="cell-warn">88%</td><td class="cell-warn">95%</td><td class="cell-warn">88%</td><td class="cell-ok cur">100%</td></tr>
       <tr><td>Revisão</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
       <tr><td>Estepe Extra</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
-      <tr><td>Medição Pneus</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-warn cur">86%</td></tr>
+      <tr><td>Medição Pneus</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
       <tr><td>Rastreador + Bloqueador</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok">100%</td><td class="cell-ok cur">100%</td></tr>
       <tr><td>Consumo KM/L</td><td class="nd">–</td><td class="nd">–</td><td class="nd">–</td><td class="nd">–</td><td class="nd cur">–</td></tr>
       <tr><td>Doc Postado (MOB)</td><td class="nd">–</td><td class="nd">–</td><td class="nd">–</td><td class="nd">–</td><td class="nd cur">–</td></tr>
       <tr><td>Doc Entregue Cliente</td><td class="nd">–</td><td class="nd">–</td><td class="nd">–</td><td class="nd">–</td><td class="nd cur">–</td></tr>
     </tbody>
     <tfoot>
-      <tr><td>Média Geral</td><td class="cell-ok">100%</td><td class="cell-ok">98%</td><td class="cell-ok">99%</td><td class="cell-ok">98%</td><td class="cell-ok cur">97%</td></tr>
+      <tr><td>Média Geral</td><td class="cell-ok">100%</td><td class="cell-ok">98%</td><td class="cell-ok">99%</td><td class="cell-ok">98%</td><td class="cell-ok cur">100%</td></tr>
     </tfoot>
   </table>
   </div>
@@ -1391,7 +1391,7 @@ const rows = [
 ["UHS5E92","LOCALIZA","","OITIS 1/PI","GE","13/05/2026","7,43","OK","ATENÇÃO","-","OK","-","-","-","None","N/A","N/A"],
 ["UVN2B79","LOCALIZA","","OITIS 2/PI","GE","21/02/2026","10,13","OK","N/OK","-","OK","-","-","-","None","N/A","N/A"],
 ["TYD9F24","LOCALIZA","","SÃO VITOR/BA","SIEMENS","13/02/2026","10,40","OK","OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
-["UVN9J44","UNIDAS","","LDV 2/PI","GE","18/09/2026","3,17","OK","N/OK","OK","OK","OK","N/OK","OK","None","N/A","N/A"],
+["UVN9J44","UNIDAS","","LDV 2/PI","GE","18/09/2026","3,17","OK","N/OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["UVN9J75","UNIDAS","","LDV 1/PI","GE","18/09/2026","3,17","OK","N/OK","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["TZL6G42","LOCALIZA","","TUCANO 1/BA","SIEMENS","21/09/2026","3,07","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
 ["NC7495D","LOCALIZA","","DOLORES 1/MEX","NORDEX","05/10/2026","2,60","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
@@ -1400,7 +1400,7 @@ const rows = [
 ["UWD1H82","UNIDAS","","ADM 2","EXTREME","13/11/2026","1,30","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
 ["UWD1H74","UNIDAS","","VSM1","SIEMENS","17/11/2026","1,17","OK","OK","-","OK","-","-","-","None","N/A","N/A"],
 ["NC7493D","LOCALIZA","","DOLORES 3/MEX","NORDEX","22/11/2026","1,00","OK","N/OK","OK","OK","OK","OK","N/A","None","N/A","N/A"],
-["NC7490D","LOCALIZA","","DOLORES 4/MEX","NORDEX","27/11/2026","0,83","OK","N/OK","-","OK","-","-","-","None","N/A","N/A"],
+["NC7490D","LOCALIZA","","DOLORES 4/MEX","NORDEX","21/12/2026","0,03","OK","ATENÇÃO","-","OK","-","-","-","None","N/A","N/A"],
 ["UVS0F30","UNIDAS","","CAJUINA 2/RN","SIEMENS","01/12/2026","0,70","OK","ATENÇÃO","OK","OK","OK","OK","OK","None","N/A","N/A"],
 ["TEN7D05","UNIDAS","","CAJUINA 1/RN","SIEMENS","03/12/2026","0,63","OK","N/OK","-","OK","-","-","-","None","N/A","N/A"],
 ["UWE0I36","LOCALIZA","","VENTOS DO PIAUÍ 1/PI","SIEMENS","07/12/2026","0,50","OK","ATENÇÃO","-","OK","-","-","-","None","N/A","N/A"],
@@ -1561,7 +1561,7 @@ const histData = [
   { wk:"WK27", geral:98.7, cats:[33.3,66.7,93.3,100.0,100.0,100.0,100.0,null,100.0,null] },
   { wk:"WK28", geral:95.4, cats:[33.3,100.0,100.0,100.0,84.6,92.3,100.0,null,100.0,null] },
   { wk:"WK29", geral:97.1, cats:[50.0,100.0,100.0,100.0,100.0,85.7,100.0,null,100.0,null] },
-  { wk:"WK30", geral:98.7, cats:[50.0,66.7,100.0,100.0,100.0,93.3,100.0,null,100.0,null] },
+  { wk:"WK30", geral:98.7, cats:[50.0,75.0,100.0,100.0,100.0,93.3,100.0,null,100.0,null] },
   { wk:"WK31", geral:93.6, cats:[50.0,50.0,100.0,83.3,100.0,84.6,100.0,null,100.0,null] },
   { wk:"WK32", geral:91.2, cats:[50.0,50.0,100.0,83.3,100.0,72.7,100.0,null,100.0,null] },
   { wk:"WK33", geral:88.7, cats:[50.0,50.0,100.0,83.3,100.0,60.0,100.0,null,100.0,null] },
@@ -1583,7 +1583,7 @@ const histData = [
   { wk:"WK49", geral:97.5, cats:[94.4,38.9,87.5,100.0,100.0,100.0,100.0,null,null,null] },
   { wk:"WK50", geral:98.9, cats:[100.0,20.0,94.7,100.0,100.0,100.0,100.0,null,null,null] },
   { wk:"WK51", geral:97.6, cats:[100.0,33.3,88.2,100.0,100.0,100.0,100.0,null,null,null] },
-  { wk:"WK52", geral:97.1, cats:[100.0,35.3,100.0,100.0,100.0,85.7,100.0,null,null,null] },
+  { wk:"WK52", geral:100.0, cats:[100.0,35.3,100.0,100.0,100.0,100.0,100.0,null,null,null] },
 ];
 // Consumo, Doc Postado e Doc Entregue removidos desta tabela por pedido do
 // usuario (continuam existindo em "Conformidade por Categoria", que e uma
@@ -1679,8 +1679,6 @@ toggleHist.addEventListener("click", () => {
 // Plano de Ação — WK29 (aba BASE DESHBOARD, colunas V–AD, linhas 1231–1262)
 const acaoData = [
   { acao:"TEN7D05 - MANUTENÇÃO NO FREIO", tipo:"CORRETIVA", parque:"CAJUINA 1/RN", quem:"Sandoval", status:"18/12/2026", obs:"ENTRAR EM CONTATO COM A OFICINA/SERVIÇO 19/12", categoria:"Emergencial" },
-  { acao:"UVN9J44 - PNEU DIANTEIRO ESQUERDO ABAIXO DE 2,7 MM", tipo:"CORRETIVA", parque:"LDV 2/PI", quem:"Sandoval", status:"22/12/2026", obs:"SOLICITAR A TROCA DO PNEU / ACOMPANHAR A MONTAGEM NA BORRACHARIA", categoria:"Emergencial" },
-  { acao:"NC7492D - SISTEMA HIDRÁULICO NÃO CONFORME / VEÍCULO PUXANDO PARA A DIREITA", tipo:"CORRETIVA", parque:"DOLORES 2/MEX", quem:"Sandoval", status:"22/12/2026", obs:"AGENDAR REVISÃO DO SISTEMA HIDRÁULICO / DIREÇÃO NA OFICINA E ACOMPANHAR O REPARO", categoria:"Emergencial" },
   { acao:"UWD1H82 - 1.1 PARA-BRISA TRINCADO", tipo:"ADMINISTRATIVA", parque:"ADM 2", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Administrativa" },
   { acao:"TYD9F24 - 1.1 PARA-BRISA TRINCADO", tipo:"ADMINISTRATIVA", parque:"SÃO VITOR/BA", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Administrativa" },
   { acao:"TZL6G42 - 1.1 PARA-BRISA TRINCADO", tipo:"ADMINISTRATIVA", parque:"TUCANO 1/BA", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR EVOLUÇÃO DO TRINCO", categoria:"Administrativa" },
@@ -1688,7 +1686,6 @@ const acaoData = [
   { acao:"UVN2B79 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"OITIS 2/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"UVN9J44 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"LDV 2/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"NC7492D - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"DOLORES 2/MEX", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
-  { acao:"NC7490D - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"DOLORES 4/MEX", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"NC7493D - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"DOLORES 3/MEX", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"TZR8J90 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"VENTOS DO PIAUÍ 2/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
   { acao:"UWE0I36 - SALDO CONTRATO ESTOURADO", tipo:"ADMINISTRATIVA", parque:"VENTOS DO PIAUÍ 1/PI", quem:"Sandoval", status:"30/12/2026", obs:"ACOMPANHAR A REDUÇÃO EM PROJETO", categoria:"Programada" },
@@ -1815,6 +1812,6 @@ document.getElementById("navAcao").addEventListener("click", () => {
 
 
 
-<!-- FROTA-PLANILHA-INI --><script type="application/json" id="frotaPlanilhaData">{"atualizado":"22/12/2026 11:50","fonte":"Controle de Frota - TESTE DE FORMULAÇÃO (BACK UP) - ATUAL.xlsb.xlsx","itens":["Para-brisa","Retrovisor","Para-choque","Lataria/Porta","Capota marítima","Banco/Estofado","Calota/Roda","Arranhões","Amassados"],"veiculos":[{"placa":"NC7490D","parque":"DOLORES 4/MEX","condutor":"MEZAC MARQUES","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":[],"notas":[]},{"placa":"NC7492D","parque":"DOLORES 2/MEX","condutor":"FELIPE SERPA","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK52","checklist_data":"20/12/2026","nok":["Capota marítima"],"notas":[]},{"placa":"NC7493D","parque":"DOLORES 3/MEX","condutor":"KAYWAN FELIPE MARQUES SILVA","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK52","checklist_data":"22/12/2026","nok":["Arranhões"],"notas":[]},{"placa":"NC7495D","parque":"DOLORES 1/MEX","condutor":"MATEUS GOMES","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":[],"notas":[]},{"placa":"TEN7D05","parque":"CAJUINA 1/RN","condutor":"FRANCISCO ÁVILA","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":["Lataria/Porta","Banco/Estofado"],"notas":[]},{"placa":"TYD9F24","parque":"SÃO VITOR/BA","condutor":"MATTHEAUS ANTONIO PIMENTEL COSTA","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK52","checklist_data":"21/12/2026","nok":["Para-brisa","Para-choque","Lataria/Porta","Banco/Estofado","Calota/Roda","Arranhões","Amassados"],"notas":[]},{"placa":"TZL6G42","parque":"TUCANO 1/BA","condutor":"JOÃO PAULO","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK50","checklist_data":"05/12/2026","nok":["Para-brisa","Banco/Estofado"],"notas":["lente lanterna traseira esquerda / PARA-BRISA COM PEQUENA TRINCA"]},{"placa":"TZR8J90","parque":"VENTOS DO PIAUÍ 2/PI","condutor":"RODRIGO BUENO","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"14/12/2026","nok":["Arranhões"],"notas":["ARRANHÕES (RISCOS) - COSMÉTICO"]},{"placa":"UHS5E92","parque":"OITIS 1/PI","condutor":"SANDRELINO MACIEL","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":["Para-brisa","Para-choque"],"notas":["arranhao parachoque / PARA-BRISA TRINCADO"]},{"placa":"UVN2B79","parque":"OITIS 2/PI","condutor":"Lennon Almeida","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":["Para-brisa"],"notas":[]},{"placa":"UVN9J44","parque":"LDV 2/PI","condutor":"SAMUEL SANTOS","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK52","checklist_data":"18/12/2026","nok":[],"notas":["PARA-BRISA TROCADO 14/11"]},{"placa":"UVN9J75","parque":"LDV 1/PI","condutor":"CARLOS EDUARDO","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK52","checklist_data":"21/12/2026","nok":["Para-brisa","Para-choque","Lataria/Porta","Amassados"],"notas":["AMASSADO TAMPA TRASEIRA / PARA-BRISA TRINCADO"]},{"placa":"UVS0F30","parque":"CAJUINA 2/RN","condutor":"ELDESON ANDRADE DE SOUSA","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK52","checklist_data":"21/12/2026","nok":[],"notas":[]},{"placa":"UWD1H74","parque":"VSM1","condutor":"ALEX SALES DA CUNHA","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK51","checklist_data":"14/12/2026","nok":[],"notas":[]},{"placa":"UWD1H82","parque":"ADM 2","condutor":"SANDOVAL FERREIRA","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":["Para-brisa"],"notas":["PARA-BRISA TRINCADO"]},{"placa":"UWD1H88","parque":"SÃO VITOR 2/BA","condutor":"VITOR HUGO","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK52","checklist_data":"21/12/2026","nok":[],"notas":[]},{"placa":"UWE0I36","parque":"VENTOS DO PIAUÍ 1/PI","condutor":"JARDERSON COSTA DO NASCIMENTO","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"14/12/2026","nok":[],"notas":[]}]}</script><!-- FROTA-PLANILHA-FIM -->
+<!-- FROTA-PLANILHA-INI --><script type="application/json" id="frotaPlanilhaData">{"atualizado":"22/12/2026 12:25","fonte":"Controle de Frota - TESTE DE FORMULAÇÃO (BACK UP) - ATUAL.xlsb.xlsx","itens":["Para-brisa","Retrovisor","Para-choque","Lataria/Porta","Capota marítima","Banco/Estofado","Calota/Roda","Arranhões","Amassados"],"veiculos":[{"placa":"NC7490D","parque":"DOLORES 4/MEX","condutor":"MEZAC MARQUES","locadora":"LOCALIZA","ativo":true,"checklist_semana":"","checklist_data":"","nok":[],"notas":[]},{"placa":"NC7492D","parque":"DOLORES 2/MEX","condutor":"FELIPE SERPA","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK52","checklist_data":"20/12/2026","nok":["Capota marítima"],"notas":[]},{"placa":"NC7493D","parque":"DOLORES 3/MEX","condutor":"KAYWAN FELIPE MARQUES SILVA","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK52","checklist_data":"22/12/2026","nok":["Arranhões"],"notas":[]},{"placa":"NC7495D","parque":"DOLORES 1/MEX","condutor":"MATEUS GOMES","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":[],"notas":[]},{"placa":"TEN7D05","parque":"CAJUINA 1/RN","condutor":"FRANCISCO ÁVILA","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":["Lataria/Porta","Banco/Estofado"],"notas":[]},{"placa":"TYD9F24","parque":"SÃO VITOR/BA","condutor":"MATTHEAUS ANTONIO PIMENTEL COSTA","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK52","checklist_data":"21/12/2026","nok":["Para-brisa","Para-choque","Lataria/Porta","Banco/Estofado","Calota/Roda","Arranhões","Amassados"],"notas":[]},{"placa":"TZL6G42","parque":"TUCANO 1/BA","condutor":"JOÃO PAULO","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK50","checklist_data":"05/12/2026","nok":["Para-brisa","Banco/Estofado"],"notas":["lente lanterna traseira esquerda / PARA-BRISA COM PEQUENA TRINCA"]},{"placa":"TZR8J90","parque":"VENTOS DO PIAUÍ 2/PI","condutor":"RODRIGO BUENO","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"14/12/2026","nok":["Arranhões"],"notas":["ARRANHÕES (RISCOS) - COSMÉTICO"]},{"placa":"UHS5E92","parque":"OITIS 1/PI","condutor":"SANDRELINO MACIEL","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":["Para-brisa","Para-choque"],"notas":["arranhao parachoque / PARA-BRISA TRINCADO"]},{"placa":"UVN2B79","parque":"OITIS 2/PI","condutor":"Lennon Almeida","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":["Para-brisa"],"notas":[]},{"placa":"UVN9J44","parque":"LDV 2/PI","condutor":"SAMUEL SANTOS","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK52","checklist_data":"18/12/2026","nok":[],"notas":["PARA-BRISA TROCADO 14/11"]},{"placa":"UVN9J75","parque":"LDV 1/PI","condutor":"CARLOS EDUARDO","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK52","checklist_data":"21/12/2026","nok":["Para-brisa","Para-choque","Lataria/Porta","Amassados"],"notas":["AMASSADO TAMPA TRASEIRA / PARA-BRISA TRINCADO"]},{"placa":"UVS0F30","parque":"CAJUINA 2/RN","condutor":"ELDESON ANDRADE DE SOUSA","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK52","checklist_data":"21/12/2026","nok":[],"notas":[]},{"placa":"UWD1H74","parque":"VSM1","condutor":"ALEX SALES DA CUNHA","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK51","checklist_data":"14/12/2026","nok":[],"notas":[]},{"placa":"UWD1H82","parque":"ADM 2","condutor":"SANDOVAL FERREIRA","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK51","checklist_data":"15/12/2026","nok":["Para-brisa"],"notas":["PARA-BRISA TRINCADO"]},{"placa":"UWD1H88","parque":"SÃO VITOR 2/BA","condutor":"VITOR HUGO","locadora":"UNIDAS","ativo":true,"checklist_semana":"WK52","checklist_data":"21/12/2026","nok":[],"notas":[]},{"placa":"UWE0I36","parque":"VENTOS DO PIAUÍ 1/PI","condutor":"JARDERSON COSTA DO NASCIMENTO","locadora":"LOCALIZA","ativo":true,"checklist_semana":"WK51","checklist_data":"14/12/2026","nok":[],"notas":[]}]}</script><!-- FROTA-PLANILHA-FIM -->
 </body></html>
                                                                                                                                                                                                                                                                                          
