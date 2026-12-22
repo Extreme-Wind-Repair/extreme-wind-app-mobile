@@ -258,6 +258,7 @@ function modalEvento(tipo,p,mats,sai){
     c.appendChild(el('div','mut',tecs.length+' técnico(s). A data de saída é a mesma para todos; a chegada e o plano são de cada um.'))}
   c.appendChild(el('label',null,des?'Data de saída da equipe':'Data de saída'));
   var inD=el('input');inD.type='date';inD.value=brParaIso(hoje());c.appendChild(inD);
+  c.appendChild(el('div','mut','Lançando atrasado? Troque pela data real da saída. A chegada de cada técnico não pode ser anterior a ela.'));
   var fab=String(p.fabricante||'').toUpperCase();
   c.appendChild(el('label',null,'Motivo'));var inO=el('select');
   ['SOLICITAÇÃO CLIENTE'+(fab?' '+fab:''),'SOLICITAÇÃO EXTREME','SOLICITAÇÃO LEAN WAY'].forEach(function(m){var o=el('option',null,m);o.value=m;inO.appendChild(o)});
@@ -287,11 +288,11 @@ function modalEvento(tipo,p,mats,sai){
       var pl=x.it.plano(),ch=x.it.inCh.value,nm=sai?'o substituto':x.nome;nomes[mat]=nm;
       if(des&&!ch&&!erro)erro='Falta a data de chegada em casa de '+nm+'.';
       if(des&&!pl&&!erro)erro='Falta o plano de viagem de '+nm+'.';
-      if(ch&&difDias(inD.value,ch)<0&&!erro)erro='A chegada de '+nm+' é anterior à saída.';
+      if(ch&&difDias(inD.value,ch)<0&&!erro)erro='A chegada de '+nm+' é anterior à data de saída ('+isoParaBr(inD.value)+'). Ajuste a data de saída no topo.';
       var cd=x.it.inCid.value.trim();
       itens.push({mat:mat,plano:pl,chegada:isoParaBr(ch),origem:des?cidP:cd,destino:des?cd:cidP});
     });
-    if(erro){res.textContent=erro;return}
+    if(erro){res.textContent=erro;if(/data de saída/.test(erro)){inD.scrollIntoView({block:'center'});inD.focus()}return}
     var obs=inOb.value.trim();
     if(sai)obs='Substitui mat. '+sai.mat+'. '+obs;
     ok.disabled=true;res.textContent='Enviando…';
