@@ -316,6 +316,7 @@
 
       <div class="menu-label">Logística</div>
       <div class="menu-item" data-view="envios"><span class="ic"><svg class="ico"><use href="#i-box"/></svg></span> Envios Logísticos</div>
+      <div class="menu-item" data-view="mobdesmob"><span class="ic"><svg class="ico"><use href="#i-box"/></svg></span> Mob e Desmob</div>
       <div class="menu-item" data-view="reembolso"><span class="ic"><svg class="ico"><use href="#i-money"/></svg></span> Reembolso</div>
       <div class="menu-label">Frotas</div>
       <div class="menu-item" data-view="frota"><span class="ic"><svg class="ico"><use href="#i-car"/></svg></span> Manutenção</div>
@@ -427,6 +428,7 @@
           </div>
           <div class="caixa area"><div class="area-h">Logística</div>
             <div class="lnk" data-view="envios"><svg class="ico"><use href="#i-box"/></svg>Envios Logísticos</div>
+            <div class="lnk" data-view="mobdesmob"><svg class="ico"><use href="#i-box"/></svg>Mob e Desmob</div>
             <div class="lnk" data-view="reembolso"><svg class="ico"><use href="#i-money"/></svg>Reembolso</div>
           </div>
           <div class="caixa area"><div class="area-h">Frotas</div>
@@ -492,6 +494,7 @@
       <iframe id="view-boletos" src="dashboard-boletos.html" title="Controle de Boletos"></iframe>
       <iframe id="view-combustivel" src="dashboard-combustivel.html" title="Combustível"></iframe>
       <iframe id="view-envios" src="dashboard-envios-logisticos.html" title="Envios Logísticos"></iframe>
+      <iframe id="view-mobdesmob" src="dashboard-mob-desmob.html" title="Mob e Desmob de Técnicos"></iframe>
       <iframe id="view-reembolso" src="dashboard-reembolso.html" title="Reembolso"></iframe>
       <iframe id="view-calibracao" src="calibracao/index.html" title="Calibração"></iframe>
       <iframe id="view-radar-campo" src="radar-campo/index.html" title="Radar de Campo"></iframe>
@@ -546,6 +549,7 @@
     boletos: { title: "Controle de Boletos", path: "Extreme Wind / Painel Geral / Frotas / Controle de Boletos" },
     combustivel: { title: "Combustível", path: "Extreme Wind / Painel Geral / Frotas / Combustível" },
     envios: { title: "Envios Logísticos", path: "Extreme Wind / Painel Geral / Logística / Envios Logísticos" },
+    mobdesmob: { title: "Mob e Desmob de Técnicos", path: "Extreme Wind / Painel Geral / Logística / Mob e Desmob" },
     reembolso: { title: "Reembolso", path: "Extreme Wind / Painel Geral / Logística / Reembolso" },
     calibracao: { title: "Calibração", path: "Extreme Wind / Painel Geral / Almoxarifado / Calibração" },
     "radar-campo": { title: "Radar de Campo", path: "Extreme Wind / Painel Geral / Almoxarifado / Radar de Campo" },
@@ -572,6 +576,7 @@
     document.getElementById("view-boletos").classList.toggle("active", view === "boletos");
     document.getElementById("view-combustivel").classList.toggle("active", view === "combustivel");
     document.getElementById("view-envios").classList.toggle("active", view === "envios");
+    document.getElementById("view-mobdesmob").classList.toggle("active", view === "mobdesmob");
     document.getElementById("view-reembolso").classList.toggle("active", view === "reembolso");
     document.getElementById("view-calibracao").classList.toggle("active", view === "calibracao");
     document.getElementById("view-radar-campo").classList.toggle("active", view === "radar-campo");
