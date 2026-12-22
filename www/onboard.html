@@ -923,15 +923,17 @@ function reprovar(pid){const p=PEOPLE.find(x=>x.id===pid);if(!p||p.d)return;
 function confReprovar(pid){const p=PEOPLE.find(x=>x.id===pid),tp=document.getElementById('rpT').value,m=document.getElementById('rpM').value,ob=document.getElementById('rpO').value.trim(),det='REPROVADO · '+m+(ob?' ('+ob+')':'');
  if(!p)return;evtGrava({tipo:tp==='RH'?'ENTREVISTA_RH':'ENTREVISTA_TEC',id_candidato:p.id,id_vaga:p.v||'',detalhe:det}).then(ok=>{if(!ok)return;
   LOG.unshift({q:nowTxt(),w:'RH',o:`Reprovado na entrevista ${tp==='RH'?'RH':'técnica'}: ${p.n}. ${m}${ob?' ('+ob+')':''}. Pode receber nova chance se o banco esgotar.`});fecha();go(atual)})}
+function diasDesde(t){const m=/(\d{2})\/(\d{2})\/(\d{2,4})/.exec(t||'');if(!m)return 999;const y=+m[3]<100?2000+(+m[3]):+m[3];return (Date.now()-new Date(y,+m[2]-1,+m[1]).getTime())/864e5}
+const RET_DIAS=7;
 function desistente(c){return !!(c&&c.d&&!c.lib&&!c.dq&&!c.ja&&!bloq(c)&&/desisti/i.test(c.motivo||''))}
 function reconsiderar(pid){const p=PEOPLE.find(x=>x.id===pid),b=p&&bloq(p),des=!!(p&&!b&&desistente(p));if(!des&&(!b||b.t!=='soft'))return;
  modal(`<div class="lab">${des?'Retornar ao processo (candidato mudou de ideia)':'Reconsiderar candidato (caso extremo)'}</div><h3 class="m" style="color:var(--noite);margin:4px 0 10px">${p.n}</h3>
  <div style="font-size:13px;margin-bottom:10px">Registro atual: <b>${p.motivo}</b></div>
- <div class="note" style="margin:0 0 10px">${des?'Esta pessoa desistiu e o Chico não a indica. Retornar volta a deixá-la disponível para novas vagas.':'Esta pessoa foi desqualificada e o Chico não a indica. Reconsiderar volta a deixá-la disponível.'} A justificativa e quem decidiu ficam no registro de auditoria.</div>
+ <div class="note" style="margin:0 0 10px">${des?'Esta pessoa desistiu e o Chico não a indica. '+(diasDesde(p.desDt)<=RET_DIAS&&p.v?'Desistiu há poucos dias (até '+RET_DIAS+'): volta para a etapa em que estava.':'Desistiu há mais de '+RET_DIAS+' dias (ou sem data): volta para o banco de currículos, para reavaliação.'):'Esta pessoa foi desqualificada e o Chico não a indica. Reconsiderar volta a deixá-la disponível.'} A justificativa e quem decidiu ficam no registro de auditoria.</div>
  <div class="form" style="grid-template-columns:1fr"><div><label>Justificativa (obrigatória)</label><textarea id="rcJ" rows="3" oninput="document.getElementById('rcB').disabled=this.value.trim().length<10"></textarea></div></div>
  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="fecha()">Cancelar</button><button class="btn" id="rcB" disabled onclick="confReconsiderar(${pid})">Reconsiderar</button></div>`)}
 function confReconsiderar(pid){const p=PEOPLE.find(x=>x.id===pid),j=document.getElementById('rcJ').value.trim();if(!p||j.length<10)return;
- evtGrava({tipo:'RECONSIDERADO',id_candidato:p.id,id_vaga:'',detalhe:j}).then(ok=>{if(!ok)return;
+ const des=desistente(p),etapa=des&&diasDesde(p.desDt)<=RET_DIAS&&!!p.v;evtGrava({tipo:'RECONSIDERADO',id_candidato:p.id,id_vaga:etapa?p.v:'',detalhe:(des?(etapa?'RETORNO_ETAPA · ':'RETORNO_BANCO · '):'')+j}).then(ok=>{if(!ok)return;
   LOG.unshift({q:nowTxt(),w:'RH',o:`Candidato reconsiderado em caso extremo: ${p.n}. Registro anterior: ${p.motivo}. Justificativa: ${j}.`});fecha();go(atual)})}
 function confEncerrar(pid){const p=PEOPLE.find(x=>x.id===pid),m=document.getElementById('enM').value,ob=document.getElementById('enO').value.trim(),mot=m+(ob?' ('+ob+')':'');
  evtGrava({tipo:'DESQUALIFICADO',id_candidato:p.id,id_vaga:p.v||'',detalhe:((p.mat||p.contr)?'':'DEFINITIVO · ')+mot}).then(ok=>{if(!ok)return;
@@ -987,13 +989,13 @@ function aplicarEventos(){
   if(t==='SELECIONADO_VAGA'){if(p.dq)return;if(segCh(p)){p.rep=repInfo(p);p.d=false;p.motivo=''}p.v=e.v||null;p.e=1;p.cv=null;p.espera=false}
   else if(/^CONVITE_/.test(t)){const dt=dtE(e.dh);if(t==='CONVITE_NAO'){p.v=null;p.e=-1;p.cv=null;p.nao=dt}else p.cv={s:t.slice(8),dt:dt}}
   else if(t==='CURRICULO_APROVADO'){if(/^CONTRATAR/.test(e.d||'')){p.e=5;p.contr=e.dh;p.espera=false}else p.e=/^DIRETORIA/.test(e.d||'')?4:1}
-  else if(t==='ENTREVISTA_RH'||t==='ENTREVISTA_TEC'){if(q.r==='APROVADO'){p.e=t==='ENTREVISTA_RH'?2:3;if(t==='ENTREVISTA_TEC')p.dirEnv=null}else{p.d=true;p.lib=null;p.motivo=(q.r==='DESISTIU'?'Candidato desistiu (continua disponível)':t==='ENTREVISTA_RH'?'Reprovado na entrevista RH':'Reprovado na entrevista técnica')+q.x;if(q.r==='REPROVADO'){p.rep={tp:t==='ENTREVISTA_RH'?'RH':'Técnica',dt:dtE(e.dh),x:q.x};p.v=null;p.e=-1}}}
+  else if(t==='ENTREVISTA_RH'||t==='ENTREVISTA_TEC'){if(q.r==='APROVADO'){p.e=t==='ENTREVISTA_RH'?2:3;if(t==='ENTREVISTA_TEC')p.dirEnv=null}else{p.d=true;p.lib=null;if(q.r==='DESISTIU')p.desDt=dtE(e.dh);p.motivo=(q.r==='DESISTIU'?'Candidato desistiu (continua disponível)':t==='ENTREVISTA_RH'?'Reprovado na entrevista RH':'Reprovado na entrevista técnica')+q.x;if(q.r==='REPROVADO'){p.rep={tp:t==='ENTREVISTA_RH'?'RH':'Técnica',dt:dtE(e.dh),x:q.x};p.v=null;p.e=-1}}}
   else if(t==='DIRETORIA_ENVIADO'){p.dirEnv=e.dh}
   else if(t==='REPROVADO'){p.d=true;p.lib=null;p.motivo='Reprovado na triagem'+q.x}
-  else if(t==='DESISTIU'){p.d=true;p.lib=null;p.motivo='Candidato desistiu (continua disponível)'+q.x}
-  else if(t==='DESQUALIFICADO'){p.d=true;p.lib=null;p.dq=/^DEFINITIVO/.test(e.d||'');p.motivo=String(e.d||'').replace(/^DEFINITIVO\s*·\s*/,'');p.dqDt=dtE(e.dh);if(/^Diretoria/.test(p.motivo)&&!p.dq){p.rep={tp:'Diretoria',dt:dtE(e.dh),x:p.motivo.replace(/^Diretoria[^·]*·?\s*/,'')}}if(p.dq){p.v=null;p.e=-1}}
+  else if(t==='DESISTIU'){p.d=true;p.lib=null;p.desDt=dtE(e.dh);p.motivo='Candidato desistiu (continua disponível)'+q.x}
+  else if(t==='DESQUALIFICADO'){p.d=true;p.lib=null;p.dq=/^DEFINITIVO/.test(e.d||'');p.motivo=String(e.d||'').replace(/^DEFINITIVO\s*·\s*/,'');p.dqDt=dtE(e.dh);if(/desisti/i.test(p.motivo))p.desDt=p.dqDt;if(/^Diretoria/.test(p.motivo)&&!p.dq){p.rep={tp:'Diretoria',dt:dtE(e.dh),x:p.motivo.replace(/^Diretoria[^·]*·?\s*/,'')}}if(p.dq){p.v=null;p.e=-1}}
   else if(t==='RETIRADO'){p.v=null;p.e=-1;p.contr=null;if(/^DIRETORIA_ESPERA/.test(e.d||''))p.espera=true}
-  else if(t==='RECONSIDERADO'){p.lib=e.d}
+  else if(t==='RECONSIDERADO'){if(/^RETORNO_ETAPA/.test(e.d||'')){p.d=false;p.lib=null;p.motivo='';p.desDt=null}else if(/^RETORNO_BANCO/.test(e.d||'')){p.lib=e.d;p.v=null;p.e=-1;p.desDt=null}else p.lib=e.d}
   else if(t==='CONTRATACAO_FINALIZADA'){p.fin=true}});
  try{rebuild()}catch(_){}}
 function cvChip(c){const k=c&&c.cv;if(!k||c.e!==1)return'';const T={ENVIADO:'Convite enviado',LEMBRETE:'Lembrete enviado',SIM:'Confirmou interesse: RH combina o horário',FALHA:'Convite não enviado: tente contato','48H':'Sem resposta há 48 h',SEGUE:'RH segue em contato'};
