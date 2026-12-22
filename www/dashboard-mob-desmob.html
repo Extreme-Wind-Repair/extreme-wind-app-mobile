@@ -78,6 +78,15 @@ main{padding:14px 12px}
 .card input,.card select,.card textarea{font-size:16px}
 .card .ac .btn{flex:1;padding:11px 14px}
 }
+.card.wide{max-width:680px}.card{max-height:92vh;overflow-y:auto}
+.trow{border:1px solid var(--gelo);border-radius:10px;padding:10px 12px;margin-top:8px}
+.trow .tn{font-weight:600;color:var(--noite);font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.trow .tn span{font-weight:400;color:var(--cinza);font-size:12px}
+.plcs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.plc{border:1px solid var(--nevoa);background:#fff;color:var(--ardosia);border-radius:16px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+.plc.on{background:#016596;border-color:#016596;color:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:700px){.g2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -206,28 +215,92 @@ function modalEndereco(x){
   }).catch(function(){r.textContent='Não foi possível consultar agora.'});
 }
 
+var PLANOS=['Aéreo','Rodoviário','Marítimo','Uber/táxi','Veículo alugado','Veículo contratado','Veículo próprio','Mesma cidade'];
+function isoParaBr(v){var m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:''}
+function brParaIso(v){var m=String(v||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:''}
+function difDias(a,b){if(!a||!b)return null;return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)}
+function cid(c,u){c=String(c||'').trim();u=String(u||'').trim();return c?(u?c+'/'+u:c):''}
+function linhaTec(nome,t,des,getSaida){
+  var box=el('div','trow'),tn=el('div','tn'),lt=el('span',null,'');
+  tn.appendChild(el('div',null,nome));tn.appendChild(lt);box.appendChild(tn);
+  var sel={},plcs=el('div','plcs');
+  PLANOS.forEach(function(pl){
+    var b=el('button','plc',pl);b.type='button';
+    b.addEventListener('click',function(){
+      if(sel[pl]){delete sel[pl];b.classList.remove('on');return}
+      if(pl==='Mesma cidade'){Object.keys(sel).forEach(function(k){delete sel[k]});plcs.querySelectorAll('.plc').forEach(function(x){x.classList.remove('on')})}
+      else if(sel['Mesma cidade']){delete sel['Mesma cidade'];plcs.querySelectorAll('.plc').forEach(function(x){if(x.textContent==='Mesma cidade')x.classList.remove('on')})}
+      sel[pl]=1;b.classList.add('on');
+    });
+    plcs.appendChild(b);
+  });
+  box.appendChild(el('label',null,'Plano de viagem (pode marcar mais de um)'));box.appendChild(plcs);
+  var g=el('div','g2'),d1=el('div'),d2=el('div');
+  d1.appendChild(el('label',null,des?'Chegada em casa':'Chegada ao parque (opcional)'));
+  var inCh=el('input');inCh.type='date';d1.appendChild(inCh);
+  d2.appendChild(el('label',null,des?'Destino (casa do técnico)':'Origem (casa do técnico)'));
+  var inCid=el('input');inCid.maxLength=60;inCid.value=cid(t&&t.municipio,t&&t.uf);d2.appendChild(inCid);
+  g.appendChild(d1);g.appendChild(d2);box.appendChild(g);
+  function tempo(){var n=difDias(getSaida(),inCh.value);lt.textContent=n===null?'':(n<0?'chegada antes da saída':(n===0?'mesmo dia':n+' dia(s) de viagem'))}
+  inCh.addEventListener('change',tempo);
+  return {box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:tempo,
+    plano:function(){return PLANOS.filter(function(x){return sel[x]}).join(' + ').toUpperCase()},
+    setPlano:function(o){Object.keys(sel).forEach(function(k){delete sel[k]});plcs.querySelectorAll('.plc').forEach(function(x){var on=!!o[x.textContent];x.classList.toggle('on',on);if(on)sel[x.textContent]=1})}};
+}
 function modalEvento(tipo,p,mats,sai){
-  var c=document.getElementById('mdlCard');c.textContent='';
-  var tit=tipo==='DESMOB'?'Desmobilizar equipe':(sai?'Mobilizar substituto':'Mobilizar equipe');
-  c.appendChild(el('h3',null,tit+' · '+p.nome));
-  var inM=null;
+  var c=document.getElementById('mdlCard');c.textContent='';c.className='card wide';
+  var des=tipo==='DESMOB',escopo=sai?'INDIVIDUAL':'EQUIPE';
+  c.appendChild(el('h3',null,(des?'Desmobilizar equipe':(sai?'Mobilizar substituto':'Mobilizar equipe'))+' · '+p.nome));
+  var inM=null,tecs=[];
   if(sai){c.appendChild(el('div','mut','Substitui: '+sai.nome+'. A troca de nome na equipe continua sendo feita na Reunião Diária.'));
     c.appendChild(el('label',null,'Matrícula do substituto'));inM=el('input');inM.inputMode='numeric';inM.maxLength=5;c.appendChild(inM)}
-  else c.appendChild(el('div','mut',mats.length+' técnico(s) nesta equipe.'));
-  c.appendChild(el('label',null,'Data (dd/mm/aaaa)'));var inD=el('input');inD.value=hoje();c.appendChild(inD);
-  var inO=null,inDest=null;
-  if(tipo==='DESMOB'){c.appendChild(el('label',null,'Motivo'));inO=el('select');['Término do projeto','Troca de equipe','Stop work','Desligamento','Outro'].forEach(function(m){var o=el('option',null,m);o.value=m;inO.appendChild(o)});c.appendChild(inO)}
-  c.appendChild(el('label',null,'Observações (opcional)'));var inOb=el('textarea');inOb.rows=2;inOb.maxLength=300;c.appendChild(inOb);
+  else{tecs=p.tecnicos.filter(function(t){return t.mat});
+    c.appendChild(el('div','mut',tecs.length+' técnico(s). A data de saída é a mesma para todos; a chegada e o plano são de cada um.'))}
+  c.appendChild(el('label',null,des?'Data de saída da equipe':'Data de saída'));
+  var inD=el('input');inD.type='date';inD.value=brParaIso(hoje());c.appendChild(inD);
+  var fab=String(p.fabricante||'').toUpperCase();
+  c.appendChild(el('label',null,'Motivo'));var inO=el('select');
+  ['SOLICITAÇÃO CLIENTE'+(fab?' '+fab:''),'SOLICITAÇÃO EXTREME','SOLICITAÇÃO LEAN WAY'].forEach(function(m){var o=el('option',null,m);o.value=m;inO.appendChild(o)});
+  if(sai)inO.value='SOLICITAÇÃO EXTREME';c.appendChild(inO);
+  var linhas=[];
+  function saida(){return inD.value}
+  var lista=el('div');
+  if(sai){var l=linhaTec('Substituto',null,des,saida);linhas.push({it:l,mat:null,nome:'Substituto'});lista.appendChild(l.box)}
+  else tecs.forEach(function(t){var l=linhaTec(t.nome,t,des,saida);linhas.push({it:l,mat:t.mat,nome:t.nome});lista.appendChild(l.box)});
+  inD.addEventListener('change',function(){linhas.forEach(function(x){x.it.inCh.min=inD.value;x.it.tempo()})});
+  c.appendChild(lista);
+  if(linhas.length>1){var cp=el('button','btn sec','Copiar o plano do primeiro técnico para todos');cp.type='button';cp.style.marginTop='8px';
+    cp.addEventListener('click',function(){var o={};linhas[0].it.plano().split(' + ').forEach(function(x){PLANOS.forEach(function(y){if(y.toUpperCase()===x)o[y]=1})});linhas.forEach(function(x,i){if(i)x.it.setPlano(o)})});c.appendChild(cp)}
+  var padrao=des?'DESMOBILIZAÇÃO DE FIM DO PROJETO':'MOBILIZAÇÃO DE INÍCIO DE PROJETO';
+  c.appendChild(el('label',null,sai?'Observações (obrigatório na troca de um técnico)':'Observações (texto livre)'));
+  var inOb=el('textarea');inOb.rows=2;inOb.maxLength=300;inOb.placeholder=sai?'':'Vazio = grava "'+padrao+'"';c.appendChild(inOb);
+  if(!sai){var up=el('button','btn sec','Usar texto padrão: '+padrao.toLowerCase());up.type='button';up.style.marginTop='6px';up.addEventListener('click',function(){inOb.value=padrao});c.appendChild(up)}
   var res=el('div','res');c.appendChild(res);
   var ac=el('div','ac'),can=el('button','btn sec','Cancelar'),ok=el('button','btn','Confirmar');
   can.addEventListener('click',fecha);
   ok.addEventListener('click',function(){
-    var m=sai?[String(inM.value||'').replace(/\D/g,'')]:mats;
-    if(!m[0]){res.textContent='Informe a matrícula.';return}
+    if(!inD.value){res.textContent='Informe a data de saída.';return}
+    var itens=[],nomes={},cidP=cid(p.cidade,p.estado),erro='';
+    linhas.forEach(function(x){
+      var mat=sai?String(inM.value||'').replace(/\D/g,''):x.mat;
+      if(!mat){erro='Informe a matrícula do substituto.';return}
+      var pl=x.it.plano(),ch=x.it.inCh.value,nm=sai?'o substituto':x.nome;nomes[mat]=nm;
+      if(des&&!ch&&!erro)erro='Falta a data de chegada em casa de '+nm+'.';
+      if(des&&!pl&&!erro)erro='Falta o plano de viagem de '+nm+'.';
+      if(ch&&difDias(inD.value,ch)<0&&!erro)erro='A chegada de '+nm+' é anterior à saída.';
+      var cd=x.it.inCid.value.trim();
+      itens.push({mat:mat,plano:pl,chegada:isoParaBr(ch),origem:des?cidP:cd,destino:des?cd:cidP});
+    });
+    if(erro){res.textContent=erro;return}
+    var obs=inOb.value.trim();
+    if(sai)obs='Substitui mat. '+sai.mat+'. '+obs;
     ok.disabled=true;res.textContent='Enviando…';
-    EWAuth.post({action:'mobGravar',tipo:tipo,data:inD.value.trim(),mats:m,projeto:p.nome,parque:p.parkId,cliente:p.fabricante,motivo:inO?inO.value:(sai?'Substituição':''),obs:(sai?'Substitui mat. '+sai.mat+'. ':'')+inOb.value}).then(function(r){
+    EWAuth.post({action:'mobGravar',tipo:tipo,data:isoParaBr(inD.value),itens:itens,escopo:escopo,projeto:p.nome,parque:p.parkId,cliente:p.fabricante,motivo:inO.value,obs:obs}).then(function(r){
       ok.disabled=false;
-      if(!r||!r.ok){var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.'};res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
+      if(!r||!r.ok){
+        var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.',OBS_OBRIGATORIA:'Escreva a observação.',PROJETO:'Projeto não informado.'};
+        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
+        res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
       res.textContent=r.simulacao?('Simulação: '+r.previa+' registro(s) validado(s), nada foi gravado.'):(r.gravados+' registro(s) gravado(s).');
       if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
     }).catch(function(){ok.disabled=false;res.textContent='Não foi possível registrar agora.'});
