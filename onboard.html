@@ -959,7 +959,7 @@ async function promoverEspera(vid){const v=VAGAS.find(x=>x.id===vid);if(!v)retur
    await evtGrava(Object.assign({tipo:'ENTREVISTA_TEC',detalhe:'APROVADO (reaproveitada: aprovado em espera)'},b));
    LOG.unshift({q:nowTxt(),w:'RH',o:`${String(x.c.n).replace(/&amp;/g,'&')} (aprovado em espera) foi direto para a aprovação da diretoria na vaga ${v.cargo}.`});n++}}catch(_){}
  return n}
-function carregarEventos(){return EWAuth.post({action:'onboardEventosLer'}).then(r=>{if(r&&r.ok){EVT=r.eventos||[];aplicarEventos()}}).catch(()=>{})}
+function carregarEventos(n){n=n||0;return EWAuth.post({action:'onboardEventosLer'}).then(r=>{if(r&&r.ok){EVT=r.eventos||[];aplicarEventos()}else if(n<4&&r&&r.motivo==='SEM_REDE'){return new Promise(res=>setTimeout(res,1500*(n+1))).then(()=>carregarEventos(n+1))}}).catch(()=>{})}
 /* Resumo para o Chico (mensagem diária das 07:00 no grupo Contratação). Sai do MESMO cálculo do painel (indicados/cnt/etapas) e é gravado no servidor;
    o Chico só lê. Enviado ao carregar, a cada mudança de etapa e a cada 10 min com o portal aberto. Só editores conseguem gravar (o servidor confere). */
 let SNAP_T=null;
