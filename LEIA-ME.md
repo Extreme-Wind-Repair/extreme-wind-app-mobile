@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.25.3 — 22/12/2026
+- **Mob e Desmob legível no celular** (`www/dashboard-mob-desmob.html`, só CSS em telas até 700 px; computador igual).
+  Cada técnico vira um bloco (nome inteiro, Mob · Município/UF · Telefone, botões Endereço e Substituto inteiros); o telefone volta a aparecer no celular; Mobilizar/Desmobilizar na largura do quadro; KPIs em 2×2; últimos eventos em blocos com o projeto; janela abre por baixo, campos 16 px (sem zoom no iPhone).
+  Depende da ordem das colunas da tabela (Técnico, Mob, Município/UF, Telefone, ações): se mudar, ajustar o mesmo `@media`.
+
 ### v1.25.2 — 21/12/2026
 - **Sessão aberta pelo Portal se mantém no Painel, igual ao sentido contrário** (`www/ew-auth.js` e `login/tpl/ew-auth.js`).
   Quem entra no Painel pelo botão do Portal fica com a sessão guardada no navegador (12 h, renova a cada uso; "Sair" apaga), como acontece no Portal quando a pessoa vem do Painel. Antes ela valia só naquela aba.

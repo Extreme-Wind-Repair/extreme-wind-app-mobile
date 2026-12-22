@@ -52,7 +52,32 @@ tr:last-child td{border-bottom:0}
 .res{margin-top:10px;font-size:13px}
 .ender dt{font-size:11px;text-transform:uppercase;color:var(--cinza);margin-top:8px}
 .ender dd{margin:2px 0 0;font-size:14px}
-@media(max-width:700px){main{padding:14px 12px}th:nth-child(4),td:nth-child(4){display:none}}
+@media(max-width:700px){
+main{padding:14px 12px}
+.kpis{grid-template-columns:1fr 1fr;gap:10px}
+.bar input{min-width:0;flex:1 1 100%;font-size:16px}
+.proj-h{padding:12px 14px}.proj-h .btn{flex:1 1 100%;padding:10px 14px}
+/* celular: cada linha das tabelas vira um bloco empilhado (mesmas cores e fontes) */
+.proj table,.proj tbody,.ev,.ev tbody{display:block}
+.proj tr:first-child,.ev tr:first-child{display:none}
+.proj tr,.ev tr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 0;padding:10px 14px;border-bottom:1px solid var(--gelo)}
+.proj tr:last-child,.ev tr:last-child{border-bottom:0}
+.proj td,.ev td{display:block;padding:0;border:0;font-size:13px}
+.proj td:nth-child(1){flex:1 1 100%;font-weight:600;font-size:14px}
+.proj td:nth-child(2)::before{content:"Mob "}
+.proj td:nth-child(3)::before,.proj td:nth-child(4)::before{content:"\00a0·\00a0";color:var(--cinza)}
+.proj td:nth-child(5){flex:1 1 100%;display:flex;gap:8px;margin-top:6px}
+.proj td:nth-child(5):empty{display:none}
+.proj td:nth-child(5) .btn{flex:1;padding:9px 10px}
+.ev td:nth-child(2){margin:0 8px}
+.ev td:nth-child(3)::before{content:"mat. "}
+.ev td:nth-child(4),.ev td:nth-child(5){flex:1 1 100%}
+.ev td:nth-child(5):empty{display:none}
+.modal{align-items:flex-end;padding:0}
+.card{max-width:none;border-radius:14px 14px 0 0;max-height:90vh;overflow-y:auto;padding:18px 16px 22px}
+.card input,.card select,.card textarea{font-size:16px}
+.card .ac .btn{flex:1;padding:11px 14px}
+}
 </style>
 </head>
 <body>
