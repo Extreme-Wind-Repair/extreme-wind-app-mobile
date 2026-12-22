@@ -1581,9 +1581,22 @@ function menu(){const nav=document.getElementById('nav');let g='',h='';MODS.forE
 function go(id){if(!canMod(id==='novavaga'?'vagas':id==='ehsp'?'ehs':id==='docp'?'docs':id)&&id!=='busca')id='inicio';atual=id;document.querySelector('.app').classList.toggle('home',id==='inicio');menu();document.getElementById('view').innerHTML=V[id]();if(id==='novavaga')sugExig();if(id==='audit'&&!window._histCar){window._histCar=1;carregarHist()}document.getElementById('side').classList.remove('open');scrollTo({top:0})}
 document.getElementById('perfil').onchange=e=>{perfil=e.target.value;go(canMod(atual)?atual:'inicio');try{pendBox(true)}catch(_){}};
 /* caixinha flutuante: pendências do setor ao entrar (só dados que o perfil já vê) */
+function pendDragInit(b){
+ var d=null,moved=false;
+ function clamp(){if(!b.style.left)return;var w=b.offsetWidth,h=b.offsetHeight;b.style.left=Math.max(0,Math.min(window.innerWidth-w,parseInt(b.style.left)))+'px';b.style.top=Math.max(0,Math.min(window.innerHeight-h,parseInt(b.style.top)))+'px'}
+ try{var P=JSON.parse(localStorage.getItem('pendPos')||'null');if(P&&isFinite(P.x)&&isFinite(P.y)){b.style.left=P.x+'px';b.style.top=P.y+'px';b.style.right='auto';b.style.bottom='auto'}}catch(_){}
+ b.addEventListener('pointerdown',function(e){var h=e.target.closest&&e.target.closest('[data-drag]');if(!h||e.button>0)return;if(e.target.closest('button')&&!e.target.hasAttribute('data-drag'))return;var r=b.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY};moved=false;try{h.setPointerCapture(e.pointerId)}catch(_){}});
+ b.addEventListener('pointermove',function(e){if(!d)return;if(!moved&&Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<5)return;moved=true;var w=b.offsetWidth,h=b.offsetHeight;b.style.left=Math.max(0,Math.min(window.innerWidth-w,e.clientX-d.dx))+'px';b.style.top=Math.max(0,Math.min(window.innerHeight-h,e.clientY-d.dy))+'px';b.style.right='auto';b.style.bottom='auto'});
+ function fim(){if(!d)return;d=null;if(moved){try{localStorage.setItem('pendPos',JSON.stringify({x:parseInt(b.style.left),y:parseInt(b.style.top)}))}catch(_){}}}
+ b.addEventListener('pointerup',fim);b.addEventListener('pointercancel',fim);
+ b.addEventListener('click',function(e){if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+ window.addEventListener('resize',clamp);
+ try{new MutationObserver(clamp).observe(b,{childList:true})}catch(_){}
+ clamp()
+}
 function pendBox(abrir){
  let b=document.getElementById('pendBox');
- if(!b){b=document.createElement('div');b.id='pendBox';b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;max-width:320px;font-family:inherit';document.body.appendChild(b)}
+ if(!b){b=document.createElement('div');b.id='pendBox';b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;max-width:320px;font-family:inherit';document.body.appendChild(b);pendDragInit(b)}
  if(abrir)b.dataset.min='';
  const L=[],S=(t,n,c,g)=>L.push({t,n,c,g});
  const vabs=VAGAS.length,fals=VAGAS.map(v=>{let f=0;try{f=indicados(v).fal}catch(_){}return{c:String(v.cargo||'Vaga'),f}}).filter(x=>x.f>0);
@@ -1601,8 +1614,8 @@ function pendBox(abrir){
  const tot=L.reduce((s,x)=>s+(x.c?0:x.n),0),min=b.dataset.min==='1';
  if(!L.length){b.innerHTML=min?'':'';b.style.display='none';return}
  b.style.display='block';
- if(min){b.innerHTML='<button onclick="document.getElementById(\'pendBox\').dataset.min=\'\';pendBox()" style="background:#0B2A3F;color:#fff;border:0;border-radius:20px;padding:10px 16px;cursor:pointer;box-shadow:0 4px 16px #0006;font-weight:700">🔔 Notificações'+(tot?' ('+tot+')':'')+'</button>';return}
- b.innerHTML='<div style="background:#fff;color:#0B2A3F;border-radius:14px;box-shadow:0 8px 28px #0005;border:1px solid #cfdde8;overflow:hidden"><div style="background:#0B2A3F;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">🔔 '+tit+(tot?' · '+tot:'')+'</b><button onclick="document.getElementById(\'pendBox\').dataset.min=\'1\';pendBox()" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer" aria-label="Fechar">×</button></div><div style="padding:10px 14px;max-height:50vh;overflow:auto">'+L.filter(x=>x.c===2||x.n>0).map(x=>x.c===2?'<div style="padding:8px 0 3px;font-size:11px;font-weight:700;color:#5b6b78;text-transform:uppercase">'+x.t+'</div>':'<div '+(x.g?'onclick="go(\''+x.g+'\')" ':'')+'style="cursor:'+(x.g?'pointer':'default')+';display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13px;border-bottom:1px solid #eef3f7"><span style="'+(x.c?'padding-left:10px;color:#5b6b78':'')+'">'+x.t+'</span><b style="color:'+(x.n>0?'#c2410c':'#0a7a4b')+'">'+x.n+'</b></div>').join('')+'</div></div>'}
+ if(min){b.innerHTML='<button data-drag title="Clique para abrir · arraste para mover" onclick="document.getElementById(\'pendBox\').dataset.min=\'\';pendBox()" style="touch-action:none;user-select:none;background:#0B2A3F;color:#fff;border:0;border-radius:20px;padding:10px 16px;cursor:pointer;box-shadow:0 4px 16px #0006;font-weight:700">🔔 Notificações'+(tot?' ('+tot+')':'')+'</button>';return}
+ b.innerHTML='<div style="background:#fff;color:#0B2A3F;border-radius:14px;box-shadow:0 8px 28px #0005;border:1px solid #cfdde8;overflow:hidden"><div data-drag style="background:#0B2A3F;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;cursor:move;touch-action:none;user-select:none"><b style="font-size:13px">🔔 '+tit+(tot?' · '+tot:'')+'</b><button onclick="document.getElementById(\'pendBox\').dataset.min=\'1\';pendBox()" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer" aria-label="Minimizar" title="Minimizar">–</button></div><div style="padding:10px 14px;max-height:50vh;overflow:auto">'+L.filter(x=>x.c===2||x.n>0).map(x=>x.c===2?'<div style="padding:8px 0 3px;font-size:11px;font-weight:700;color:#5b6b78;text-transform:uppercase">'+x.t+'</div>':'<div '+(x.g?'onclick="go(\''+x.g+'\')" ':'')+'style="cursor:'+(x.g?'pointer':'default')+';display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13px;border-bottom:1px solid #eef3f7"><span style="'+(x.c?'padding-left:10px;color:#5b6b78':'')+'">'+x.t+'</span><b style="color:'+(x.n>0?'#c2410c':'#0a7a4b')+'">'+x.n+'</b></div>').join('')+'</div></div>'}
 document.getElementById('q').onkeydown=e=>{if(e.key==='Enter')bNomeTopo()};document.getElementById('q').onchange=bNomeTopo;
 document.getElementById('bg').onclick=()=>document.getElementById('side').classList.toggle('open');
 /* barra lateral recolhe ao tirar o mouse de cima (e ao clicar fora) */
