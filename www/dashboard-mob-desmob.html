@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mob e Desmob de Técnicos</title>
+<link rel="icon" type="image/png" href="assets/icone-helice-color.png">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--turbina:#055384;--extreme:#016596;--ardosia:#4A6791;--ceu:#3477C3;--nevoa:#9CC7E8;--gelo:#E1EEF6;--noite:#03456F;--grafite:#1E2B38;--cinza:#5E6B7A;--degrade:linear-gradient(135deg,#055384,#016596,#2F6E9C);--ok:#12805C;--warn:#B7791F;--bad:#C0392B}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Open Sans',Arial,sans-serif;background:#fff;color:var(--grafite);font-size:14px}
+h1,h2,h3,button,.lbl{font-family:'Montserrat',Arial,sans-serif}
+header{background:var(--degrade);color:#fff;padding:16px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header img{height:34px}
+header h1{margin:0;font-size:19px;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+header .sub{font-size:12.5px;opacity:.9;margin-top:2px}
+main{padding:20px 24px;max-width:1500px;margin:0 auto}
+.sim{background:#FFF4DB;border:1px solid #E6C77A;color:#6B4E0A;border-radius:8px;padding:9px 14px;margin-bottom:14px;font-size:13px;display:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--extreme);color:#fff;border-radius:10px;padding:14px 16px}
+.kpi .lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.9}
+.kpi .n{font-family:'Montserrat';font-size:28px;font-weight:800;margin-top:4px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar input{border:1px solid var(--nevoa);border-radius:8px;padding:8px 12px;font-size:14px;min-width:240px}
+.chip{border:1px solid var(--nevoa);background:#fff;color:var(--noite);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--turbina);color:#fff;border-color:var(--turbina)}
+h2{color:var(--noite);font-size:17px;font-weight:700;margin:26px 0 4px}
+h2::after{content:"";display:block;width:36px;height:3px;background:var(--ceu);margin-top:6px;border-radius:2px}
+.fab{font-family:'Montserrat';font-weight:700;font-size:12px;color:var(--ardosia);text-transform:uppercase;margin:18px 0 6px}
+.proj{border:1px solid var(--nevoa);border-radius:10px;margin-bottom:12px;overflow:hidden;background:#fff}
+.proj-h{background:var(--gelo);padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.proj-h h3{margin:0;font-size:14.5px;color:var(--noite);font-weight:700;flex:1 1 240px}
+.tag{background:#fff;border:1px solid var(--nevoa);border-radius:6px;padding:3px 9px;font-size:12px;color:var(--ardosia)}
+.btn{background:var(--extreme);color:#fff;border:0;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;cursor:pointer}
+.btn.sec{background:#fff;color:var(--turbina);border:1px solid var(--ceu)}
+.btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+table{width:100%;border-collapse:collapse}
+th{font-family:'Montserrat';font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--cinza);text-align:left;padding:7px 14px;border-bottom:1px solid var(--gelo)}
+td{padding:8px 14px;border-bottom:1px solid var(--gelo);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.mut{color:var(--cinza)}
+.vazio{padding:10px 14px;color:var(--cinza);font-style:italic}
+.ev td{font-size:13px}
+.tp{font-weight:700;font-size:11.5px;border-radius:5px;padding:2px 8px;color:#fff;display:inline-block}
+.tp.MOB{background:var(--ok)}.tp.DESMOB{background:var(--bad)}.tp.CANCEL{background:var(--warn)}
+.msg{padding:30px;text-align:center;color:var(--cinza)}
+.modal{position:fixed;inset:0;background:rgba(3,69,111,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal.on{display:flex}
+.card{background:#fff;border-radius:12px;max-width:460px;width:100%;padding:20px 22px}
+.card h3{margin:0 0 12px;color:var(--noite);font-size:16px}
+.card label{display:block;font-size:12px;font-weight:600;color:var(--ardosia);margin:10px 0 3px}
+.card input,.card select,.card textarea{width:100%;border:1px solid var(--nevoa);border-radius:8px;padding:8px 10px;font:inherit}
+.card .ac{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.res{margin-top:10px;font-size:13px}
+.ender dt{font-size:11px;text-transform:uppercase;color:var(--cinza);margin-top:8px}
+.ender dd{margin:2px 0 0;font-size:14px}
+@media(max-width:700px){main{padding:14px 12px}header{padding:12px 14px}th:nth-child(4),td:nth-child(4){display:none}}
+</style>
+</head>
+<body>
+<header>
+  <img src="assets/logo-extreme-wind-white.png" alt="Extreme Wind">
+  <div><h1>Mob e Desmob de Técnicos</h1><div class="sub">Logística · equipes dos parques ativos e mobilizações previstas</div></div>
+</header>
+<main>
+  <div class="sim" id="sim">Modo simulação: os registros são validados, mas ainda não são gravados.</div>
+  <div id="conteudo"><div class="msg">Carregando…</div></div>
+</main>
+
+<div class="modal" id="mdl"><div class="card" id="mdlCard"></div></div>
+
+<script src="ew-auth.js"></script>
+<script>
+(function(){
+'use strict';
+var D=null, filtroFab='', busca='';
+var ORDEM_FAB=['GE','SIEMENS','NORDEX'];
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e}
+function hoje(){var d=new Date();return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear()}
+function fone(t){t=String(t||'').replace(/\D/g,'');if(t.length===11)return '('+t.slice(0,2)+') '+t.slice(2,7)+'-'+t.slice(7);if(t.length===10)return '('+t.slice(0,2)+') '+t.slice(2,6)+'-'+t.slice(6);return t}
+function exterior(p){var uf=String(p.estado||'').trim();if(uf)return !/^[A-Za-z]{2}$/.test(uf);var c=String(p.cidade||'');return c&&!/\/[A-Za-z]{2}$/.test(c)}
+function ordFab(f){var i=ORDEM_FAB.indexOf(String(f||'').toUpperCase());return i<0?9:i}
+function ufTxt(p){var c=String(p.cidade||'').trim(),e=String(p.estado||'').trim();if(c&&e&&c.indexOf('/')<0)return c+'/'+e;return c||e||'—'}
+function falha(m){var c=document.getElementById('conteudo');c.textContent='';c.appendChild(el('div','msg',m))}
+
+function carregar(){
+  if(!window.EWAuth||!EWAuth.post){falha('Faça login no Painel Geral para ver este painel.');return}
+  EWAuth.post({action:'mobLer'}).then(function(r){
+    if(!r||!r.ok){falha(r&&r.motivo==='NEGADO'?'Seu perfil não tem acesso a este painel.':(r&&r.motivo==='SESSAO'?'Sessão expirada. Entre novamente no Painel Geral.':'Não foi possível carregar agora. Tente novamente em instantes.'));return}
+    D=r;document.getElementById('sim').style.display=r.simulacao?'block':'none';desenhar();
+  }).catch(function(){falha('Não foi possível carregar agora. Tente novamente em instantes.')});
+}
+
+function passa(p){
+  if(filtroFab&&String(p.fabricante).toUpperCase()!==filtroFab)return false;
+  if(!busca)return true;
+  var b=busca.toLowerCase();
+  if(p.nome.toLowerCase().indexOf(b)>=0)return true;
+  return p.tecnicos.some(function(t){return String(t.nome).toLowerCase().indexOf(b)>=0});
+}
+
+function desenhar(){
+  var c=document.getElementById('conteudo');c.textContent='';
+  var b1=D.parques.filter(function(p){return p.bloco==='b1'}), pr=D.parques.filter(function(p){return p.bloco!=='b1'&&p.tecnicos.length});
+  var tec=0,semTel=0;b1.forEach(function(p){p.tecnicos.forEach(function(t){tec++;if(!t.tel)semTel++})});
+  var k=el('div','kpis');
+  [['Projetos ativos',b1.length],['Técnicos em campo',tec],['Equipes a mobilizar',pr.length],['Sem telefone',semTel]].forEach(function(x){var d=el('div','kpi');d.appendChild(el('div','lbl',x[0]));d.appendChild(el('div','n',x[1]));k.appendChild(d)});
+  c.appendChild(k);
+
+  var bar=el('div','bar'),inp=el('input');inp.placeholder='Buscar projeto ou técnico';inp.value=busca;
+  inp.addEventListener('input',function(){busca=inp.value.trim();redesenhaLista()});bar.appendChild(inp);
+  var fabs=['']; ORDEM_FAB.forEach(function(f){fabs.push(f)});
+  fabs.forEach(function(f){var ch=el('button','chip'+(filtroFab===f?' on':''),f||'Todos');ch.addEventListener('click',function(){filtroFab=f;desenhar()});bar.appendChild(ch)});
+  c.appendChild(bar);
+
+  c.appendChild(el('h2',null,'Parques ativos (Bloco 1)'));
+  var lista=el('div');lista.id='lista';c.appendChild(lista);redesenhaLista();
+
+  c.appendChild(el('h2',null,'Equipes a mobilizar (Blocos 2 e 3)'));
+  if(!pr.length)c.appendChild(el('div','vazio','Nenhuma equipe com técnicos definidos.'));
+  pr.forEach(function(p){c.appendChild(blocoProjeto(p,false))});
+
+  c.appendChild(el('h2',null,'Últimos eventos registrados'));
+  c.appendChild(tabelaEventos());
+}
+
+function redesenhaLista(){
+  var l=document.getElementById('lista');if(!l)return;l.textContent='';
+  var b1=D.parques.filter(function(p){return p.bloco==='b1'&&passa(p)});
+  b1.sort(function(a,b){return (ordFab(a.fabricante)-ordFab(b.fabricante))||((exterior(a)?1:0)-(exterior(b)?1:0))||a.nome.localeCompare(b.nome)});
+  if(!b1.length){l.appendChild(el('div','vazio','Nada encontrado.'));return}
+  var ult=null;
+  b1.forEach(function(p){var f=String(p.fabricante||'—').toUpperCase();if(f!==ult){l.appendChild(el('div','fab',f));ult=f}l.appendChild(blocoProjeto(p,true))});
+}
+
+function blocoProjeto(p,ativo){
+  var box=el('div','proj'),h=el('div','proj-h');
+  h.appendChild(el('h3',null,p.nome||'(sem nome)'));
+  h.appendChild(el('span','tag',ufTxt(p)));
+  if(p.cliente)h.appendChild(el('span','tag',p.cliente));
+  if(p.data)h.appendChild(el('span','tag',(ativo?'Previsão de término ':'Início previsto ')+p.data));
+  var mats=p.tecnicos.map(function(t){return t.mat}).filter(Boolean);
+  var b=el('button','btn'+(ativo?' bad':''),ativo?'Desmobilizar equipe':'Mobilizar equipe');
+  b.disabled=!mats.length;
+  b.addEventListener('click',function(){modalEvento(ativo?'DESMOB':'MOB',p,mats,null)});
+  h.appendChild(b);box.appendChild(h);
+  if(!p.tecnicos.length){box.appendChild(el('div','vazio','Sem técnicos definidos.'));return box}
+  var t=el('table'),th=el('tr');['Técnico','Mob','Município/UF','Telefone',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
+  p.tecnicos.forEach(function(x){
+    var tr=el('tr');tr.appendChild(el('td',null,x.nome));
+    tr.appendChild(el('td','mut',x.mob||'—'));
+    tr.appendChild(el('td',null,x.municipio?(x.municipio+(x.uf?'/'+x.uf:'')):'—'));
+    tr.appendChild(el('td',x.tel?'':'mut',x.tel?fone(x.tel):'sem telefone'));
+    var ac=el('td');ac.style.whiteSpace='nowrap';
+    if(x.mat){
+      var e=el('button','btn sec','Endereço');e.addEventListener('click',function(){modalEndereco(x)});ac.appendChild(e);ac.appendChild(document.createTextNode(' '));
+      if(ativo){var s=el('button','btn sec','Substituto');s.addEventListener('click',function(){modalEvento('MOB',p,[],x)});ac.appendChild(s)}
+    }
+    tr.appendChild(ac);t.appendChild(tr);
+  });
+  box.appendChild(t);return box;
+}
+
+function tabelaEventos(){
+  var ev=(D.eventos||[]).slice().reverse().slice(0,40);
+  if(!ev.length)return el('div','vazio','Nenhum evento registrado ainda.');
+  var t=el('table','ev'),th=el('tr');['Data','Tipo','Matrícula','Projeto','Motivo'].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
+  ev.forEach(function(e){var tr=el('tr');tr.appendChild(el('td',null,e.DATA));var td=el('td'),s=el('span','tp '+e.TIPO,e.TIPO);td.appendChild(s);tr.appendChild(td);tr.appendChild(el('td',null,e.MAT));tr.appendChild(el('td',null,e.PROJETO));tr.appendChild(el('td','mut',e.MOTIVO||''));t.appendChild(tr)});
+  return t;
+}
+
+function abre(){document.getElementById('mdl').classList.add('on')}
+function fecha(){document.getElementById('mdl').classList.remove('on')}
+document.getElementById('mdl').addEventListener('click',function(e){if(e.target===this)fecha()});
+
+function modalEndereco(x){
+  var c=document.getElementById('mdlCard');c.textContent='';c.appendChild(el('h3',null,x.nome));
+  var r=el('div','res','Buscando…');c.appendChild(r);
+  var ac=el('div','ac'),f=el('button','btn sec','Fechar');f.addEventListener('click',fecha);ac.appendChild(f);c.appendChild(ac);abre();
+  EWAuth.post({action:'mobContato',mat:x.mat}).then(function(d){
+    r.textContent='';
+    if(!d||!d.ok){r.textContent=(d&&d.motivo==='SEM_REGISTRO')?'Endereço não encontrado na Master.':'Não foi possível consultar agora.';return}
+    var dl=el('dl','ender');
+    [['Endereço',d.endereco],['Bairro',d.bairro],['Município/UF',d.municipio+(d.uf?'/'+d.uf:'')],['CEP',d.cep],['Atualizado em',d.atualizado]].forEach(function(p){if(p[1]){dl.appendChild(el('dt',null,p[0]));dl.appendChild(el('dd',null,p[1]))}});
+    r.appendChild(dl);r.appendChild(el('div','mut','Consulta registrada no log de segurança.'));
+  }).catch(function(){r.textContent='Não foi possível consultar agora.'});
+}
+
+function modalEvento(tipo,p,mats,sai){
+  var c=document.getElementById('mdlCard');c.textContent='';
+  var tit=tipo==='DESMOB'?'Desmobilizar equipe':(sai?'Mobilizar substituto':'Mobilizar equipe');
+  c.appendChild(el('h3',null,tit+' · '+p.nome));
+  var inM=null;
+  if(sai){c.appendChild(el('div','mut','Substitui: '+sai.nome+'. A troca de nome na equipe continua sendo feita na Reunião Diária.'));
+    c.appendChild(el('label',null,'Matrícula do substituto'));inM=el('input');inM.inputMode='numeric';inM.maxLength=5;c.appendChild(inM)}
+  else c.appendChild(el('div','mut',mats.length+' técnico(s) nesta equipe.'));
+  c.appendChild(el('label',null,'Data (dd/mm/aaaa)'));var inD=el('input');inD.value=hoje();c.appendChild(inD);
+  var inO=null,inDest=null;
+  if(tipo==='DESMOB'){c.appendChild(el('label',null,'Motivo'));inO=el('select');['Término do projeto','Troca de equipe','Stop work','Desligamento','Outro'].forEach(function(m){var o=el('option',null,m);o.value=m;inO.appendChild(o)});c.appendChild(inO)}
+  c.appendChild(el('label',null,'Observações (opcional)'));var inOb=el('textarea');inOb.rows=2;inOb.maxLength=300;c.appendChild(inOb);
+  var res=el('div','res');c.appendChild(res);
+  var ac=el('div','ac'),can=el('button','btn sec','Cancelar'),ok=el('button','btn','Confirmar');
+  can.addEventListener('click',fecha);
+  ok.addEventListener('click',function(){
+    var m=sai?[String(inM.value||'').replace(/\D/g,'')]:mats;
+    if(!m[0]){res.textContent='Informe a matrícula.';return}
+    ok.disabled=true;res.textContent='Enviando…';
+    EWAuth.post({action:'mobGravar',tipo:tipo,data:inD.value.trim(),mats:m,projeto:p.nome,parque:p.parkId,cliente:p.fabricante,motivo:inO?inO.value:(sai?'Substituição':''),obs:(sai?'Substitui mat. '+sai.mat+'. ':'')+inOb.value}).then(function(r){
+      ok.disabled=false;
+      if(!r||!r.ok){var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.'};res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
+      res.textContent=r.simulacao?('Simulação: '+r.previa+' registro(s) validado(s), nada foi gravado.'):(r.gravados+' registro(s) gravado(s).');
+      if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
+    }).catch(function(){ok.disabled=false;res.textContent='Não foi possível registrar agora.'});
+  });
+  ac.appendChild(can);ac.appendChild(ok);c.appendChild(ac);abre();
+}
+
+carregar();
+})();
+</script>
+</body>
+</html>
