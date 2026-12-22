@@ -313,6 +313,7 @@ const MODS=[
  {g:'1 · Seleção',id:'funil',ic:'🎯',t:'Funil e entrevistas'},
  {g:'1 · Seleção',id:'indic',ic:'📊',t:'Indicadores'},
  {g:'2 · Contratação',id:'contr',ic:'🧭',t:'Admissão'},
+ {g:'2 · Contratação',id:'convoc',ic:'📨',t:'Convocação e desconvocação'},
  {g:'2 · Contratação',id:'indctr',ic:'📊',t:'Indicadores'},
  {g:'3 · EHS',id:'ehs',ic:'🦺',t:'EHS e integração'},
  {g:'3 · EHS',id:'indehs',ic:'📊',t:'Indicadores'},
@@ -381,9 +382,11 @@ const cnt=(v,e)=>CURR.filter(c=>c.v===v&&(e===4?c.e>=4:c.e===e)&&!c.d).length;
 /* indicados do Chico para uma vaga: independe dos filtros da tela; meta = 10 por posição faltante; do melhor para o pior */
 function indicados(v){if(!v)return{fal:0,emProc:0,alvo:0,need:0,rec:[],pool:[],empates:0};
  const L=CURR.filter(c=>!bloq(c)).map(c=>({c,sc:score(c,v)}));
- L.sort((a,b)=>(b.c.espera?1:0)-(a.c.espera?1:0)||(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp||((b.c.marc||[]).includes(v.id)?1:0)-((a.c.marc||[]).includes(v.id)?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
+ /* 19/12/2026 (Robson): currículo novo (até 7 dias) e quem respondeu o questionário vêm antes; respondeu o questionário entra como opção mesmo com nota < 50 */
+ const tier=c=>(c.dias!=null&&c.dias<=7?1:0)+(c.q?1:0);
+ L.sort((a,b)=>(b.c.espera?1:0)-(a.c.espera?1:0)||tier(b.c)-tier(a.c)||(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp||((b.c.marc||[]).includes(v.id)?1:0)-((a.c.marc||[]).includes(v.id)?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
  const fal=Math.max(0,v.qtd-cnt(v.id,4)),emProc=CURR.filter(c=>c.v===v.id&&c.e>=0&&c.e<4&&!c.d).length,alvo=10*fal,
-  pool=L.filter(x=>x.c.e===-1&&x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)),
+  pool=L.filter(x=>x.c.e===-1&&x.sc&&(x.sc.s>=50||x.c.q)&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)),
   need=Math.max(0,alvo-emProc),rec0=pool.slice(0,need),empates=rec0.length?pool.filter(x=>x.sc.s===rec0[0].sc.s).length:0;
  /* sem mais indicações novas: busca os reprovados em entrevista (2ª chance), do melhor para o pior */
  let rec=rec0;if(rec0.length<need){const L2=CURR.filter(segCh).map(c=>({c,sc:score(c,v),seg:true})).filter(x=>x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)).sort((a,b)=>b.sc.s-a.sc.s||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp);rec=rec0.concat(L2.slice(0,need-rec0.length))}
@@ -644,6 +647,15 @@ function aviso(msg,acao,rot){var t=document.getElementById('avs');if(!t){t=docum
  t.innerHTML='<span>'+msg+'</span>'+(acao?'<a href="#" style="color:#7fd4ff;font-weight:700" onclick="'+acao+';return false">'+rot+'</a>':'');t.style.display='flex';clearTimeout(window._avT);window._avT=setTimeout(function(){t.style.display='none'},acao?10000:5000)}
 function desfazerSel(pid){var p=PEOPLE.find(x=>x.id===pid);if(!p||p.e!==1){aviso('Não dá mais para desfazer: o candidato já avançou.');return}
  var vg=vagaNome(p.v);evtGrava({tipo:'RETIRADO',id_candidato:p.id,id_vaga:p.v||'',detalhe:'Seleção desfeita'}).then(ok=>{if(!ok)return;LOG.unshift({q:nowTxt(),w:'RH',o:`Seleção de ${p.n} desfeita na vaga ${vg}. Voltou ao banco.`});go(atual);aviso('Seleção desfeita.')})}
+/* Desistência: NÃO é reprovação. Grava RETIRADO "Desistência do candidato: motivo" (os indicadores já leem esse formato); a pessoa volta ao banco, disponível, e a posição reabre. */
+function desistiu(pid){const p=PEOPLE.find(x=>x.id===pid);if(!p)return;if(p.fin){aviso('Contratação já finalizada: não dá mais para registrar desistência por aqui.');return}
+ modal(`<div class="lab">Candidato desistiu</div><h3 class="m" style="color:var(--noite);margin:4px 0 6px">${p.n}</h3><div style="font-size:13px;margin-bottom:10px">Etapa: ${p.e===5||p.contr?'Admissão':(ET_SEL[p.e]||'Aprovado em espera')}${p.v?' · vaga: '+vagaNome(p.v):''}</div>
+ <div class="form" style="grid-template-columns:1fr"><div><label>Motivo da desistência</label><select id="dsM">${['Aceitou outra proposta','Salário ou benefícios','Local ou distância','Motivo pessoal ou de saúde','Sem interesse na vaga','Sem resposta','Outro'].map(x=>`<option>${x}</option>`).join('')}</select></div></div>
+ <div class="note" style="margin:12px 0">Não conta como reprovação. A pessoa <b>volta ao banco de currículos, disponível</b> para outras vagas, e a posição fica aberta de novo.</div>
+ <div class="row" style="justify-content:flex-end"><button class="btn sec" onclick="fecha()">Cancelar</button><button class="btn" onclick="confDesistiu(${pid})">Confirmar desistência</button></div>`)}
+function confDesistiu(pid){const p=PEOPLE.find(x=>x.id===pid),m=document.getElementById('dsM').value,vg=vagaNome(p.v);
+ evtGrava({tipo:'RETIRADO',id_candidato:p.id,id_vaga:p.v||'',detalhe:'Desistência do candidato: '+m}).then(ok=>{if(!ok)return;
+  LOG.unshift({q:nowTxt(),w:'RH',o:`${p.n} desistiu${p.v?' da vaga '+vg:''}. Motivo: ${m}. Voltou ao banco, disponível.`});fecha();go(atual)})}
 function retirar(pid){const p=PEOPLE.find(x=>x.id===pid);if(!p)return;
  modal(`<div class="lab">Retirar da seleção</div><h3 class="m" style="color:var(--noite);margin:4px 0 6px">${p.n}</h3><div style="font-size:13px;margin-bottom:10px">Etapa: ${ET_SEL[p.e]} · vaga: ${vagaNome(p.v)}</div>
  <div class="form" style="grid-template-columns:1fr"><div><label>Motivo</label><select id="rtM"><option>Vaga fechada ou mudança de demanda</option><option>Desistência do candidato: Aceitou outra proposta</option><option>Desistência do candidato: Salário ou benefícios</option><option>Desistência do candidato: Local ou distância</option><option>Desistência do candidato: Motivo pessoal ou de saúde</option><option>Desistência do candidato: Sem interesse na vaga</option><option>Candidato desistiu desta vaga</option><option>Outro candidato foi escolhido</option><option>Não atende a esta vaga, mas serve para outra</option></select></div></div>
@@ -683,7 +695,7 @@ const LOG=[];let HIST=[];
 function carregarHist(){return EWAuth.post({action:'onboardHistoricoLer'}).then(r=>{if(r&&r.ok){HIST=r.itens||[];if(atual==='audit')go('audit')}}).catch(()=>{})}
 const nowTxt=()=>new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 function modal(h){var o=document.getElementById('ov');if(!o){o=document.createElement('div');o.id='ov';o.className='ov';document.body.appendChild(o)}o.innerHTML='<div class="mdl">'+h+'</div>';o.style.display='flex';o.onclick=function(e){if(e.target===o)fecha()}}
-function evtTxt(e){const d=String(e.d||'').replace(/^DEFINITIVO\s*·\s*/,'Definitivo · '),T={SELECIONADO_VAGA:'Selecionado para entrevista',CURRICULO_APROVADO:/^DIRETORIA/.test(d)?'Diretoria aprovou':'Currículo aprovado',ENTREVISTA_RH:'Entrevista RH: '+d,ENTREVISTA_TEC:'Entrevista técnica: '+d,CONTRATACAO_FINALIZADA:'Contratação finalizada',RETIRADO:/^DIRETORIA_ESPERA/.test(d)?'Aprovado em espera (vaga cancelada)':'Retirado da vaga: '+d,REPROVADO:'Reprovado: '+d,DESISTIU:'Desistiu: '+d,DESQUALIFICADO:'Desqualificado: '+d,RECONSIDERADO:'Reconsiderado: '+d,CONVITE_ENVIADO:'Convite enviado',CONVITE_SIM:'Confirmou interesse',CONVITE_NAO:'Recusou o convite',CONVITE_LEMBRETE:'Lembrete enviado',CONVITE_48H:'Sem resposta em 48 h',CONVITE_FALHA:'Convite não enviado',CONVITE_SEGUE:'RH segue em contato',CV_RECEBIDO:'Currículo recebido'};return T[e.t]||e.t}
+function evtTxt(e){const d=String(e.d||'').replace(/^DEFINITIVO\s*·\s*/,'Definitivo · '),T={SELECIONADO_VAGA:'Selecionado para entrevista',CURRICULO_APROVADO:/^DIRETORIA/.test(d)?'Diretoria aprovou':'Currículo aprovado',ENTREVISTA_RH:'Entrevista RH: '+d,ENTREVISTA_TEC:'Entrevista técnica: '+d,CONTRATACAO_FINALIZADA:'Contratação finalizada',RETIRADO:/^DIRETORIA_ESPERA/.test(d)?'Aprovado em espera (vaga cancelada)':'Retirado da vaga: '+d,REPROVADO:'Reprovado: '+d,DESISTIU:'Desistiu: '+d,DESQUALIFICADO:'Desqualificado: '+d,RECONSIDERADO:'Reconsiderado: '+d,CONVITE_ENVIADO:'Convite enviado',CONVITE_SIM:'Confirmou interesse',CONVITE_NAO:'Recusou o convite',CONVITE_LEMBRETE:'Lembrete enviado',CONVITE_48H:'Sem resposta em 48 h',CONVITE_FALHA:'Convite não enviado',CONVITE_SEGUE:'RH segue em contato',CV_RECEBIDO:'Currículo recebido',DIRETORIA_COMENTARIO:'Comentário da Diretoria: '+d};return T[e.t]||e.t}
 function timelineCand(c){const L=EVT.filter(e=>String(e.c)===String(c.id)&&e.t!=='VAGA_AJUSTE');if(!L.length)return'';const vg=e=>e.v?vagaNome(e.v):'';
  return `<div class="lab" style="margin:14px 0 6px">Linha do tempo</div><table style="font-size:12px;width:100%">${L.slice().reverse().map(e=>`<tr><td style="white-space:nowrap;color:var(--cinza);padding-right:10px;vertical-align:top">${String(e.dh||'').slice(0,16)}</td><td>${evtTxt(e)}${vg(e)?' <small style="color:var(--cinza)">· '+vg(e)+'</small>':''}${e.u?' <small style="color:var(--cinza)">· mat. '+e.u+'</small>':''}</td></tr>`).join('')}</table>`}
 function fichaCand(id){const c=PEOPLE.find(x=>x.id===id);if(!c)return;const LV=(k,v)=>`<tr><td style="color:var(--cinza);white-space:nowrap;vertical-align:top;padding-right:12px">${k}</td><td>${v||'<span style="opacity:.5">não consta</span>'}</td></tr>`;const L=(k,v)=>v?`<tr><td style="color:var(--cinza);white-space:nowrap;vertical-align:top;padding-right:12px">${k}</td><td>${v}</td></tr>`:'';
@@ -928,7 +940,16 @@ function confEncerrar(pid){const p=PEOPLE.find(x=>x.id===pid),m=document.getElem
 let EVT=[],REC=[];
 const erroEvt=x=>x&&x.motivo==='NEGADO'?'Sem permissão para registrar.':x&&x.motivo==='SESSAO'?'Sessão expirada. Recarregue a página e entre de novo.':'Não consegui gravar. Tente de novo.';
 function srvEvt(d){return EWAuth.post(Object.assign({action:'onboardEvento'},d)).catch(()=>null)}
-function evtGrava(d){return srvEvt(d).then(x=>{if(!x||!x.ok){alert(erroEvt(x));return false}EVT.push({dh:nowTxt(),t:d.tipo,v:d.id_vaga||'',c:String(d.id_candidato),d:d.detalhe||''});aplicarEventos();return true})}
+function evtGrava(d){return srvEvt(d).then(x=>{if(!x||!x.ok){alert(erroEvt(x));return false}const q=meuQuem();EVT.push({dh:nowTxt(),t:d.tipo,v:d.id_vaga||'',c:String(d.id_candidato),d:d.detalhe||'',u:q.u,un:q.un});aplicarEventos();return true})}
+/* Quem fez a ação: matrícula e primeiro nome da sessão (o servidor grava a matrícula e devolve o primeiro nome nos eventos antigos). */
+function meuQuem(){let i=null;try{i=EWAuth.info()}catch(_){}i=i||{};const nm=String(i.nome||i.name||'').trim().split(/\s+/)[0]||'';return{u:String(i.matricula||i.mat||''),un:nm?nm.charAt(0).toUpperCase()+nm.slice(1).toLowerCase():''}}
+/* Rodapé do card do funil: quem liberou o candidato para a etapa em que ele está. */
+function quemMoveu(c){if(!c||c.d||c.fin)return'';const rx={1:null,2:/^APROVADO/,3:/^APROVADO/,4:/^DIRETORIA/},tp={1:['SELECIONADO_VAGA','CURRICULO_APROVADO'],2:['ENTREVISTA_RH'],3:['ENTREVISTA_TEC'],4:['CURRICULO_APROVADO']}[c.e];if(!tp)return'';
+ let ev=null;for(let k=EVT.length-1;k>=0;k--){const e=EVT[k];if(String(e.c)!==String(c.id)||tp.indexOf(e.t)<0)continue;const d=String(e.d||'');
+  if(c.e===1&&e.t==='CURRICULO_APROVADO'&&/^(DIRETORIA|CONTRATAR)/.test(d))continue;if(rx[c.e]&&!rx[c.e].test(d))continue;ev=e;break}
+ if(!ev)return'';const n=ev.un||(ev.u?'mat. '+ev.u:'Sistema'),re=/reaproveitada/i.test(ev.d||''),dt=String(ev.dh||'').slice(0,5);
+ const tx={1:'selecionou e liberou para entrevista RH',2:'aprovou e liberou para entrevista técnica',3:'aprovou e liberou para a diretoria',4:'registrou a aprovação da diretoria'}[c.e];
+ return`<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #cfd8e3;font-size:11px;color:var(--cinza);white-space:normal">↳ <b>${String(n).replace(/[<>&"]/g,'')}</b> ${re?'reaproveitou a aprovação anterior (aprovado em espera)':tx}${dt?' · '+dt:''}.</div>`}
 /* Vaga aberta (nova ou com posições a mais): quem está em "Aprovados em espera" e serve para a vaga vai direto para a aprovação da diretoria,
    sem repetir entrevistas (as notas e respostas continuam as mesmas). Respeita o número de posições abertas e a ordem de prioridade do ranking. */
 async function promoverEspera(vid){const v=VAGAS.find(x=>x.id===vid);if(!v)return 0;let n=0;
@@ -939,7 +960,7 @@ async function promoverEspera(vid){const v=VAGAS.find(x=>x.id===vid);if(!v)retur
    await evtGrava(Object.assign({tipo:'ENTREVISTA_TEC',detalhe:'APROVADO (reaproveitada: aprovado em espera)'},b));
    LOG.unshift({q:nowTxt(),w:'RH',o:`${String(x.c.n).replace(/&amp;/g,'&')} (aprovado em espera) foi direto para a aprovação da diretoria na vaga ${v.cargo}.`});n++}}catch(_){}
  return n}
-function carregarEventos(){return EWAuth.post({action:'onboardEventosLer'}).then(r=>{if(r&&r.ok){EVT=r.eventos||[];aplicarEventos()}}).catch(()=>{})}
+function carregarEventos(n){n=n||0;return EWAuth.post({action:'onboardEventosLer'}).then(r=>{if(r&&r.ok){EVT=r.eventos||[];aplicarEventos()}else if(n<4&&r&&r.motivo==='SEM_REDE'){return new Promise(res=>setTimeout(res,1500*(n+1))).then(()=>carregarEventos(n+1))}}).catch(()=>{})}
 /* Resumo para o Chico (mensagem diária das 07:00 no grupo Contratação). Sai do MESMO cálculo do painel (indicados/cnt/etapas) e é gravado no servidor;
    o Chico só lê. Enviado ao carregar, a cada mudança de etapa e a cada 10 min com o portal aberto. Só editores conseguem gravar (o servidor confere). */
 let SNAP_T=null;
@@ -970,7 +991,7 @@ function aplicarEventos(){
   else if(t==='REPROVADO'){p.d=true;p.lib=null;p.motivo='Reprovado na triagem'+q.x}
   else if(t==='DESISTIU'){p.d=true;p.lib=null;p.motivo='Candidato desistiu (continua disponível)'+q.x}
   else if(t==='DESQUALIFICADO'){p.d=true;p.lib=null;p.dq=/^DEFINITIVO/.test(e.d||'');p.motivo=String(e.d||'').replace(/^DEFINITIVO\s*·\s*/,'');p.dqDt=dtE(e.dh);if(/^Diretoria/.test(p.motivo)&&!p.dq){p.rep={tp:'Diretoria',dt:dtE(e.dh),x:p.motivo.replace(/^Diretoria[^·]*·?\s*/,'')}}if(p.dq){p.v=null;p.e=-1}}
-  else if(t==='RETIRADO'){p.v=null;p.e=-1;if(/^DIRETORIA_ESPERA/.test(e.d||''))p.espera=true}
+  else if(t==='RETIRADO'){p.v=null;p.e=-1;p.contr=null;if(/^DIRETORIA_ESPERA/.test(e.d||''))p.espera=true}
   else if(t==='RECONSIDERADO'){p.lib=e.d}
   else if(t==='CONTRATACAO_FINALIZADA'){p.fin=true}});
  try{rebuild()}catch(_){}}
@@ -1104,7 +1125,7 @@ function novosAdm0(){const L=PEOPLE.filter(p=>p.contr&&!p.d);if(!L.length)return
  ${seqCt(c.id)}
  <div class="grid2 keep" style="align-items:start;margin-top:8px"><div><div class="lab" style="margin-bottom:4px">Já veio do currículo</div><table style="font-size:12px;width:100%">${r('Telefone',c.fone)}${r('E-mail',c.email)}${r('Nascimento',c.nasc)}${r('Cidade',c.cid)}${r('Função',c.f==='Não informado'?'':c.f)}${r('Certificações',c.cert)}${r('Nível de acesso por cordas',c.nivel)}${r('Experiência em parque',c.parque?c.parque+(c.tpq?' · '+c.tpq+' meses':''):'')}${r('Última empresa',c.ult)}${r('Indicação',c.ind)}</table></div>
  <div><div class="lab" style="margin-bottom:4px">A preencher pelo RH</div><div style="font-size:12px;line-height:1.7">${pend.map(x=>'○ '+x).join('<br>')}<br>${ctLinha(c.id)}</div></div></div>
- <div class="row" style="margin-top:10px">${c.fin?'':propBtn(c.id)}${c.srv?`<button class="btn sm sec" onclick="asoRealizado(${c.id})">Anexar ASO realizado</button>`:''}<button class="btn sm sec" onclick="ctForm(${c.id})">Contabilidade (EMICINCO)</button><button class="btn sm sec" onclick="fichaCand(${c.id})">Abrir ficha</button>${c.fin?'':`<button class="btn sm" onclick="finalizar(${c.id})">Contratação finalizada</button>`}<button class="btn sm danger" onclick="encerrar(${c.id})">Encerrar contratação</button></div></div>`).join('')}</div>`}
+ <div class="row" style="margin-top:10px">${c.fin?'':propBtn(c.id)}${c.srv?`<button class="btn sm sec" onclick="asoRealizado(${c.id})">Anexar ASO realizado</button>`:''}<button class="btn sm sec" onclick="ctForm(${c.id})">Contabilidade (EMICINCO)</button><button class="btn sm sec" onclick="fichaCand(${c.id})">Abrir ficha</button>${c.fin?'':`<button class="btn sm" onclick="finalizar(${c.id})">Contratação finalizada</button><button class="btn sm sec" onclick="desistiu(${c.id})">Candidato desistiu</button>`}<button class="btn sm danger" onclick="encerrar(${c.id})">Encerrar contratação</button></div></div>`).join('')}</div>`}
 /* ---------- Proposta laboral (PROTÓTIPO: ainda sem ZapSign e sem gravar no servidor; guarda só neste navegador) ---------- */
 const PROP_TXT_CARGO='Definição do Cargo de Técnico N3\nO Técnico N3 atuará no processo de manutenção de pás, incluindo:\n- Atividades preventivas e corretivas;\n- Inspeção e reparos de pás;\n- Presença indispensável no parque;\n- Acompanhamento das atividades relacionadas aos processos de manutenção das pás.\n\nAtribuições do Técnico N3\n- Realizar e atualizar a documentação do acesso por cordas;\n- Responsável pelos equipamentos de acesso;\n- Buscar provedores para substituição de equipamentos, se necessário;\n- Registrar com fotos as atividades dos técnicos N1 a cada 1 hora;\n- Realizar preenchimento de relatórios de segurança e liberação de atividades;\n- Realizar treinamentos para garantir o melhor desempenho da equipe em relação ao trabalho de cordas.\n\nResponsabilidades Adicionais\n- Acompanhar as atividades relacionadas aos processos de manutenção das pás;\n- Garantir acordos de nível de serviço e minimizar custos de serviço;\n- Atuar de acordo com as normas de segurança e procedimentos de qualidade relacionados às atividades de manutenção de pás.';
 const PROP_CAMPOS=[['cargo','Setor de trabalho'],['nivel','Nível / categoria profissional'],['contrato','Tipo de contrato'],['zona','Zona de trabalho'],['vh','Valor da hora (R$)'],['hs','Horas trabalhadas no mês'],['dsrh','Horas de DSR'],['per','Periculosidade (%)'],['n2','Adicional se atuar como N2 (%) · vazio = sem cláusula'],['pds','Refeição/dieta (per diem) por semana (R$)'],['bmax','Plus/bonificação: máximo mensal (R$)'],['btk','Bônus ticket cliente específico: até (R$/mês) · 0 = sem']];
@@ -1441,6 +1462,7 @@ banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim()),hd=/^[\d\s
  L.sort((a,b)=>(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||((b.c.marc||[]).includes(v?v.id:'')?1:0)-((a.c.marc||[]).includes(v?v.id:'')?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
  const {fal,emProc,alvo,need,rec,pool,empates}=indicados(v);if(bv.soRec&&v)L=rec.map(x=>({c:x.c,sc:x.sc}));
  return head('1 · Seleção','Banco de currículos','')
+ +placarBanco()
  +`<div class="filters"><select onchange="bfil('vaga',this.value)"><option value="">Sem vaga (só busca livre)</option>${VAGAS.map(x=>`<option value="${x.id}" ${x.id===bv.vaga?'selected':''}>Ranquear para: ${x.cargo}</option>`).join('')}</select>
  <input placeholder="Nome, telefone, status ou observação" value="${escH(bv.hab)}" onchange="bfil('hab',this.value)">
  <select onchange="bfil('org',this.value)">${[''].concat([...new Set(CURR.map(c=>c.org))].sort()).map(o=>`<option value="${o}" ${o===bv.org?'selected':''}>${o||'Toda origem'}</option>`).join('')}</select>
@@ -1469,7 +1491,7 @@ banco:()=>{const v=VAGAS.find(x=>x.id===bv.vaga),h=nrm(bv.hab.trim()),hd=/^[\d\s
  <div class="note"><a href="#" onclick="go('como');return false">Como a nota é calculada</a></div>
  <div style="margin-top:14px">${fnCard('banco')}</div>`},
 funil:()=>head('1 · Seleção','Funil e entrevistas','')
- +`<div class="kan" style="grid-auto-columns:minmax(210px,1fr)">${ET_SEL.map((e,i)=>`<div class="col${i===4?' esp':''}" ondragover="kOver(event)" ondragleave="kLeave(event)" ondrop="kDrop(event,${i})"><h4>${e}<span>${kcol(i).length}</span></h4>${kcol(i).map(c=>`<div class="kc"${c.fin||c.e<0?'':` draggable="true" ondragstart="kDrag(event,${c.id})" ondragend="kFim(event)"`}>${c.fin?'':`<button class="xbtn" title="Retirar" onclick="retirar(${c.id})">✕</button>`}<b>${c.n}</b><span>${vagaNome(c.v)}</span>${i===1?cvChip(c):''}<br><small style="color:var(--cinza)">${c.espera&&c.e<0?'Aprovado em todas as etapas · aguardando nova vaga':pctSel(c)+'% da seleção'}</small>${selCont(c)}${i===3?dirInfo(c):''}${i<3?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fb(${c.id})">Registrar entrevista</button>`:''}${i===3?`<br><button class="btn sm" style="margin-top:6px" onclick="dirAprova(${c.id})">Diretoria aprovou</button> <button class="btn sm sec" style="margin-top:6px" onclick="dirNao(${c.id},'C')">Reprovar</button> <button class="btn sm sec" style="margin-top:6px" onclick="dirNao(${c.id},'V')">Cancelar vaga</button>`:''}${c.fin?'':`${i>=2?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fbRH(${c.id},true)">Editar entrevista RH</button>`:''}${i>=3?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fbTec(${c.id},true)">Editar entrevista técnica</button>`:''}<br><button class="btn sm sec" style="margin-top:6px" onclick="editaCand(${c.id})">Editar dados</button> <button class="btn sm sec" style="margin-top:6px" onclick="fichaCand(${c.id})">Ficha</button><details class="mais"><summary>Mais</summary><button class="btn sm sec" onclick="encerrar(${c.id})">Desqualificar</button></details>`}${i===4&&c.e===4?`<br><button class="btn sm" style="margin-top:6px" onclick="contratar(${c.id})">Contratar</button>`:''}${i===4&&c.e<0?`<br><button class="btn sm" style="margin-top:6px" onclick="go('banco')">Ver vagas e banco</button>`:''}</div>`).join('')}</div>`).join('')}
+ +`<div class="kan" style="grid-auto-columns:minmax(210px,1fr)">${ET_SEL.map((e,i)=>`<div class="col${i===4?' esp':''}" ondragover="kOver(event)" ondragleave="kLeave(event)" ondrop="kDrop(event,${i})"><h4>${e}<span>${kcol(i).length}</span></h4>${kcol(i).map(c=>`<div class="kc"${c.fin||c.e<0?'':` draggable="true" ondragstart="kDrag(event,${c.id})" ondragend="kFim(event)"`}>${c.fin?'':`<button class="xbtn" title="Retirar" onclick="retirar(${c.id})">✕</button>`}<b>${c.n}</b><span>${vagaNome(c.v)}</span>${i===1?cvChip(c):''}<br><small style="color:var(--cinza)">${c.espera&&c.e<0?'Aprovado em todas as etapas · aguardando nova vaga':pctSel(c)+'% da seleção'}</small>${selCont(c)}${i===3?dirInfo(c):''}${i<3?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fb(${c.id})">Registrar entrevista</button>`:''}${i===3?`<br><button class="btn sm" style="margin-top:6px" onclick="dirAprova(${c.id})">Diretoria aprovou</button> <button class="btn sm sec" style="margin-top:6px" onclick="dirNao(${c.id},'C')">Reprovar</button> <button class="btn sm sec" style="margin-top:6px" onclick="dirNao(${c.id},'V')">Cancelar vaga</button>`:''}${c.fin?'':`${i>=2?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fbRH(${c.id},true)">Editar entrevista RH</button>`:''}${i>=3?`<br><button class="btn sm sec" style="margin-top:6px" onclick="fbTec(${c.id},true)">Editar entrevista técnica</button>`:''}<br><button class="btn sm sec" style="margin-top:6px" onclick="editaCand(${c.id})">Editar dados</button> <button class="btn sm sec" style="margin-top:6px" onclick="fichaCand(${c.id})">Ficha</button> <button class="btn sm sec" style="margin-top:6px" onclick="desistiu(${c.id})">Desistiu</button><details class="mais"><summary>Mais</summary><button class="btn sm sec" onclick="encerrar(${c.id})">Desqualificar</button></details>`}${i===4&&c.e===4?`<br><button class="btn sm" style="margin-top:6px" onclick="contratar(${c.id})">Contratar</button>`:''}${i===4&&c.e<0?`<br><button class="btn sm" style="margin-top:6px" onclick="go('banco')">Ver vagas e banco</button>`:''}${quemMoveu(c)}</div>`).join('')}</div>`).join('')}
  </div>
  <div class="note"><b>Passagem para a Admissão:</b> quando a diretoria aprova, o candidato vai direto para a Admissão, com os dados do currículo. A coluna <b>Aprovados em espera</b> guarda quem passou em todas as etapas mas ficou sem vaga (vaga cancelada pela diretoria); eles têm prioridade quando uma vaga abrir.</div>
  <div style="margin-top:14px">${fnCard('funil')}</div>`,
@@ -1557,7 +1579,30 @@ let atual='inicio';
 const filtrar=()=>{const q=document.getElementById('q').value.trim().toLowerCase();return PESSOAS.filter(p=>!q||p.n.toLowerCase().includes(q)||p.m.includes(q))};
 function menu(){const nav=document.getElementById('nav');let g='',h='';MODS.forEach(m=>{if(m.g!==g){g=m.g;h+=`<div class="grp">${g}</div>`}const ok=canMod(m.id);h+=`<a data-m="${m.id}" class="${m.id===atual||(m.id==='vagas'&&atual==='novavaga')||(m.id==='ehs'&&atual==='ehsp')||(m.id==='docs'&&atual==='docp')?'on':''} ${ok?'':'off'}"><span class="i">${m.ic}</span>${m.t}${m.badge&&ok?`<span class="b">${m.badge}</span>`:''}</a>`});nav.innerHTML=h;nav.querySelectorAll('a').forEach(a=>a.onclick=()=>go(a.dataset.m))}
 function go(id){if(!canMod(id==='novavaga'?'vagas':id==='ehsp'?'ehs':id==='docp'?'docs':id)&&id!=='busca')id='inicio';atual=id;document.querySelector('.app').classList.toggle('home',id==='inicio');menu();document.getElementById('view').innerHTML=V[id]();if(id==='novavaga')sugExig();if(id==='audit'&&!window._histCar){window._histCar=1;carregarHist()}document.getElementById('side').classList.remove('open');scrollTo({top:0})}
-document.getElementById('perfil').onchange=e=>{perfil=e.target.value;go(canMod(atual)?atual:'inicio')};
+document.getElementById('perfil').onchange=e=>{perfil=e.target.value;go(canMod(atual)?atual:'inicio');try{pendBox(true)}catch(_){}};
+/* caixinha flutuante: pendências do setor ao entrar (só dados que o perfil já vê) */
+function pendBox(abrir){
+ let b=document.getElementById('pendBox');
+ if(!b){b=document.createElement('div');b.id='pendBox';b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;max-width:320px;font-family:inherit';document.body.appendChild(b)}
+ if(abrir)b.dataset.min='';
+ const L=[],S=(t,n,c,g)=>L.push({t,n,c,g});
+ const vabs=VAGAS.length,fals=VAGAS.map(v=>{let f=0;try{f=indicados(v).fal}catch(_){}return{c:String(v.cargo||'Vaga'),f}}).filter(x=>x.f>0);
+ const q=i=>CURR.filter(c=>c.e===i&&!c.d).length;
+ let tit='Pendências',inf=null;try{inf=EWAuth.info()}catch(_){}
+ const nm=nrm(String((inf&&inf.nome)||'')),pn=String((inf&&inf.nome)||'').trim().split(/\s+/)[0]||'',jana=/janaina/.test(nm),will=/williana/.test(nm);
+ if(perfil==='rh'||perfil==='admin'){tit=pn?'Pendências de '+pn+(inf.funcao?' · '+inf.funcao:''):(perfil==='rh'?'Pendências do RH / DP':'Pendências (todos os setores)');
+  S('Vagas abertas',vabs,0,'vagas');fals.forEach(x=>S('Faltam · '+x.c,x.f,1,'vagas'));
+  S('Selecionados p/ entrevista RH',q(1),0,'funil');S('Aguardando entrevista técnica',q(2),0,'funil');S('Aguardando diretoria',q(3),0,'funil');S('Aprovados em espera',kcol(4).length,0,'funil');
+  if(jana||perfil==='admin'){try{const A=ADM.map(a=>({a,i:admInfo(a)}));
+   S('— Contratação (etapa 2) —',0,2);S('Em contratação',ADM.length,0,'contr');S('Aguardando aceite da proposta',ADM.filter(a=>a.aceite===null).length,0,'contr');
+   S('Admissão com item inapto/reprovado',A.filter(x=>x.i.bloq).length,0,'contr');S('Admissão com item atrasado (5+ dias)',A.filter(x=>x.a.aceite!==null&&x.i.its.some(t=>t.s!=='ok'&&t.dias>=5)).length,0,'contr')}catch(_){}}}
+ else if(perfil==='gestor'){tit='Pendências da Gestão / Operação';
+  S('Vagas abertas',vabs,0,'vagas');fals.forEach(x=>S('Faltam · '+x.c,x.f,1,'vagas'));S('Aguardando entrevista técnica',q(2),0,'funil');S('Aguardando diretoria',q(3),0,'funil')}
+ const tot=L.reduce((s,x)=>s+(x.c?0:x.n),0),min=b.dataset.min==='1';
+ if(!L.length){b.innerHTML=min?'':'';b.style.display='none';return}
+ b.style.display='block';
+ if(min){b.innerHTML='<button onclick="document.getElementById(\'pendBox\').dataset.min=\'\';pendBox()" style="background:#0B2A3F;color:#fff;border:0;border-radius:20px;padding:10px 16px;cursor:pointer;box-shadow:0 4px 16px #0006;font-weight:700">🔔 Notificações'+(tot?' ('+tot+')':'')+'</button>';return}
+ b.innerHTML='<div style="background:#fff;color:#0B2A3F;border-radius:14px;box-shadow:0 8px 28px #0005;border:1px solid #cfdde8;overflow:hidden"><div style="background:#0B2A3F;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">🔔 '+tit+(tot?' · '+tot:'')+'</b><button onclick="document.getElementById(\'pendBox\').dataset.min=\'1\';pendBox()" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer" aria-label="Fechar">×</button></div><div style="padding:10px 14px;max-height:50vh;overflow:auto">'+L.filter(x=>x.c===2||x.n>0).map(x=>x.c===2?'<div style="padding:8px 0 3px;font-size:11px;font-weight:700;color:#5b6b78;text-transform:uppercase">'+x.t+'</div>':'<div '+(x.g?'onclick="go(\''+x.g+'\')" ':'')+'style="cursor:'+(x.g?'pointer':'default')+';display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13px;border-bottom:1px solid #eef3f7"><span style="'+(x.c?'padding-left:10px;color:#5b6b78':'')+'">'+x.t+'</span><b style="color:'+(x.n>0?'#c2410c':'#0a7a4b')+'">'+x.n+'</b></div>').join('')+'</div></div>'}
 document.getElementById('q').onkeydown=e=>{if(e.key==='Enter')bNomeTopo()};document.getElementById('q').onchange=bNomeTopo;
 document.getElementById('bg').onclick=()=>document.getElementById('side').classList.toggle('open');
 /* barra lateral recolhe ao tirar o mouse de cima (e ao clicar fora) */
@@ -1581,12 +1626,20 @@ function indPor(ind,origem){const out=new Set(),add=t=>{t=String(t||'').toUpperC
   else if(/^ENVIADO|^ENV\./.test(seg))k='E';
   else if(k==='I'&&seg&&!NAOPESSOA.test(seg))seg.split(/ E |,/).forEach(add)});
  return [...out]}
+/* Placar do mês no Banco de currículos: recebidos, novos por nível, duplicados (duplicados vêm do servidor: ENVIOS do WhatsApp) */
+var FUN=null,FUNp=false;
+function placarBanco(){var t=new Date(),M=t.getMonth()+1,A=t.getFullYear(),n=0,N={N1:0,N2:0,N3:0,REP:0};
+ CURR.forEach(function(c){var x=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(c.rec||c.insc||'');if(!x||+x[2]!==M||+x[3]!==A)return;n++;var nv=/N([123])/i.exec(c.nivel||'');if(nv)N['N'+nv[1]]++;else if(parseFloat(c.trep)>0)N.REP++});
+ if(!FUN&&!FUNp){FUNp=true;try{EWAuth.post({action:'onboardChicoFunil',ano:A}).then(function(r){if(r&&r.ok&&r.meses&&r.meses.dup){FUN=r;var e=document.getElementById('pl_dup');if(e)e.textContent=r.meses.dup[M-1]}}).catch(function(){FUNp=false})}catch(e){FUNp=false}}
+ var dup=FUN&&FUN.meses&&FUN.meses.dup?FUN.meses.dup[M-1]:'…',mes=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][M-1];
+ var box=function(l,v,id){return '<div style="flex:1;min-width:110px;background:rgba(255,255,255,.05);border-radius:12px;padding:10px 14px"><div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--cinza)">'+l+'</div><div'+(id?' id="'+id+'"':'')+' style="font-size:26px;font-weight:700">'+v+'</div></div>'};
+ return '<div class="card" style="margin:0 0 14px"><div class="lab">Placar de '+mes+'/'+A+'</div><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">'+box('Currículos recebidos no mês',n)+box('Novos N1',N.N1)+box('Novos N2',N.N2)+box('Novos N3',N.N3)+box('Novos reparador',N.REP)+box('Duplicados (WhatsApp)',dup,'pl_dup')+'</div><div style="font-size:11px;color:var(--cinza);margin-top:8px">Reparador = sem nível de cordas e com experiência em reparo. Duplicados: só os recebidos pelo WhatsApp.</div></div>'}
 function mapOnb(cols,rows){return rows.map((r,i)=>{const o={};cols.forEach((c,k)=>o[c]=r[k]);
  const hab=String(o.certificacoes||'').split(/[\/,;]/).map(x=>x.trim()).filter(x=>x&&x!=='-');if(o.nivel_cordas&&o.nivel_cordas!=='-'&&!hab.includes(o.nivel_cordas))hab.push(o.nivel_cordas);
  const m=parseFloat(o.tempo_parque_meses),exp=m?Math.round(m/12*10)/10:0;
  const dm=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(o.data_inscricao||''),dias=dm?Math.max(0,Math.round((new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-new Date(+dm[3],+dm[2]-1,+dm[1]))/864e5)):null,
  hj=(()=>{const t=new Date(),q=n=>String(n).padStart(2,'0'),s=q(t.getDate())+'/'+q(t.getMonth()+1)+'/'+t.getFullYear(),x=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(o.recebido_em||o.data_inscricao||'');return !!x&&q(x[1])+'/'+q(x[2])+'/'+x[3]===s})();
- const p={raw:o,q:/^completo$/i.test(String(o.quest_status||'')),id:Number(o.id)||i+1,n:escH(o.nome),cid:escH(o.cidade),f:escH(o.experiencias)||'Não informado',exp,hab:hab.map(escH),dias,hoje:hj,org:escH(o.origem)||'Sem origem',v:null,e:-1,marc:[],
+ const p={raw:o,q:/^(completo|parcial)$/i.test(String(o.quest_status||'')),id:Number(o.id)||i+1,n:escH(o.nome),cid:escH(o.cidade),f:escH(o.experiencias)||'Não informado',exp,hab:hab.map(escH),dias,hoje:hj,org:escH(o.origem)||'Sem origem',v:null,e:-1,marc:[],
   ind:escH(o.indicacao)||null,fone:escH(o.fone),st:/^\s*reprovad/i.test(o.status||'')?'Sem status':escH(o.status)||'Sem status',obs:escH(o.obs),obs2:escH(o.obs2),ult:escH(o.ultima_empresa),ent:escH(o.entrevistador_tec),rt:escH(o.resultado_tec),rm:/^\s*reprovad/i.test(o.status||'')?'':escH(o.motivo_reprovacao),cobs:escH(o.obs_curriculo),parque:escH(o.exp_parque),nivel:escH(o.nivel_cordas),cert:escH(o.certificacoes),rh:escH(o.entrevista_rh),tec:escH(o.entrevista_tec),dtri:escH(o.triagem),email:escH(o.email),nasc:escH(o.data_nascimento),expd:escH(o.experiencia_detalhe),cursos:escH(o.cursos_extras),idi:escH(o.idiomas),espec:escH(o.especialidades),tpq:escH(o.tempo_parque_meses),trep:escH(o.tempo_reparo_meses),tcor:escH(o.tempo_cordas_meses),insc:escH(o.data_inscricao),rec:escH(o.recebido_em),bpend:escH(o.base_pendente),bexp:escH(o.base_exportado_em),st0:escH(o.status),rm0:escH(o.motivo_reprovacao),cnl:escH(o.canal_envio),atu:escH(o.atualizado_em),atp:escH(o.atualizado_por)};
  if(o.bloqueio==='JA')p.ja=escH(o.bloqueio_motivo||'Já contratado');else if(o.bloqueio==='EX')p.ja=escH(o.bloqueio_motivo||'Ex-funcionário');else if(o.bloqueio){p.d=true;p.motivo=escH(o.bloqueio_motivo||'Bloqueado')}
  p.blob=nrm([o.nome,o.fone,String(o.fone||'').replace(/\D/g,''),o.email,o.cursos_extras,o.especialidades,o.parques_atuou,o.pas_experiencia,o.compositos_quimicos,o.cidade,o.experiencias,o.certificacoes,o.nivel_cordas,o.status,o.obs,o.obs2,o.ultima_empresa,o.entrevistador_tec,o.motivo_reprovacao,o.obs_curriculo,o.origem,o.bloqueio_motivo].join(' '));
@@ -1595,14 +1648,19 @@ function mapOnb(cols,rows){return rows.map((r,i)=>{const o={};cols.forEach((c,k)
 function gMsg(t,er){const e=document.getElementById('gMsg');e.textContent=t||'';e.style.color=er?'#ff6b6b':''}
 function mostrarGate(){document.body.classList.remove('checando');document.body.classList.add('gated');gMsg('')}
 function carregarOnb(){document.body.classList.add('checando');gMsg('Você já está logado. Carregando os currículos… pode levar alguns segundos.');return EWAuth.post({action:'onboardLer'}).then(r=>{
- if(r&&r.ok){PEOPLE.length=0;mapOnb(r.colunas,r.linhas).forEach(x=>PEOPLE.push(x));candsInj();rebuild();aplicarPerm(r.podeEditar===true);return carregarVagas().then(()=>carregarEventos()).then(()=>r.podeEditar===true?entCarrega():null).then(()=>r.podeEditar===true?carregarRecebidos():null).then(()=>{document.body.classList.remove('checando');document.body.classList.remove('gated');gMsg('');go('inicio')})}
+ if(r&&r.ok){PEOPLE.length=0;mapOnb(r.colunas,r.linhas).filter(x=>String(x.raw.bloqueio||'').trim()!=='DUP').forEach(x=>PEOPLE.push(x));candsInj();rebuild();aplicarPerm(r.podeEditar===true||r.podeFunil===true,r.podeEditar!==true&&r.podeFunil===true);return carregarVagas().then(()=>carregarEventos()).then(()=>(r.podeEditar===true||r.podeFunil===true)?entCarrega():null).then(()=>r.podeEditar===true?carregarRecebidos():null).then(()=>{document.body.classList.remove('checando');document.body.classList.remove('gated');gMsg('');go('inicio');try{pendBox(true)}catch(_){}})}
  if(r&&r.motivo==='NEGADO'){EWAuth.sair();mostrarGate();gMsg('Seu perfil não tem acesso ao Extreme Onboard.',true);return}
  if(r&&r.motivo==='SESSAO'){mostrarGate();gMsg('');return}
  mostrarGate();gMsg('Serviço indisponível no momento. Tente novamente.',true)})}
 function carregarVagas(){return EWAuth.post({action:'onboardVagasLer'}).then(r=>{if(r&&r.ok){VAGAS.length=0;r.vagas.forEach(x=>{if(x&&typeof x.aberta==='string'&&/GMT|\d{4}-\d{2}-\d{2}T/.test(x.aberta)){const d=new Date(x.aberta);if(!isNaN(d))x.aberta=d.toLocaleDateString('pt-BR')}VAGAS.push(x)});try{MODS.find(m=>m.id==='vagas').badge=VAGAS.length}catch(e){}}}).catch(()=>{})}
-function aplicarPerm(ed){
+function aplicarPerm(ed,so){
  document.body.classList.toggle('leitor',!ed);
- var N=['chicoLer','chicoSalvar','fb','confFb','confRetirar','encerrar','confEncerrar','reprovar','confReprovar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar','selecionar','finalizar','cancelarVaga','confCancelarVaga','waLer','waDescarta','vagaLer'];
+ /* so = acesso só ao funil e entrevistas: bloqueia o resto (o servidor também confere) e esconde os botões correspondentes. */
+ document.body.classList.toggle('so-funil',!!so);
+ if(!document.getElementById('stSoFunil')){var stl=document.createElement('style');stl.id='stSoFunil';stl.textContent=['encerrar','contratar','finalizar','dirAprova','dirNao','editaCand','ctForm','cancelarVaga','ajusteVaga','novaVaga','reconsiderar','lerCV'].map(function(f){return 'body.so-funil button[onclick*="'+f+'("]'}).join(',')+'{display:none!important}';document.head.appendChild(stl)}
+ var NF=['encerrar','confEncerrar','finalizar','cancelarVaga','confCancelarVaga','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','cvSalvar','reconsiderar','confReconsiderar','contratar','dirAprova','dirNao','editaCand','ctForm','chicoLer','chicoSalvar','cicla','apagaPDFs','waLer','waDescarta','vagaLer'];
+ if(so){if(!window.__orig)window.__orig={};NF.forEach(function(n){if(typeof window[n]!=='function')return;if(!window.__orig[n])window.__orig[n]=window[n];window[n]=function(){alert('Seu acesso é só para o funil e as entrevistas.')}})}
+ var N=['desistiu','confDesistiu','chicoLer','chicoSalvar','fb','confFb','confRetirar','encerrar','confEncerrar','reprovar','confReprovar','reconsiderar','confReconsiderar','novaVaga','ajusteVaga','confAjuste','salvarNovaVaga','lerCV','apagaPDFs','cicla','addIdioma','sigClear','cvSalvar','selecionar','finalizar','cancelarVaga','confCancelarVaga','waLer','waDescarta','vagaLer'];
  if(!window.__orig)window.__orig={};
  N.forEach(function(n){if(typeof window[n]!=='function')return;if(!window.__orig[n])window.__orig[n]=window[n];
   window[n]=ed?window.__orig[n]:function(){alert('Você tem acesso somente leitura ao Extreme Onboard.')}});
@@ -1929,6 +1987,72 @@ document.getElementById('gGo').onclick=function(){const b=this,m=document.getEle
 document.getElementById('gSen').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('gGo').click()});
 document.body.classList.add('gated');document.body.classList.add('checando');gMsg('Verificando seu acesso…');
 EWAuth.validar().then(r=>{if(r)carregarOnb();else mostrarGate()});
+</script>
+<script>
+/* ---------- Convocação e desconvocação (só interface) ----------
+   Contrato com o servidor: convocPermissao, convocPreview, convocEnviar, convocCancelar, convocLista (via EWAuth.post).
+   Nenhuma regra, matrícula autorizada, token ou CPF fica aqui. Trocar CVC.SIM para false quando o backend existir. */
+var CVC={SIM:true,perm:null,tipo:'CONVOCACAO',rid:null,sim:[],t0:0};
+var CVC_ET=['RASCUNHO','ENVIADO_ZAPSIGN','LINK_ENVIADO','VISUALIZADO','ASSINADO','SALVO_DROPBOX','MASTER_ATUALIZADA'];
+var CVC_ETL={RASCUNHO:'Rascunho',ENVIADO_ZAPSIGN:'Enviado à ZapSign',LINK_ENVIADO:'Link enviado pelo Chico',VISUALIZADO:'Visualizado',ASSINADO:'Assinado',SALVO_DROPBOX:'Salvo no Dropbox',MASTER_ATUALIZADA:'Master atualizada',CANCELADO:'Cancelado',FALHA:'Falha'};
+var CVC_ERR={NEGADO:'Você não tem permissão para convocar ou desconvocar.',INDETERMINADO:'Técnico indeterminado não é convocado nem desconvocado (entra em banco de horas).',DATA_INVALIDA:'Data inválida. Confira a data informada.',DUPLICADO:'Já existe um evento igual em aberto para esta matrícula e data.',RASCUNHO_EXPIRADO:'O rascunho expirou. Gere o documento de novo.',FALHA_ZAPSIGN:'Falha ao criar o documento na ZapSign. Tente de novo em instantes.',TENTE_MAIS_TARDE:'Servidor ocupado. Tente de novo em instantes.',SEM_REDE:'Sem conexão com o servidor.',SESSAO:'Sessão vencida. Entre de novo.'};
+function cvcMsg(r){return CVC_ERR[r&&r.motivo]||'Não foi possível concluir. Tente de novo.'}
+function cvcSimEst(e){var n=Math.min(CVC_ET.length-1,1+Math.floor((Date.now()-e.t)/6000));return CVC_ET[n]}
+function cvcPost(acao,d){
+ if(!CVC.SIM)return EWAuth.post(Object.assign({action:acao},d||{}));
+ return new Promise(function(res){setTimeout(function(){
+  if(acao==='convocPermissao')return res({ok:true,autorizado:true});
+  if(acao==='convocPreview'){CVC.rid='SIM-'+Date.now();
+   var h='<body style="font:14px Open Sans,Arial;padding:24px;color:#1E2B38"><h2 style="font-family:Montserrat,Arial;color:#055384">'+(d.tipo==='CONVOCACAO'?'INF-05-RH · Convocação':'INF-06-RH · Desconvocação')+'</h2><p><b>DOCUMENTO SIMULADO.</b> O texto real do modelo virá do servidor.</p><p>Matrícula: '+escH(d.matricula)+'<br>Parque: '+escH(d.parque)+' / '+escH(d.uf)+'<br>'+(d.tipo==='CONVOCACAO'?'Início':'Fim')+': '+escH(d.data)+'</p><p style="color:#5E6B7A">Nome, CPF e carga horária aparecem aqui quando o servidor gerar o documento.</p></body>';
+   return res({ok:true,rascunhoId:CVC.rid,htmlDocumento:h,avisos:['Modo simulação: nada será enviado a ninguém.']})}
+  if(acao==='convocEnviar'){var ev={eventoId:'EV-SIM-'+(CVC.sim.length+1),matricula:d.m,nome:'(simulação)',tipo:d.t,data:d.dt,t:Date.now()};CVC.sim.unshift(ev);return res({ok:true,eventoId:ev.eventoId,estado:'ENVIADO_ZAPSIGN'})}
+  if(acao==='convocCancelar')return res({ok:true});
+  if(acao==='convocLista')return res({ok:true,eventos:CVC.sim.map(function(e){return{eventoId:e.eventoId,matricula:e.matricula,nome:e.nome,tipo:e.tipo,data:e.data,estado:cvcSimEst(e),atualizadoEm:new Date(e.t).toLocaleString('pt-BR')}})});
+  res({ok:false,motivo:'TENTE_MAIS_TARDE'})},250)})
+}
+V.convoc=function(){setTimeout(cvcInit,0);
+ return head('2 · Contratação','Convocação e desconvocação','Técnicos intermitentes: o documento é conferido por você, vai para assinatura e o Chico envia o link ao técnico.')
+ +(CVC.SIM?'<div class="note" style="border-left:4px solid var(--alerta)"><b>MODO SIMULAÇÃO.</b> Nada é enviado a técnico, ZapSign, Dropbox ou Master. A lista abaixo é de teste.</div>':'')
+ +'<div class="card" style="margin-bottom:14px"><div class="row" id="cvcBt"><button class="btn" id="cvcBC" onclick="cvcAbrir(\'CONVOCACAO\')" disabled>Convocar</button><button class="btn sec" id="cvcBD" onclick="cvcAbrir(\'DESCONVOCACAO\')" disabled>Desconvocar</button><span id="cvcPerm" style="font-size:12px;color:var(--cinza)">Verificando permissão…</span></div>'
+ +'<div id="cvcForm" style="display:none;margin-top:14px"><div class="lab" id="cvcTit"></div><div class="form" style="margin-top:10px"><div><label for="cvM">Matrícula</label><input id="cvM" inputmode="numeric" autocomplete="off"></div><div><label for="cvD" id="cvDl">Data</label><input id="cvD" type="date"></div><div><label for="cvP">Parque</label><input id="cvP" style="text-transform:uppercase" autocomplete="off"></div><div><label for="cvU">UF</label><input id="cvU" maxlength="2" style="text-transform:uppercase" autocomplete="off"></div></div>'
+ +'<div id="cvcEr" class="note" style="display:none;margin:10px 0"></div><div class="row" style="margin-top:12px"><button class="btn sec" onclick="cvcFechaForm()">Cancelar</button><button class="btn" id="cvcGo" onclick="cvcPrev()">Gerar documento para conferência</button></div></div></div>'
+ +'<div class="card"><div class="lab">Acompanhamento</div><div id="cvcLs" style="overflow-x:auto;margin-top:8px"><span style="color:var(--cinza);font-size:13px">Carregando…</span></div></div>'};
+function cvcInit(){if(!document.getElementById('cvcBC'))return;
+ cvcPost('convocPermissao').then(function(r){var ok=!!(r&&r.ok&&r.autorizado);CVC.perm=ok;var a=document.getElementById('cvcBC'),b=document.getElementById('cvcBD'),p=document.getElementById('cvcPerm');if(!a)return;a.disabled=b.disabled=!ok;if(!ok){a.style.display=b.style.display='none'}p.textContent=ok?'':(r&&r.motivo==='SEM_REDE'?CVC_ERR.SEM_REDE:'Você não tem permissão para convocar ou desconvocar. Acompanhamento abaixo é só leitura.')});
+ cvcLista()}
+function cvcAbrir(t){CVC.tipo=t;var f=document.getElementById('cvcForm');f.style.display='block';document.getElementById('cvcTit').textContent=t==='CONVOCACAO'?'Nova convocação':'Nova desconvocação';document.getElementById('cvDl').textContent=t==='CONVOCACAO'?'Data de início':'Data de fim';document.getElementById('cvcEr').style.display='none';document.getElementById('cvM').focus()}
+function cvcFechaForm(){document.getElementById('cvcForm').style.display='none'}
+function cvcErro(t){var e=document.getElementById('cvcEr');if(!e)return;e.textContent=t;e.style.display=t?'block':'none'}
+function cvcPrev(){
+ var m=document.getElementById('cvM').value.trim(),d=document.getElementById('cvD').value,p=document.getElementById('cvP').value.trim().toUpperCase(),u=document.getElementById('cvU').value.trim().toUpperCase();
+ if(!/^\d{1,6}$/.test(m)){cvcErro('Informe a matrícula (só números).');return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){cvcErro('Informe a data.');return}
+ if(!p){cvcErro('Informe o parque.');return}
+ if(!/^[A-Z]{2}$/.test(u)){cvcErro('Informe a UF com 2 letras.');return}
+ cvcErro('');var b=document.getElementById('cvcGo');b.disabled=true;
+ cvcPost('convocPreview',{matricula:m,tipo:CVC.tipo,data:d,parque:p,uf:u}).then(function(r){b.disabled=false;
+  if(!r||!r.ok){cvcErro(cvcMsg(r));return}
+  CVC.rid=r.rascunhoId;CVC.dados={m:m,t:CVC.tipo,dt:d};
+  var av=(r.avisos||[]).map(function(a){return '<div class="note" style="border-left:4px solid var(--alerta);margin:8px 0" data-av></div>'}).join('');
+  modal('<div class="lab">Conferência do documento</div><h3 class="m" style="color:var(--noite);margin:4px 0 8px">'+(CVC.tipo==='CONVOCACAO'?'Convocação':'Desconvocação')+'</h3>'+av+'<iframe id="cvcFr" sandbox="" style="width:100%;height:50vh;border:1px solid #cfdde8;border-radius:12px;background:#fff"></iframe><div id="cvcMe" class="note" style="display:none;margin:10px 0"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="cvcCancelar()">Cancelar</button><button class="btn" id="cvcEn" onclick="cvcEnviar()">Enviar</button></div>');
+  var md=document.querySelector('#ov .mdl');if(md)md.style.maxWidth='860px';
+  document.querySelectorAll('#ov [data-av]').forEach(function(el,i){el.textContent=r.avisos[i]});
+  document.getElementById('cvcFr').srcdoc=r.htmlDocumento||'';
+  r.htmlDocumento=null})}
+function cvcCancelar(){var id=CVC.rid;CVC.rid=null;fecha();if(id)cvcPost('convocCancelar',{rascunhoId:id})}
+function cvcEnviar(){var b=document.getElementById('cvcEn');if(!CVC.rid||b.disabled)return;b.disabled=true;
+ cvcPost('convocEnviar',{rascunhoId:CVC.rid,m:CVC.dados.m,t:CVC.dados.t,dt:CVC.dados.dt}).then(function(r){
+  if(!r||!r.ok){b.disabled=false;var e=document.getElementById('cvcMe');e.textContent=cvcMsg(r);e.style.display='block';return}
+  CVC.rid=null;fecha();cvcFechaForm();['cvM','cvD','cvP','cvU'].forEach(function(i){var x=document.getElementById(i);if(x)x.value=''});aviso('Enviado para assinatura.');cvcLista()})}
+function cvcLista(){var box=document.getElementById('cvcLs');if(!box)return;
+ cvcPost('convocLista',{}).then(function(r){box=document.getElementById('cvcLs');if(!box)return;
+  if(!r||!r.ok){box.textContent=cvcMsg(r);return}
+  if(!r.eventos.length){box.innerHTML='<div style="border:2px dashed var(--borda,#cfd8e3);border-radius:12px;padding:24px;text-align:center;color:var(--cinza)">Nenhuma convocação ou desconvocação ainda.</div>';return}
+  var h='<table><tr><th>Matrícula</th><th>Nome</th><th>Tipo</th><th>Data</th><th>Etapa</th><th>Atualizado</th></tr>';
+  r.eventos.forEach(function(e){var i=CVC_ET.indexOf(e.estado),bad=e.estado==='FALHA',cls=bad?'rs':e.estado==='MASTER_ATUALIZADA'?'ok':e.estado==='CANCELADO'?'lk':'at';
+   h+='<tr><td>'+escH(e.matricula)+'</td><td>'+escH(e.nome)+'</td><td>'+(e.tipo==='CONVOCACAO'?'Convocação':'Desconvocação')+'</td><td>'+escH(e.data)+'</td><td><span class="chip '+cls+'">'+escH((CVC_ETL[e.estado]||e.estado)+(i>=0?' ('+(i+1)+'/'+CVC_ET.length+')':''))+'</span>'+(e.erro?'<br><small style="color:#9B2D22">'+escH(e.erro)+'</small>':'')+'</td><td>'+escH(e.atualizadoEm||'')+'</td></tr>'});
+  box.innerHTML=h+'</table>'})}
+setInterval(function(){if(atual==='convoc')cvcLista()},30000);
 </script>
 <script src="onboard-ind-rdo.js?v=20261206a"></script>
 </body>
