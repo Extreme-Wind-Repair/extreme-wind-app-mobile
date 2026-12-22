@@ -41,6 +41,7 @@ tr:last-child td{border-bottom:0}
 .ev td{font-size:13px}
 .tp{font-weight:700;font-size:11.5px;border-radius:5px;padding:2px 8px;color:#fff;display:inline-block}
 .tp.MOB{background:var(--ok)}.tp.DESMOB{background:var(--bad)}.tp.CANCEL{background:var(--warn)}
+.tp.PROG{background:#3477C3}
 .msg{padding:30px;text-align:center;color:var(--cinza)}
 .modal{position:fixed;inset:0;background:rgba(3,69,111,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .modal.on{display:flex}
@@ -190,12 +191,71 @@ function blocoProjeto(p,ativo){
   box.appendChild(t);return box;
 }
 
+function dtBr(s){var m=String(s||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1]):null}
+function prog(e){if(e.TIPO==='CANCEL')return false;var d=dtBr(e.DATA),h=new Date();h.setHours(0,0,0,0);return !!d&&d>h}
+function nomeDe(mat){var n='';D.parques.forEach(function(p){p.tecnicos.forEach(function(t){if(String(t.mat)===String(mat))n=t.nome})});return n}
 function tabelaEventos(){
-  var ev=(D.eventos||[]).slice().reverse().slice(0,40);
+  var todos=(D.eventos||[]).slice();
+  var pg=todos.filter(prog).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
+  var rest=todos.filter(function(e){return !prog(e)}).reverse();
+  var ev=pg.concat(rest).slice(0,60);
   if(!ev.length)return el('div','vazio','Nenhum evento registrado ainda.');
-  var t=el('table','ev'),th=el('tr');['Data','Tipo','Matrícula','Projeto','Motivo'].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
-  ev.forEach(function(e){var tr=el('tr');tr.appendChild(el('td',null,e.DATA));var td=el('td'),s=el('span','tp '+e.TIPO,e.TIPO);td.appendChild(s);tr.appendChild(td);tr.appendChild(el('td',null,e.MAT));tr.appendChild(el('td',null,e.PROJETO));tr.appendChild(el('td','mut',e.MOTIVO||''));t.appendChild(tr)});
+  var t=el('table','ev'),th=el('tr');['Data','Tipo','Matrícula','Projeto','Motivo','Chegada','Situação',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
+  ev.forEach(function(e){
+    var tr=el('tr');tr.appendChild(el('td',null,e.DATA));
+    var td=el('td'),s=el('span','tp '+e.TIPO,e.TIPO);td.appendChild(s);tr.appendChild(td);
+    tr.appendChild(el('td',null,e.MAT));tr.appendChild(el('td',null,e.PROJETO));tr.appendChild(el('td','mut',e.MOTIVO||''));
+    tr.appendChild(el('td',null,e.CHEGADA?('chega '+e.CHEGADA):''));
+    var ts=el('td');
+    if(e.TIPO==='CANCEL')ts.appendChild(el('span','mut','Cancelado'));
+    else if(prog(e))ts.appendChild(el('span','tp PROG','Programado'));
+    else ts.appendChild(el('span','mut','Realizado'));
+    tr.appendChild(ts);
+    var ta=el('td');
+    if(e.TIPO!=='CANCEL'&&e.ID_EVENTO){var bt=el('button','btn sec','Editar');bt.addEventListener('click',function(){modalEditar(e)});ta.appendChild(bt)}
+    tr.appendChild(ta);t.appendChild(tr);
+  });
   return t;
+}
+function modalEditar(e){
+  var des=e.TIPO==='DESMOB',c=document.getElementById('mdlCard');c.textContent='';c.className='card wide';
+  var nm=nomeDe(e.MAT)||('mat. '+e.MAT);
+  c.appendChild(el('h3',null,'Editar '+(des?'desmobilização':'mobilização')+' · '+nm));
+  c.appendChild(el('div','mut',e.PROJETO+(prog(e)?' · programado':'')));
+  c.appendChild(el('label',null,'Data de saída'));
+  var inD=el('input');inD.type='date';inD.value=brParaIso(e.DATA);c.appendChild(inD);
+  var l=linhaTec(nm,{municipio:des?e.DESTINO:e.ORIGEM,uf:''},des,function(){return inD.value});
+  var o={};String(e.PLANO||'').split('+').forEach(function(x){PLANOS.forEach(function(y){if(y.toUpperCase()===x.trim())o[y]=1})});
+  l.setPlano(o);l.inCh.value=brParaIso(e.CHEGADA);l.inCh.min=inD.value;l.tempo();
+  inD.addEventListener('change',function(){l.inCh.min=inD.value;l.tempo()});
+  c.appendChild(l.box);
+  c.appendChild(el('label',null,'Observações'));var inOb=el('textarea');inOb.rows=2;inOb.maxLength=300;inOb.value=e.OBSERVACOES||'';c.appendChild(inOb);
+  var res=el('div','res');c.appendChild(res);
+  var ac=el('div','ac'),fe=el('button','btn sec','Fechar'),cx=el('button','btn bad','Cancelar este evento'),sv=el('button','btn','Salvar');
+  fe.addEventListener('click',fecha);
+  function enviar(acao){
+    var ch=l.inCh.value,pl=l.plano();
+    if(acao==='EDITAR'){
+      if(!inD.value){res.textContent='Informe a data de saída.';return}
+      if(des&&!ch){res.textContent='Falta a data de chegada em casa.';return}
+      if(des&&!pl){res.textContent='Falta o plano de viagem.';return}
+      if(ch&&difDias(inD.value,ch)<0){res.textContent='A chegada é anterior à data de saída ('+isoParaBr(inD.value)+').';return}
+    }
+    sv.disabled=true;cx.disabled=true;res.textContent='Enviando…';
+    EWAuth.post({action:'mobEditar',id:e.ID_EVENTO,acao:acao,data:isoParaBr(inD.value),chegada:isoParaBr(ch),plano:pl,cidade:l.inCid.value.trim(),obs:inOb.value}).then(function(r){
+      sv.disabled=false;cx.disabled=false;
+      if(!r||!r.ok){
+        var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Já existe um registro igual nessa data.',NAO_ENCONTRADO:'Evento não encontrado.',CANCELADO:'Evento já cancelado.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.'};
+        if(r&&r.motivo==='ITENS'){var q=String((r.erros||[])[0]||'').split(':')[1];res.textContent={CHEGADA:'Chegada inválida (até 15 dias após a saída).',PLANO:'Plano inválido.'}[q]||'Dados inválidos.';return}
+        res.textContent=mm[r&&r.motivo]||'Não foi possível salvar agora.';return}
+      res.textContent=r.simulacao?'Simulação: alteração validada, nada foi gravado.':(acao==='CANCELAR'?'Evento cancelado.':'Alteração salva.');
+      if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
+    }).catch(function(){sv.disabled=false;cx.disabled=false;res.textContent='Não foi possível salvar agora.'});
+  }
+  var pedido=false;
+  cx.addEventListener('click',function(){if(!pedido){pedido=true;cx.textContent='Confirmar cancelamento';res.textContent='O evento fica marcado como cancelado e não apaga o histórico.';return}enviar('CANCELAR')});
+  sv.addEventListener('click',function(){enviar('EDITAR')});
+  ac.appendChild(fe);ac.appendChild(cx);ac.appendChild(sv);c.appendChild(ac);abre();
 }
 
 function abre(){document.getElementById('mdl').classList.add('on')}
