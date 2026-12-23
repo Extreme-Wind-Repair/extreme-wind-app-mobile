@@ -699,7 +699,15 @@ const LOG=[];let HIST=[];
 (function(){const u=LOG.unshift.bind(LOG);LOG.unshift=function(x){u(x);try{EWAuth.post({action:'onboardHistoricoGravar',texto:String((x&&x.o)||'')}).catch(function(){})}catch(e){}return LOG.length}})();
 function carregarHist(){return EWAuth.post({action:'onboardHistoricoLer'}).then(r=>{if(r&&r.ok){HIST=r.itens||[];if(atual==='audit')go('audit')}}).catch(()=>{})}
 const nowTxt=()=>new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
-function modal(h){var o=document.getElementById('ov');if(!o){o=document.createElement('div');o.id='ov';o.className='ov';document.body.appendChild(o)}o.innerHTML='<div class="mdl">'+h+'</div>';o.style.display='flex';o.onclick=function(e){if(e.target===o)fecha()}}
+/* Janela com campos: clicar fora NAO fecha e o que foi digitado/escolhido fica guardado (MDRAFT) ate gravar. Reabrir a mesma janela restaura os campos. */
+window.MDRAFT=window.MDRAFT||{};
+function modal(h){var o=document.getElementById('ov');if(!o){o=document.createElement('div');o.id='ov';o.className='ov';document.body.appendChild(o)}o.innerHTML='<div class="mdl">'+h+'</div>';o.style.display='flex';
+ var mdl=o.firstChild,key=((mdl.querySelector('.lab')||{}).textContent||'')+'|'+((mdl.querySelector('h3')||{}).textContent||''),fl=[].slice.call(mdl.querySelectorAll('textarea,input,select')).filter(function(f){return !/^(hidden|button|submit|file)$/.test(f.type)});
+ if(fl.length){var d=MDRAFT[key];
+  if(d)fl.forEach(function(f,i){if(d[i]===undefined)return;if(f.type==='checkbox'||f.type==='radio')f.checked=d[i];else f.value=d[i];try{f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}});
+  var sv=function(){MDRAFT[key]=fl.map(function(f){return(f.type==='checkbox'||f.type==='radio')?f.checked:f.value})};
+  mdl.addEventListener('input',sv);mdl.addEventListener('change',sv)}
+ o.onclick=function(e){if(e.target===o&&!fl.length)fecha()}}
 function evtTxt(e){const d=String(e.d||'').replace(/^DEFINITIVO\s*·\s*/,'Definitivo · '),T={SELECIONADO_VAGA:'Selecionado para entrevista',CURRICULO_APROVADO:/^DIRETORIA/.test(d)?'Diretoria aprovou':'Currículo aprovado',ENTREVISTA_RH:'Entrevista RH: '+d,ENTREVISTA_TEC:'Entrevista técnica: '+d,CONTRATACAO_FINALIZADA:'Contratação finalizada',RETIRADO:/^DIRETORIA_ESPERA/.test(d)?'Aprovado em espera (vaga cancelada)':'Retirado da vaga: '+d,REPROVADO:'Reprovado: '+d,DESISTIU:'Desistiu: '+d,DESQUALIFICADO:'Desqualificado: '+d,RECONSIDERADO:'Reconsiderado: '+d,CONVITE_ENVIADO:'Convite enviado',CONVITE_SIM:'Confirmou interesse',CONVITE_NAO:'Recusou o convite',CONVITE_LEMBRETE:'Lembrete enviado',CONVITE_48H:'Sem resposta em 48 h',CONVITE_FALHA:'Convite não enviado',CONVITE_SEGUE:'RH segue em contato',CV_RECEBIDO:'Currículo recebido',DIRETORIA_COMENTARIO:'Comentário da Diretoria: '+d};return T[e.t]||e.t}
 function timelineCand(c){const L=EVT.filter(e=>String(e.c)===String(c.id)&&e.t!=='VAGA_AJUSTE');if(!L.length)return'';const vg=e=>e.v?vagaNome(e.v):'';
  return `<div class="lab" style="margin:14px 0 6px">Linha do tempo</div><table style="font-size:12px;width:100%">${L.slice().reverse().map(e=>`<tr><td style="white-space:nowrap;color:var(--cinza);padding-right:10px;vertical-align:top">${String(e.dh||'').slice(0,16)}</td><td>${evtTxt(e)}${vg(e)?' <small style="color:var(--cinza)">· '+vg(e)+'</small>':''}${e.u?' <small style="color:var(--cinza)">· mat. '+e.u+'</small>':''}</td></tr>`).join('')}</table>`}
@@ -949,7 +957,7 @@ function confEncerrar(pid){const p=PEOPLE.find(x=>x.id===pid),m=document.getElem
 let EVT=[],REC=[];
 const erroEvt=x=>x&&x.motivo==='NEGADO'?'Sem permissão para registrar.':x&&x.motivo==='SESSAO'?'Sessão expirada. Recarregue a página e entre de novo.':'Não consegui gravar. Tente de novo.';
 function srvEvt(d){return EWAuth.post(Object.assign({action:'onboardEvento'},d)).catch(()=>null)}
-function evtGrava(d){return srvEvt(d).then(x=>{if(!x||!x.ok){alert(erroEvt(x));return false}const q=meuQuem();EVT.push({dh:nowTxt(),t:d.tipo,v:d.id_vaga||'',c:String(d.id_candidato),d:d.detalhe||'',u:q.u,un:q.un});aplicarEventos();return true})}
+function evtGrava(d){return srvEvt(d).then(x=>{if(!x||!x.ok){alert(erroEvt(x));return false}const q=meuQuem();EVT.push({dh:nowTxt(),t:d.tipo,v:d.id_vaga||'',c:String(d.id_candidato),d:d.detalhe||'',u:q.u,un:q.un});MDRAFT={};aplicarEventos();return true})}
 /* Quem fez a ação: matrícula e primeiro nome da sessão (o servidor grava a matrícula e devolve o primeiro nome nos eventos antigos). */
 function meuQuem(){let i=null;try{i=EWAuth.info()}catch(_){}i=i||{};const nm=String(i.nome||i.name||'').trim().split(/\s+/)[0]||'';return{u:String(i.matricula||i.mat||''),un:nm?nm.charAt(0).toUpperCase()+nm.slice(1).toLowerCase():''}}
 /* Rodapé do card do funil: quem liberou o candidato para a etapa em que ele está. */
