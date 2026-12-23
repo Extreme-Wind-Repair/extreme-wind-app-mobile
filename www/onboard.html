@@ -389,7 +389,9 @@ function indicados(v){if(!v)return{fal:0,emProc:0,alvo:0,need:0,rec:[],pool:[],e
   /* 23/12/2026 (Robson): "aprovado em espera" NAO e indicado de novo para entrevista (ja entrevistou); so entra na lista "esp", usada por promoverEspera (vai direto para a diretoria). */
   servePool=x=>x.sc&&(x.sc.s>=50||x.c.q)&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id),
   esp=L.filter(x=>x.c.espera&&!x.c.d&&x.c.e<0&&servePool(x)),
-  pool=L.filter(x=>x.c.e===-1&&!x.c.espera&&!nomeSusp(x.c)&&servePool(x)),
+  /* 23/12/2026 (Robson): quem fez entrevista (RH ou tecnica) nos ultimos 30 dias nao e indicado de novo. */
+  entRec=c=>c.ultEnt&&(Date.now()-c.ultEnt)<30*864e5,
+  pool=L.filter(x=>x.c.e===-1&&!x.c.espera&&!entRec(x.c)&&!nomeSusp(x.c)&&servePool(x)),
   need=Math.max(0,alvo-emProc),rec0=pool.slice(0,need),empates=rec0.length?pool.filter(x=>x.sc.s===rec0[0].sc.s).length:0;
  /* sem mais indicações novas: busca os reprovados em entrevista (2ª chance), do melhor para o pior */
  let rec=rec0;if(rec0.length<need){const L2=CURR.filter(c=>segCh(c)&&!nomeSusp(c)).map(c=>({c,sc:score(c,v),seg:true})).filter(x=>x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)).sort((a,b)=>b.sc.s-a.sc.s||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp);rec=rec0.concat(L2.slice(0,need-rec0.length))}
@@ -984,7 +986,8 @@ function snapChicoEnvia(){
 setInterval(snapChicoEnvia,600000);
 (function(){const o=aplicarEventos;aplicarEventos=function(){const r=o.apply(this,arguments);snapChicoAgenda();return r}})();
 function aplicarEventos(){
- PEOPLE.forEach(p=>{if(p._b){p.v=p._b.v;p.e=p._b.e;p.d=p._b.d;p.lib=p._b.lib;p.motivo=p._b.motivo;p.fin=false;p.rep=null;p.dq=false;p.cv=null;p.espera=false;p.dqDt=null;p.contr=null;p.dirEnv=null}});
+ PEOPLE.forEach(p=>{if(p._b){p.v=p._b.v;p.e=p._b.e;p.d=p._b.d;p.lib=p._b.lib;p.motivo=p._b.motivo;p.fin=false;p.rep=null;p.dq=false;p.cv=null;p.espera=false;p.dqDt=null;p.contr=null;p.dirEnv=null;p.ultEnt=null}});
+ const dtMs=h=>{const m=/(\d{2})\/(\d{2})\/(\d{2,4})/.exec(h||'');if(!m)return null;const y=+m[3]<100?2000+ +m[3]:+m[3];return new Date(y,+m[2]-1,+m[1]).getTime()};
  const dtE=h=>{const m=/\d{2}\/\d{2}\/\d{2,4}/.exec(h||'');return m?m[0]:null};
  const rs=d=>{const m=/^(APROVADO|REPROVADO|DESISTIU)/.exec(d||'');return{r:m?m[1]:'',x:String(d||'').replace(/^(APROVADO|REPROVADO|DESISTIU)/,'')}};
  EVT.forEach(e=>{const p=PEOPLE.find(x=>String(x.id)===String(e.c));if(!p)return;
@@ -993,7 +996,7 @@ function aplicarEventos(){
   if(t==='SELECIONADO_VAGA'){if(p.dq)return;if(segCh(p)){p.rep=repInfo(p);p.d=false;p.motivo=''}p.v=e.v||null;p.e=1;p.cv=null;p.espera=false}
   else if(/^CONVITE_/.test(t)){const dt=dtE(e.dh);if(t==='CONVITE_NAO'){p.v=null;p.e=-1;p.cv=null;p.nao=dt}else p.cv={s:t.slice(8),dt:dt}}
   else if(t==='CURRICULO_APROVADO'){if(/^CONTRATAR/.test(e.d||'')){p.e=5;p.contr=e.dh;p.espera=false}else p.e=/^DIRETORIA/.test(e.d||'')?4:1}
-  else if(t==='ENTREVISTA_RH'||t==='ENTREVISTA_TEC'){if(q.r==='APROVADO'){p.e=t==='ENTREVISTA_RH'?2:3;if(t==='ENTREVISTA_TEC')p.dirEnv=null}else{p.d=true;p.lib=null;if(q.r==='DESISTIU')p.desDt=dtE(e.dh);p.motivo=(q.r==='DESISTIU'?'Candidato desistiu (continua disponível)':t==='ENTREVISTA_RH'?'Reprovado na entrevista RH':'Reprovado na entrevista técnica')+q.x;if(q.r==='REPROVADO'){p.rep={tp:t==='ENTREVISTA_RH'?'RH':'Técnica',dt:dtE(e.dh),x:q.x};p.v=null;p.e=-1}}}
+  else if(t==='ENTREVISTA_RH'||t==='ENTREVISTA_TEC'){{const ms=dtMs(e.dh);if(ms&&!/reaproveit/i.test(e.d||''))p.ultEnt=Math.max(p.ultEnt||0,ms)}if(q.r==='APROVADO'){p.e=t==='ENTREVISTA_RH'?2:3;if(t==='ENTREVISTA_TEC')p.dirEnv=null}else{p.d=true;p.lib=null;if(q.r==='DESISTIU')p.desDt=dtE(e.dh);p.motivo=(q.r==='DESISTIU'?'Candidato desistiu (continua disponível)':t==='ENTREVISTA_RH'?'Reprovado na entrevista RH':'Reprovado na entrevista técnica')+q.x;if(q.r==='REPROVADO'){p.rep={tp:t==='ENTREVISTA_RH'?'RH':'Técnica',dt:dtE(e.dh),x:q.x};p.v=null;p.e=-1}}}
   else if(t==='DIRETORIA_ENVIADO'){p.dirEnv=e.dh}
   else if(t==='REPROVADO'){p.d=true;p.lib=null;p.motivo='Reprovado na triagem'+q.x}
   else if(t==='DESISTIU'){p.d=true;p.lib=null;p.desDt=dtE(e.dh);p.motivo='Candidato desistiu (continua disponível)'+q.x}
