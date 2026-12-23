@@ -380,17 +380,20 @@ function score(c,v){if(!v)return null;
  return{s:Math.min(100,a+b+r+i+q),hit,miss,c:{a,b,r,i,q},abaixo:c.exp<v.exp}}
 const cnt=(v,e)=>CURR.filter(c=>c.v===v&&(e===4?c.e>=4:c.e===e)&&!c.d).length;
 /* indicados do Chico para uma vaga: independe dos filtros da tela; meta = 10 por posição faltante; do melhor para o pior */
-function indicados(v){if(!v)return{fal:0,emProc:0,alvo:0,need:0,rec:[],pool:[],empates:0};
+function indicados(v){if(!v)return{fal:0,emProc:0,alvo:0,need:0,rec:[],pool:[],empates:0,esp:[]};
  const L=CURR.filter(c=>!bloq(c)).map(c=>({c,sc:score(c,v)}));
  /* 19/12/2026 (Robson): currículo novo (até 7 dias) e quem respondeu o questionário vêm antes; respondeu o questionário entra como opção mesmo com nota < 50 */
  const tier=c=>(c.dias!=null&&c.dias<=7?1:0)+(c.q?1:0);
  L.sort((a,b)=>(b.c.espera?1:0)-(a.c.espera?1:0)||tier(b.c)-tier(a.c)||(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp||((b.c.marc||[]).includes(v.id)?1:0)-((a.c.marc||[]).includes(v.id)?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
  const fal=Math.max(0,v.qtd-cnt(v.id,4)),emProc=CURR.filter(c=>c.v===v.id&&c.e>=0&&c.e<4&&!c.d).length,alvo=10*fal,
-  pool=L.filter(x=>x.c.e===-1&&!nomeSusp(x.c)&&x.sc&&(x.sc.s>=50||x.c.q)&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)),
+  /* 23/12/2026 (Robson): "aprovado em espera" NAO e indicado de novo para entrevista (ja entrevistou); so entra na lista "esp", usada por promoverEspera (vai direto para a diretoria). */
+  servePool=x=>x.sc&&(x.sc.s>=50||x.c.q)&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id),
+  esp=L.filter(x=>x.c.espera&&!x.c.d&&x.c.e<0&&servePool(x)),
+  pool=L.filter(x=>x.c.e===-1&&!x.c.espera&&!nomeSusp(x.c)&&servePool(x)),
   need=Math.max(0,alvo-emProc),rec0=pool.slice(0,need),empates=rec0.length?pool.filter(x=>x.sc.s===rec0[0].sc.s).length:0;
  /* sem mais indicações novas: busca os reprovados em entrevista (2ª chance), do melhor para o pior */
  let rec=rec0;if(rec0.length<need){const L2=CURR.filter(c=>segCh(c)&&!nomeSusp(c)).map(c=>({c,sc:score(c,v),seg:true})).filter(x=>x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)).sort((a,b)=>b.sc.s-a.sc.s||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp);rec=rec0.concat(L2.slice(0,need-rec0.length))}
- return{fal,emProc,alvo,need,rec,pool,empates}}
+ return{fal,emProc,alvo,need,rec,pool,empates,esp}}
 const FUNC=[['Reparador / Técnico de reparo',/reparador|reparo|blade repair/],['Auxiliar',/auxiliar|aux\./],['Supervisor / Líder',/supervisor|lider|encarregado/],['Alpinista / Acesso por cordas',/alpinista|cordas|escalador/],['Técnico em compósitos',/composit/],['Qualidade',/qualidade/],['Pintor',/pintor|pintura/],['Soldador / Montador / Eletricista',/soldador|montador|eletricista|mecanico/],['Operador de produção',/operador/]];
 const CERTS=[['BST',/(^|[^A-Z])BST([^A-Z]|$)/],['ART',/(^|[^A-Z])ART([^A-Z]|$)/],['BTT',/(^|[^A-Z])BTT/],['BR',/(^|[^A-Z])BR([^A-Z]|$)/],['SLU',/(^|[^A-Z])SLU([^A-Z]|$)/],['LIFT',/(^|[^A-Z])LIFT/],['Acesso por cordas',/ACESSO CORDAS/]];
 const certTxt=c=>(c.hab||[]).filter(x=>!/VENCID/i.test(x)).join(' ').toUpperCase();
@@ -957,7 +960,7 @@ function quemMoveu(c){if(!c||c.d||c.fin)return'';const rx={1:null,2:/^APROVADO/,
 /* Vaga aberta (nova ou com posições a mais): quem está em "Aprovados em espera" e serve para a vaga vai direto para a aprovação da diretoria,
    sem repetir entrevistas (as notas e respostas continuam as mesmas). Respeita o número de posições abertas e a ordem de prioridade do ranking. */
 async function promoverEspera(vid){const v=VAGAS.find(x=>x.id===vid);if(!v)return 0;let n=0;
- try{const I=indicados(v),L=I.rec.filter(x=>x.c.espera&&!x.c.d&&x.c.e<0).slice(0,I.fal);
+ try{const I=indicados(v),L=(I.esp||[]).slice(0,I.fal);
   for(const x of L){const b={id_candidato:x.c.id,id_vaga:v.id};
    if(!await evtGrava(Object.assign({tipo:'SELECIONADO_VAGA',detalhe:v.cargo+' · aprovado em espera, reaproveitado'},b)))break;
    await evtGrava(Object.assign({tipo:'ENTREVISTA_RH',detalhe:'APROVADO (reaproveitada: aprovado em espera)'},b));
