@@ -15,6 +15,12 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.26.0 — 24/12/2026
+- **Reunião Diária: avarias do quadro Veículos / Frota voltam a vir do painel de Frota** (cards de Frotas › Manutenção,
+  KPI consolidado). A planilha mantinha itens N/OK de reparos já resolvidos (ex.: para-brisa do UHS5E92, Oitis 1).
+- Parque e condutor continuam vindo da planilha de Controle de Frota; Revisão, Pneus e Mecânico, do Plano de Ação.
+- Avaria marcada só na planilha (N/OK) deixa de aparecer na reunião até entrar no painel de Frota.
+
 ### v1.25.3 — 22/12/2026
 - **Mob e Desmob legível no celular** (`www/dashboard-mob-desmob.html`, só CSS em telas até 700 px; computador igual).
   Cada técnico vira um bloco (nome inteiro, Mob · Município/UF · Telefone, botões Endereço e Substituto inteiros); o telefone volta a aparecer no celular; Mobilizar/Desmobilizar na largura do quadro; KPIs em 2×2; últimos eventos em blocos com o projeto; janela abre por baixo, campos 16 px (sem zoom no iPhone).

@@ -4581,13 +4581,14 @@ function backupAlocadoEm(nome, parkId){
     if (qtdRes > 0) h += '<li class="rep-ok" title="O dashboard de Frota informa só a quantidade de reparos resolvidos">✅ ' + qtdRes + (qtdRes > 1 ? ' reparos resolvidos' : ' reparo resolvido') + '</li>';
     return h + '</ul>';
   }
-  /* v1.23.0 (21/12/2026): PLANILHA DE FROTA como fonte principal de parque, condutor e reparos.
+  /* v1.23.0 (21/12/2026): PLANILHA DE FROTA como fonte principal de parque e condutor.
      O KPI consolidado (kpiCardsData) e feito a mao ~1x por semana; a planilha "Controle de Frota
      ... ATUAL" e salva todo dia. O gerar_dashboards.py grava no dashboard de Frota o bloco
      <script id="frotaPlanilhaData"> (abas ACOMPANHAMENTO e ACOMPANHAMENTO DE AVARIAS). Aqui:
      - parque/condutor de cada placa ativa vem da planilha (o do KPI fica de reserva);
      - placa que nao esta ativa na planilha sai do quadro; placa ativa que falta no KPI entra (sem telemetria);
-     - reparos em aberto = itens N/OK do ultimo checklist (ver listaReparos/abertosDaPlanilha).
+     - reparos em aberto NAO vem daqui (24/12/2026, v1.26.0): as marcas N/OK ficam ate alguem trocar a mao;
+       as avarias seguem o painel de Frota (KPI), como em Frotas > Manutencao.
      Sem o bloco (gerador antigo ou falha), tudo continua como antes, so com o KPI. */
   function nomeProprio(s){
     const minus = ['de','da','das','do','dos','e'];
@@ -4608,7 +4609,6 @@ function backupAlocadoEm(nome, parkId){
     (d.veiculos || []).forEach(function(v){ if (v.ativo) plan[String(v.placa || '').toUpperCase()] = v; });
     if (Object.keys(plan).length < 3) return;   // planilha vazia/estranha: fica so com o KPI
     F.plan = plan;
-    F.planItens = d.itens || [];
     F.planAtualizado = d.atualizado || '';
     (F.veiculos || []).forEach(function(v){
       const p = plan[String(v.placa || '').toUpperCase()];
@@ -4629,27 +4629,6 @@ function backupAlocadoEm(nome, parkId){
       F.tel.push({ placa: pl, parque: p.parque, locadora: nomeProprio(p.locadora), condutor: nomeProprio(p.condutor),
                    ocioso: null, ociosoOk: true, velMed: null, velMax: null, reparos: [], resolvidos: 0 });
     });
-  }
-  /* Reparos em aberto de uma placa que esta na planilha: cada item N/OK do ultimo checklist,
-     com a anotacao da planilha quando houver (ex.: "Para-brisa" -> "Para-brisa trincado") e a
-     acao do KPI quando for o mesmo reparo. Reparo do KPI que nao e coluna do checklist (ex.:
-     luz de airbag) continua; reparo do KPI de uma coluna que agora esta OK = resolvido, sai. */
-  function abertosDaPlanilha(p, kpiAbertos, colunas){
-    const notas = [];
-    (p.notas || []).forEach(function(n){ String(n).split(/\s*\/\s*/).forEach(function(x){ if (x.trim()) notas.push(x.trim()); }); });
-    const tit = 'Checklist ' + (p.checklist_semana || '') + (p.checklist_data ? ' · ' + p.checklist_data : '') + ' (planilha de Frota)';
-    const abertos = (p.nok || []).map(function(item){
-      const nota = notas.find(function(n){ return mesmoReparo(n, item); });
-      const kpi = kpiAbertos.find(function(r){ return mesmoReparo(r.tipo, item) || (nota && mesmoReparo(r.tipo, nota)); });
-      const rot = nota ? nota.charAt(0).toUpperCase() + nota.slice(1).toLowerCase() : item;
-      return { tipo: rot, acao: kpi ? kpi.acao : '', prazo: null, title: tit };
-    });
-    kpiAbertos.forEach(function(r){
-      if (colunas.some(function(c){ return mesmoReparo(r.tipo, c); })) return;
-      if (abertos.some(function(a){ return mesmoReparo(a.tipo, r.tipo) || mesmoReparo(r.tipo, a.tipo); })) return;
-      abertos.push(r);
-    });
-    return abertos;
   }
   async function loadFrota(){
     try{
@@ -4763,9 +4742,7 @@ function backupAlocadoEm(nome, parkId){
            item do Plano de Acao que e o mesmo reparo de uma avaria nao repete (so empresta o prazo). */
         const tel = telPorPlaca[pl] || {};
         const resolv = /RESOLVID|CONCLU|FINALIZ/i;
-        const kpiAbertos = (tel.reparos || []).filter(function(r){ return !resolv.test(r.situacao); }).map(function(r){ return { tipo: r.tipo, acao: r.acao, prazo: null }; });
-        const pPlan = FROTA.plan && FROTA.plan[pl];
-        const abertos = pPlan ? abertosDaPlanilha(pPlan, kpiAbertos, FROTA.planItens || []) : kpiAbertos;
+        const abertos = (tel.reparos || []).filter(function(r){ return !resolv.test(r.situacao); }).map(function(r){ return { tipo: r.tipo, acao: r.acao, prazo: null }; });
         const extras = [];
         FROTA_CATS.filter(function(c){ return v.cats[c.k]; }).forEach(function(c){
           const info = v.cats[c.k];
