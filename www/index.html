@@ -402,9 +402,10 @@
               <div class="stat stat-lg"><div class="n" id="eqParques">9</div><div class="l">Parques</div></div>
               <div class="stat s-ok"><div class="n" id="eqMob" title="Fonte ainda não definida">—</div><div class="l">Mobilização</div></div>
               <div class="stat s-warn"><div class="n" id="eqDesmob" title="Fonte ainda não definida">—</div><div class="l">Desmob.</div></div>
+              <div class="stat s-ok"><div class="n" id="eqBdh" title="Técnicos em BDH (aguardando em casa)">—</div><div class="l">BDH</div></div>
               <div class="stat stat-full"><div class="n" id="eqTram" title="Fonte ainda não definida">—</div><div class="l">Em tramitação</div></div>
             </div>
-            <div class="eq-nota">Mobilização, desmobilização e tramitação ainda sem fonte de dados (aparecem como —).</div>
+            <div class="eq-nota">Mobilização e desmobilização: técnicos entre a saída e a chegada, em parque ativo. Tramitação ainda sem fonte de dados (aparece como —).</div>
           </section>
         </div>
 
@@ -763,10 +764,14 @@ document.addEventListener('click', function (e) {
     EWAuth.post({action:'indicarEquipes',modo:'resumoEquipes'}).then(function(r){
       if(!r||!r.ok||!Array.isArray(r.parques)) return;
       var b1=r.parques.filter(function(p){return p.bloco===1;});
-      var n=b1.reduce(function(s,p){return s+(+p.real||0);},0);
+      var n=b1.reduce(function(s,p){return s+(+p.real||0)-(+p.viagem||0);},0);
       if(el('eqAtivos')) el('eqAtivos').textContent=n;
       if(el('eqParques')) el('eqParques').textContent=b1.length;
-      ['eqDesmob','eqMob','eqTram'].forEach(function(i){ if(el(i)){ el(i).textContent='\u2014'; el(i).title='Fonte ainda não definida'; } });
+      var vg=r.viagem||null, bd=(r.status||{})['BDH - Aguardando em Casa'];
+      if(el('eqMob')){ el('eqMob').textContent=vg?vg.mob:'\u2014'; el('eqMob').title=vg?'Em viagem para o projeto (parque ativo)':'Sem dados'; }
+      if(el('eqDesmob')){ el('eqDesmob').textContent=vg?vg.desmob:'\u2014'; el('eqDesmob').title=vg?'Em viagem para casa (parque ativo)':'Sem dados'; }
+      if(el('eqBdh')) el('eqBdh').textContent=(bd===undefined?0:bd);
+      if(el('eqTram')){ el('eqTram').textContent='\u2014'; el('eqTram').title='Fonte ainda não definida'; }
     }).catch(function(){});
   }
   window.addEventListener('load',function(){ setTimeout(atualiza,800); setInterval(atualiza,300000); });
