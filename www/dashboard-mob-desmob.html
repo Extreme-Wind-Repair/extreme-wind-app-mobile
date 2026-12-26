@@ -251,7 +251,7 @@ function modalEditar(e){
   c.appendChild(el('div','mut',e.PROJETO+(prog(e)?' · programado':'')));
   c.appendChild(el('label',null,'Data de saída'));
   var inD=el('input');inD.type='date';inD.value=brParaIso(e.DATA);c.appendChild(inD);
-  var l=linhaTec(nm,{municipio:des?e.DESTINO:e.ORIGEM,uf:'',convoca:String(e.CONVOCA||''),perdiem:String(e.PERDIEM_EXTRA||'')},des,function(){return inD.value});
+  var l=linhaTec(nm,{municipio:des?e.DESTINO:e.ORIGEM,uf:'',convoca:String(e.CONVOCA||''),perdiem:String(e.PERDIEM_EXTRA||''),remob:String(e.REMOB||''),remobSaida:brParaIso(String(e.REMOB_SAIDA||'')),remobRetorno:brParaIso(String(e.REMOB_RETORNO||'')),remobProj:String(e.REMOB_PROJETO||'')},des,function(){return inD.value});
   var o={};String(e.PLANO||'').split('+').forEach(function(x){PLANOS.forEach(function(y){if(y.toUpperCase()===x.trim())o[y]=1})});
   l.setPlano(o);l.inCh.value=brParaIso(e.CHEGADA);l.inCh.min=inD.value;l.tempo();
   inD.addEventListener('change',function(){l.inCh.min=inD.value;l.tempo()});
@@ -269,7 +269,7 @@ function modalEditar(e){
       if(ch&&difDias(inD.value,ch)<0){res.textContent='A chegada é anterior à data de saída ('+isoParaBr(inD.value)+').';return}
     }
     sv.disabled=true;cx.disabled=true;res.textContent='Enviando…';
-    EWAuth.post({action:'mobEditar',id:e.ID_EVENTO,acao:acao,data:isoParaBr(inD.value),chegada:isoParaBr(ch),plano:pl,convoca:l.convoca(),perdiem:l.perdiem(),cidade:l.inCid.value.trim(),obs:inOb.value}).then(function(r){
+    EWAuth.post({action:'mobEditar',id:e.ID_EVENTO,acao:acao,data:isoParaBr(inD.value),chegada:isoParaBr(ch),plano:pl,convoca:l.convoca(),perdiem:l.perdiem(),remob:l.remob().remob,remobSaida:l.remob().remobSaida,remobRetorno:l.remob().remobRetorno,remobProj:l.remob().remobProj,cidade:l.inCid.value.trim(),obs:inOb.value}).then(function(r){
       sv.disabled=false;cx.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Já existe um registro igual nessa data.',NAO_ENCONTRADO:'Evento não encontrado.',CANCELADO:'Evento já cancelado.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.'};
@@ -334,7 +334,7 @@ function linhaTec(nome,t,des,getSaida){
   if(ind){cvb.appendChild(el('div','mut',des?'Contrato indeterminado: entra em BDH no 1º dia útil após chegar em casa.':'Contrato indeterminado: o BDH termina no dia útil anterior à saída.'))}
   else{cvb.appendChild(el('label',null,des?'Vai desconvocar o técnico?':'Vai convocar o técnico?'));
     var cvr=el('div','plcs');
-    [['SIM','Sim'],['NAO','Não']].forEach(function(o){var b=el('button','plc'+(cvSel===o[0]?' on':''),o[1]);b.type='button';b.addEventListener('click',function(){cvSel=o[0];cvr.querySelectorAll('.plc').forEach(function(x){x.classList.toggle('on',x===b)});pdAtualiza()});cvr.appendChild(b)});
+    [['SIM','Sim'],['NAO','Não']].forEach(function(o){var b=el('button','plc'+(cvSel===o[0]?' on':''),o[1]);b.type='button';b.addEventListener('click',function(){cvSel=o[0];cvr.querySelectorAll('.plc').forEach(function(x){x.classList.toggle('on',x===b)});pdAtualiza();rmAtualiza()});cvr.appendChild(b)});
     cvb.appendChild(cvr);
     cvb.appendChild(el('div','mut',des?'Sim: desconvoca na data de chegada em casa. Não: segue convocado e entra em BDH no 1º dia útil após a chegada.':'Sim: convoca na data de saída (o BDH termina no dia útil anterior). Não: sem efeito.'));
     if(t&&!t.contrato&&!t.convoca)cvb.appendChild(el('div','mut','Contrato a conferir (RH/Chico).'))}
@@ -347,10 +347,27 @@ function linhaTec(nome,t,des,getSaida){
   }
   function temDom(){var a=getSaida(),b=inCh.value;if(!a||!b||b<a)return false;var x=new Date(a+'T00:00:00'),y=new Date(b+'T00:00:00');for(;x<=y;x.setDate(x.getDate()+1))if(x.getDay()===0)return true;return false}
   function pdAtualiza(){if(des||ind)return;pdb.style.display=(cvSel==='SIM')?'block':'none';var dom=temDom();if(pdSel==='100'&&!dom)pdSel='';Object.keys(pdBt).forEach(function(k){pdBt[k].classList.toggle('on',k===pdSel)});if(pdBt['100'])pdBt['100'].style.opacity=dom?'1':'.45'}
-  box.appendChild(cvb);box.appendChild(pdb);pdAtualiza();
+  var rmSel=String((t&&t.remob)||''),rmb=el('div'),rmBt={},rmMsg=el('div','mut',''),rmIn=el('div'),inRs=el('input'),inRr=el('input'),selRp=el('select');
+  rmb.style.display='none';
+  if(des){
+    rmb.appendChild(el('label',null,'Será remobilizado?'));
+    var rmr=el('div','plcs');
+    [['NAO','Não'],['MESMO','Sim, mesmo projeto'],['NOVO','Sim, projeto novo']].forEach(function(o){var b=el('button','plc'+(rmSel===o[0]?' on':''),o[1]);b.type='button';rmBt[o[0]]=b;b.addEventListener('click',function(){rmSel=o[0];rmAtualiza()});rmr.appendChild(b)});
+    rmb.appendChild(rmr);
+    inRs.type='date';inRr.type='date';inRs.value=(t&&t.remobSaida)||'';inRr.value=(t&&t.remobRetorno)||'';
+    rmIn.appendChild(el('label',null,'Saída de casa (programada)'));rmIn.appendChild(inRs);
+    rmIn.appendChild(el('label',null,'Chegada no projeto (programada)'));rmIn.appendChild(inRr);
+    rmIn.appendChild(el('div','mut','O BDH conta só os dias úteis em casa: termina no dia útil anterior à saída. Os dias de viagem não contam.'));
+    rmb.appendChild(rmIn);
+    selRp.appendChild(new Option('Escolha o projeto (Bloco 3)',''));
+    D.parques.filter(function(q){return q.bloco==='b3'}).forEach(function(q){selRp.appendChild(new Option(q.nome,q.nome))});
+    selRp.value=(t&&t.remobProj)||'';rmb.appendChild(selRp);
+  }
+  function rmAtualiza(){if(!des)return;var seg=(ind||cvSel==='NAO'||cvSel==='AUTO');rmb.style.display=seg?'block':'none';if(!seg)rmSel='';Object.keys(rmBt).forEach(function(k){rmBt[k].classList.toggle('on',k===rmSel)});rmIn.style.display=rmSel==='MESMO'?'block':'none';selRp.style.display=rmSel==='NOVO'?'block':'none'}
+  box.appendChild(cvb);box.appendChild(pdb);pdAtualiza();box.appendChild(rmb);rmAtualiza();
   function tempo(){var n=difDias(getSaida(),inCh.value);lt.textContent=n===null?'':(n<0?'chegada antes da saída':(n===0?'mesmo dia':n+' dia(s) de viagem'))}
   inCh.addEventListener('change',function(){tempo();pdAtualiza()});
-  return {ind:ind,convoca:function(){return ind?'':cvSel},box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:function(){tempo();pdAtualiza()},perdiem:function(){return (cvSel==='SIM'&&!ind&&!des)?pdSel:''},
+  return {ind:ind,convoca:function(){return ind?'':cvSel},box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:function(){tempo();pdAtualiza()},perdiem:function(){return (cvSel==='SIM'&&!ind&&!des)?pdSel:''},remob:function(){return des?{remob:rmSel,remobSaida:inRs.value?isoParaBr(inRs.value):'',remobRetorno:inRr.value?isoParaBr(inRr.value):'',remobProj:selRp.value}:{}},remobIso:function(){return [inRs.value,inRr.value]},
     plano:function(){return PLANOS.filter(function(x){return sel[x]}).join(' + ').toUpperCase()},
     setPlano:function(o){Object.keys(sel).forEach(function(k){delete sel[k]});plcs.querySelectorAll('.plc').forEach(function(x){var on=!!o[x.textContent];x.classList.toggle('on',on);if(on)sel[x.textContent]=1})}};
 }
@@ -400,7 +417,11 @@ function modalEvento(tipo,p,mats,sai){
       if(ch&&difDias(inD.value,ch)<0&&!erro)erro='A chegada de '+nm+' é anterior à data de saída ('+isoParaBr(inD.value)+'). Ajuste a data de saída no topo.';
       var cd=x.it.inCid.value.trim(),cvv=x.it.convoca();
       if(!x.it.ind&&!cvv&&!erro)erro='Responda se vai '+(des?'desconvocar':'convocar')+' '+nm+'.';
-      itens.push({perdiem:x.it.perdiem(),convoca:cvv,mat:mat,plano:pl,chegada:isoParaBr(ch),origem:des?cidP:cd,destino:des?cd:cidP});
+      if(des&&!erro&&(x.it.ind||cvv==='NAO')){var rr=x.it.remob(),qi=x.it.remobIso();
+        if(!rr.remob)erro='Responda se '+nm+' será remobilizado.';
+        else if(rr.remob==='MESMO'){if(!qi[0]||!qi[1])erro='Informe a saída de casa e a chegada no projeto de '+nm+'.';else if(qi[0]<=ch)erro='A saída de casa de '+nm+' precisa ser depois da chegada em casa.';else if(qi[1]<qi[0])erro='A chegada no projeto de '+nm+' não pode ser antes da saída de casa.'}
+        else if(rr.remob==='NOVO'&&!rr.remobProj)erro='Escolha o projeto novo de '+nm+' (Bloco 3).';}
+      itens.push(Object.assign(x.it.remob(),{perdiem:x.it.perdiem(),convoca:cvv,mat:mat,plano:pl,chegada:isoParaBr(ch),origem:des?cidP:cd,destino:des?cd:cidP}));
     });
     if(erro){res.textContent=erro;if(/data de saída/.test(erro)){inD.scrollIntoView({block:'center'});inD.focus()}return}
     var obs=inOb.value.trim();
@@ -410,7 +431,7 @@ function modalEvento(tipo,p,mats,sai){
       ok.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.',OBS_OBRIGATORIA:'Escreva a observação.',PROJETO:'Projeto não informado.'};
-        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',ENVIADO:'já enviado pelo RH',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
+        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',ENVIADO:'já enviado pelo RH',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',REMOB:'remobilização inválida (confira as datas ou o projeto)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
         res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
       res.textContent=r.simulacao?('Simulação: '+r.previa+' registro(s) validado(s), nada foi gravado.'):(r.gravados+' registro(s) gravado(s).');
       if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
