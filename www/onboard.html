@@ -384,7 +384,7 @@ function indicados(v){if(!v)return{fal:0,emProc:0,alvo:0,need:0,rec:[],pool:[],e
  const L=CURR.filter(c=>!bloq(c)).map(c=>({c,sc:score(c,v)}));
  /* 19/12/2026 (Robson): currículo novo (até 7 dias) e quem respondeu o questionário vêm antes; respondeu o questionário entra como opção mesmo com nota < 50 */
  const tier=c=>(c.dias!=null&&c.dias<=7?1:0)+(c.q?1:0);
- L.sort((a,b)=>(b.c.espera?1:0)-(a.c.espera?1:0)||tier(b.c)-tier(a.c)||(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp||((b.c.marc||[]).includes(v.id)?1:0)-((a.c.marc||[]).includes(v.id)?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
+ L.sort((a,b)=>(b.c.espera?1:0)-(a.c.espera?1:0)||(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||tier(b.c)-tier(a.c)||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp||((b.c.marc||[]).includes(v.id)?1:0)-((a.c.marc||[]).includes(v.id)?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
  const fal=Math.max(0,v.qtd-cnt(v.id,4)),emProc=CURR.filter(c=>c.v===v.id&&c.e>=0&&c.e<4&&!c.d).length,alvo=10*fal,
   /* 23/12/2026 (Robson): "aprovado em espera" NAO e indicado de novo para entrevista (ja entrevistou); so entra na lista "esp", usada por promoverEspera (vai direto para a diretoria). */
   servePool=x=>x.sc&&(x.sc.s>=50||x.c.q)&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id),
@@ -1356,18 +1356,29 @@ async function waLer(linha){const it=REC.find(x=>x.linha===linha);if(!it)return;
 async function waDescarta(linha){if(!confirm('Descartar este currículo do WhatsApp? O arquivo é apagado e não entra no banco.'))return;
  const r=await EWAuth.post({action:'onboardRecebidoFim',linha:linha,resultado:'DESCARTADO'}).catch(()=>null);if(r&&r.ok){REC=REC.filter(x=>x.linha!==linha);go(atual)}else alert('Não consegui descartar. Tente de novo.')}
 /* ---------- Indicadores mensais: planilha base (histórico) até o primeiro registro do portal; depois, só o que o portal registra ---------- */
+/* 26/12/2026 (Robson): avanço dia a dia dos currículos recebidos no mês, por canal, para conferir se as automações estão rodando */
+function cvDia(a,m){
+ const ch=p=>{const s=String(p.cnl||'').toUpperCase()||String((p.raw&&p.raw.origem)||'').toUpperCase();return /E-?MAIL/.test(s)?1:/WHATSAPP/.test(s)?2:3};
+ const nd=new Date(a,m+1,0).getDate(),hj=new Date(),ult=(hj.getFullYear()===a&&hj.getMonth()===m)?hj.getDate():nd,SD=['dom','seg','ter','qua','qui','sex','sáb'];
+ const L=Array.from({length:nd},()=>[0,0,0,0]);
+ PEOPLE.forEach(p=>{const x=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(p.insc||''));if(x&&+x[3]===a&&+x[2]-1===m){const r=L[+x[1]-1];if(r){r[0]++;r[ch(p)]++}}});
+ const mx=Math.max(1,...L.map(r=>r[0]));let tot=0;L.forEach(r=>tot+=r[0]);
+ let rows='';for(let d=ult;d>=1;d--){const r=L[d-1],w=new Date(a,m,d).getDay(),util=w>0&&w<6,hoje=(hj.getFullYear()===a&&hj.getMonth()===m&&hj.getDate()===d);
+  rows+=`<tr style="${hoje?'background:var(--gelo)':!r[0]&&util?'background:#fff4f4':''}"><td><b>${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')}</b> <small style="color:var(--cinza)">${SD[w]}</small></td><td><b>${r[0]||'—'}</b></td><td>${r[1]||'—'}</td><td>${r[2]||'—'}</td><td>${r[3]||'—'}</td><td style="min-width:110px"><div class="bar"><i style="width:${Math.round(100*r[0]/mx)}%"></i></div></td></tr>`}
+ return `<div class="card" style="margin:16px 0;overflow-x:auto"><h3 style="color:var(--noite);margin-bottom:8px">Currículos recebidos dia a dia · ${MESES[m]}/${a} <small style="color:var(--cinza);font-weight:400">(total do mês: ${tot})</small></h3><table><tr><th>Dia</th><th>Total</th><th>E-mail</th><th>Chico</th><th>Portal/outros</th><th></th></tr>${rows}</table><small style="color:var(--cinza)">Conta pela data de inscrição no banco. Dia útil zerado (fundo vermelho) = conferir se a automação daquele canal rodou.</small></div>`}
 function indMes(){
- const mk=()=>({cv:Array(12).fill(0),vg:Array(12).fill(0),rh:Array(12).fill(0),tc:Array(12).fill(0),ct:Array(12).fill(0),cc:Array(12).fill(0),ds:Array(12).fill(0),mot:{}}),R={},g=a=>R[a]||(R[a]=mk());
+ const mk=()=>({cv:Array(12).fill(0),cve:Array(12).fill(0),cvc:Array(12).fill(0),cvp:Array(12).fill(0),vg:Array(12).fill(0),rh:Array(12).fill(0),tc:Array(12).fill(0),ct:Array(12).fill(0),cc:Array(12).fill(0),ds:Array(12).fill(0),mot:{}}),R={},g=a=>R[a]||(R[a]=mk());
  const qv=id=>{const v=VAGAS.find(x=>x.id===id);return v&&v.qtd>0?v.qtd:1};
  const dp=s=>{const m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(s||''));return m?{a:+m[3],m:+m[2]-1,k:(+m[3])*372+(+m[2]-1)*31+(+m[1]),txt:m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3]}:null};
  const evs=EVT.map(e=>Object.assign({},e,{x:dp(e.dh)})).filter(e=>e.x),corte=evs.length?evs.reduce((a,e)=>e.x.k<a.k?e.x:a,evs[0].x):null;
  const dsMot=e=>{const d=String(e.d||'');if(e.t==='CONVITE_NAO')return'Recusou o convite';if(e.t==='RETIRADO'){if(/^Sem resposta ao convite/.test(d))return'Sem resposta';if(/^Candidato desistiu desta vaga/.test(d))return'Motivo não informado';const m=/^Desistência do candidato:\s*(.*)$/.exec(d);return m?m[1]:null}
   if(/^DESISTIU/.test(d)||e.t==='DESISTIU'){const x=d.replace(/^DESISTIU\s*·?\s*/,'').replace(/\s*\(.*\)\s*$/,'').trim();return x||'Motivo não informado'}return null};
  const eng=new Set(evs.filter(e=>e.t==='VAGA_CANCELADA'&&/engano/i.test(e.d||'')).map(e=>e.v));
- evs.forEach(e=>{const t=g(e.x.a),m=e.x.m;if(e.t==='CV_RECEBIDO')t.cv[m]++;else if(e.t==='VAGA_ABERTA'){if(!eng.has(e.v))t.vg[m]+=qv(e.v)}else if(e.t==='ENTREVISTA_RH')t.rh[m]++;else if(e.t==='ENTREVISTA_TEC')t.tc[m]++;else if(e.t==='CONTRATACAO_FINALIZADA')t.ct[m]++;else if(e.t==='VAGA_CANCELADA'){if(!/engano/i.test(e.d||''))t.cc[m]++}
+ evs.forEach(e=>{const t=g(e.x.a),m=e.x.m;if(e.t==='CV_RECEBIDO'){/* 26/12/2026: currículos recebidos passam a ser contados pelo banco (data de inscrição), por canal; o evento não conta mais */}else if(e.t==='VAGA_ABERTA'){if(!eng.has(e.v))t.vg[m]+=qv(e.v)}else if(e.t==='ENTREVISTA_RH')t.rh[m]++;else if(e.t==='ENTREVISTA_TEC')t.tc[m]++;else if(e.t==='CONTRATACAO_FINALIZADA')t.ct[m]++;else if(e.t==='VAGA_CANCELADA'){if(!/engano/i.test(e.d||''))t.cc[m]++}
   if(e.t!=='VAGA_CANCELADA'&&e.t!=='VAGA_ABERTA'){const mo=dsMot(e);if(mo){t.ds[m]++;t.mot[mo]=(t.mot[mo]||0)+1}}});
  const hist=(s,c)=>{const d=dp(s);if(!d||(corte&&d.k>=corte.k))return;g(d.a)[c][d.m]++};
- PEOPLE.forEach(p=>{hist(p.insc,'cv');hist(p.rh,'rh');hist(p.tec,'tc')});
+ const cvCh=p=>{const s=String(p.cnl||'').toUpperCase()||String((p.raw&&p.raw.origem)||'').toUpperCase();return /E-?MAIL/.test(s)?'cve':/WHATSAPP/.test(s)?'cvc':'cvp'};
+ PEOPLE.forEach(p=>{const d=dp(p.insc);if(d){const t=g(d.a);t.cv[d.m]++;t[cvCh(p)][d.m]++}hist(p.rh,'rh');hist(p.tec,'tc')});
  const comEv=new Set(evs.filter(e=>e.t==='VAGA_ABERTA').map(e=>e.v));
  VAGAS.forEach(v=>{if(!comEv.has(v.id)&&!eng.has(v.id)){const d=dp(v.aberta);if(d)g(d.a).vg[d.m]+=qv(v.id)}});
  return{R,corte:corte?corte.txt:null,comData:PEOPLE.filter(p=>dp(p.insc)).length}}
@@ -1539,14 +1550,15 @@ cv:()=>{
  <div style="position:sticky;top:76px"><div class="card" style="margin-bottom:14px"><div class="lab">Banco de currículos hoje</div>
  <div style="font-size:22px;font-weight:700;margin:6px 0">${CURR.length} <span style="font-size:13px;font-weight:400;color:var(--cinza)">cadastrados · ${CURR.filter(c=>!bloq(c)).length} disponíveis</span></div>
  <table style="margin-top:8px"><tr><th>Origem</th><th>Qtd</th></tr>${top.map(o=>`<tr><td>${escH(o[0])}</td><td>${o[1]}</td></tr>`).join('')||'<tr><td colspan=2>Sem dados.</td></tr>'}</table></div></div></div>`},
-indic:()=>{const X=indMes(),D=X.R[iy]||{cv:Array(12).fill(0),vg:Array(12).fill(0),rh:Array(12).fill(0),tc:Array(12).fill(0),ct:Array(12).fill(0),cc:Array(12).fill(0),ds:Array(12).fill(0),mot:{}},sum=a=>a.reduce((s,x)=>s+(x||0),0),hoje=new Date(),mc=iy===hoje.getFullYear()?hoje.getMonth():-1;
- const S=[['cv','Currículos recebidos','#7fa8c4'],['vg','Vagas abertas (posições)','#2FCB8C'],['rh','Entrevistas RH','#4aa3df'],['tc','Entrevistas técnicas','#F2B84B'],['ct','Contratações finalizadas','#1f9d6b'],['cc','Vagas canceladas','#ff6b6b'],['ds','Desistências','#b085f5']];
+indic:()=>{const X=indMes(),D=X.R[iy]||{cv:Array(12).fill(0),cve:Array(12).fill(0),cvc:Array(12).fill(0),cvp:Array(12).fill(0),vg:Array(12).fill(0),rh:Array(12).fill(0),tc:Array(12).fill(0),ct:Array(12).fill(0),cc:Array(12).fill(0),ds:Array(12).fill(0),mot:{}},sum=a=>a.reduce((s,x)=>s+(x||0),0),hoje=new Date(),mc=iy===hoje.getFullYear()?hoje.getMonth():-1;
+ const S=[['cv','Currículos recebidos','#7fa8c4'],['cve','↳ por e-mail','#4aa3df'],['cvc','↳ pelo Chico (WhatsApp)','#2FCB8C'],['cvp','↳ portal / indicação / outros','#b0b8c4'],['vg','Vagas abertas (posições)','#2FCB8C'],['rh','Entrevistas RH','#4aa3df'],['tc','Entrevistas técnicas','#F2B84B'],['ct','Contratações finalizadas','#1f9d6b'],['cc','Vagas canceladas','#ff6b6b'],['ds','Desistências','#b085f5']];
  const mx=Math.max(1,...S.map(([k])=>Math.max(...D[k])));
  const aCont=VAGAS.reduce((a,v)=>a+Math.max(0,v.qtd-cnt(v.id,4)),0),mot=Object.entries(D.mot||{}).sort((a,b)=>b[1]-a[1]),totDs=mot.reduce((a,x)=>a+x[1],0),mSel=(typeof im==='number'?im:(mc>=0?mc:0));
  return head('1 · Seleção','Indicadores','Currículos, vagas, entrevistas, contratações, cancelamentos e desistências por mês.')
  +selInd()+`<div class="row" style="margin-bottom:14px"><button class="btn ${iy===2026?'':'sec'}" onclick="setY(2026)">2026</button><button class="btn ${iy===2027?'':'sec'}" onclick="setY(2027)">2027</button><select onchange="im=+this.value;go('indic')" style="margin-left:10px">${MESES.map((m,i)=>`<option value="${i}" ${i===mSel?'selected':''}>${m}/${iy}</option>`).join('')}</select></div>
- <div class="card" style="margin-bottom:16px"><h3 style="color:var(--noite);margin-bottom:10px">${MESES[mSel]}/${iy}</h3><div class="kpis">${S.map(([k,l],n)=>kp(D[k][mSel]||0,l,n===4?'a':n===5||n===6?'w':'')).join('')}${kp(aCont,'Posições a contratar (agora)','w')}</div></div>
- <div class="lab" style="margin:4px 0 6px">No ano ${iy}</div><div class="kpis">${S.map(([k,l],n)=>kp(sum(D[k]),l,n===4?'a':n===5||n===6?'w':'')).join('')}</div>
+ <div class="card" style="margin-bottom:16px"><h3 style="color:var(--noite);margin-bottom:10px">${MESES[mSel]}/${iy}</h3><div class="kpis">${S.map(([k,l])=>kp(D[k][mSel]||0,l,k==='ct'?'a':k==='cc'||k==='ds'?'w':'')).join('')}${kp(aCont,'Posições a contratar (agora)','w')}</div></div>
+ <div class="lab" style="margin:4px 0 6px">No ano ${iy}</div><div class="kpis">${S.map(([k,l])=>kp(sum(D[k]),l,k==='ct'?'a':k==='cc'||k==='ds'?'w':'')).join('')}</div>
+ ${cvDia(iy,mSel)}
  <div class="card" style="margin-bottom:16px"><h3 style="color:var(--noite);margin-bottom:8px">Desistências do candidato: principais motivos (${iy})</h3>${totDs?`<table><tr><th>Motivo</th><th>Qtd</th><th>%</th></tr>${mot.map(([m,q])=>`<tr><td>${m}</td><td>${q}</td><td><b>${Math.round(100*q/totDs)}%</b><div class="bar" style="width:90px;margin-top:3px"><i style="width:${Math.round(100*q/totDs)}%"></i></div></td></tr>`).join('')}</table><small style="color:var(--cinza)">Só desistência do lado do candidato, registrada no portal. Total: ${totDs}.</small>`:'<div style="color:var(--cinza);font-size:13px">Ainda sem desistências registradas no portal neste ano. O motivo passa a ser pedido ao registrar a desistência.</div>'}</div>
  <div class="card" style="margin-bottom:16px"><h3 style="color:var(--noite);margin-bottom:10px">Por mês</h3>
  <div style="display:flex;gap:6px;align-items:flex-end;height:170px;overflow-x:auto">${MESES.map((m,i)=>`<div style="flex:1;min-width:58px;text-align:center"><div style="display:flex;gap:2px;align-items:flex-end;height:140px;justify-content:center">${S.map(([k,l,c])=>`<i title="${l}: ${D[k][i]}" style="width:7px;background:${c};height:${D[k][i]/mx*140}px;border-radius:3px 3px 0 0"></i>`).join('')}</div><small class="m" style="font-size:10px;font-weight:${i===mc?800:600};color:${i===mc?'var(--extreme)':'var(--cinza)'}">${m}</small></div>`).join('')}</div>
