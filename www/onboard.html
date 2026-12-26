@@ -2069,9 +2069,11 @@ V.convoc=function(){setTimeout(cvcLista,0);
 function cvcVazio(t){return '<div style="border:2px dashed var(--borda,#cfd8e3);border-radius:12px;padding:20px;text-align:center;color:var(--cinza)">'+t+'</div>'}
 function cvcCard(e,i){
  return '<div style="border:1px solid #cfdde8;border-radius:12px;padding:12px;margin-bottom:10px"><div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start"><div><b>'+escH(e.nome_doc||e.nome)+'</b> <span style="color:var(--cinza)">· mat. '+escH(e.mat)+'</span><br><small>'+escH(e.parque)+' / '+escH(e.uf||'sem UF')+' · '+(cvcConv(e)?'início ':'fim ')+escH(e.data_efeito)+'</small>'+(cvcConv(e)?'<br><small>Per diem extra: <b>'+escH(cvcPerd(e))+'</b></small>':'')+'<br><small style="color:var(--cinza)">Logística: '+escH(e.confirmado_por||'—')+' · '+escH(e.confirmado_em||'')+'</small></div><div style="text-align:right"><span class="chip '+(e.estado==='CONFIRMADO_RH'?'ok':'at')+'">'+escH(CVC_ESTL[e.estado]||e.estado)+'</span><br><button class="btn" style="margin-top:8px" onclick="cvcAbrir('+i+')">Conferir</button></div></div></div>'}
+function cvcPostR(a,d){return cvcPost(a,d).then(function(r){if(r&&r.motivo==='SEM_REDE')return new Promise(function(ok){setTimeout(function(){ok(cvcPost(a,d))},2500)});return r})}
 function cvcLista(){var a=document.getElementById('cvcLC');if(!a)return;
- cvcPost('convocLista',{}).then(function(r){a=document.getElementById('cvcLC');if(!a)return;
-  var d=document.getElementById('cvcLD'),rc=document.getElementById('cvcLR');
+ cvcPostR('convocSync',{}).then(function(s){CVC.syncErro=!(s&&s.ok&&s.sync&&!s.sync.erro);return cvcPostR('convocLista',{})}).then(function(r){a=document.getElementById('cvcLC');if(!a)return;
+  var d=document.getElementById('cvcLD'),rc=document.getElementById('cvcLR'),tp=document.getElementById('cvcTop');
+  if(tp)tp.innerHTML=CVC.syncErro?'<div class="note" style="border-left:4px solid var(--alerta);margin-bottom:12px">Não consegui atualizar a partir da Mob/Desmob agora. Mostrando o último estado salvo; tento de novo em instantes.</div>':'';
   if(!r||!r.ok){var m=cvcMsg(r);a.textContent=m;d.textContent=m;return}
   CVC.itens=r.itens||[];CVC.rec=r.recentes||[];CVC.carga=r.carga||42;CVC.local=r.local||'Olinda';
   var c='',x='',nc=0,nd=0;CVC.itens.forEach(function(e,i){if(cvcConv(e)){c+=cvcCard(e,i);nc++}else{x+=cvcCard(e,i);nd++}});
