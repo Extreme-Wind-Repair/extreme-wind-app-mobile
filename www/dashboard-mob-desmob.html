@@ -224,7 +224,7 @@ function modalEditar(e){
   c.appendChild(el('div','mut',e.PROJETO+(prog(e)?' · programado':'')));
   c.appendChild(el('label',null,'Data de saída'));
   var inD=el('input');inD.type='date';inD.value=brParaIso(e.DATA);c.appendChild(inD);
-  var l=linhaTec(nm,{municipio:des?e.DESTINO:e.ORIGEM,uf:''},des,function(){return inD.value});
+  var l=linhaTec(nm,{municipio:des?e.DESTINO:e.ORIGEM,uf:'',convoca:String(e.CONVOCA||'')},des,function(){return inD.value});
   var o={};String(e.PLANO||'').split('+').forEach(function(x){PLANOS.forEach(function(y){if(y.toUpperCase()===x.trim())o[y]=1})});
   l.setPlano(o);l.inCh.value=brParaIso(e.CHEGADA);l.inCh.min=inD.value;l.tempo();
   inD.addEventListener('change',function(){l.inCh.min=inD.value;l.tempo()});
@@ -242,7 +242,7 @@ function modalEditar(e){
       if(ch&&difDias(inD.value,ch)<0){res.textContent='A chegada é anterior à data de saída ('+isoParaBr(inD.value)+').';return}
     }
     sv.disabled=true;cx.disabled=true;res.textContent='Enviando…';
-    EWAuth.post({action:'mobEditar',id:e.ID_EVENTO,acao:acao,data:isoParaBr(inD.value),chegada:isoParaBr(ch),plano:pl,cidade:l.inCid.value.trim(),obs:inOb.value}).then(function(r){
+    EWAuth.post({action:'mobEditar',id:e.ID_EVENTO,acao:acao,data:isoParaBr(inD.value),chegada:isoParaBr(ch),plano:pl,convoca:l.convoca(),cidade:l.inCid.value.trim(),obs:inOb.value}).then(function(r){
       sv.disabled=false;cx.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Já existe um registro igual nessa data.',NAO_ENCONTRADO:'Evento não encontrado.',CANCELADO:'Evento já cancelado.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.'};
@@ -281,6 +281,7 @@ function brParaIso(v){var m=String(v||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);r
 function difDias(a,b){if(!a||!b)return null;return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)}
 function cid(c,u){c=String(c||'').trim();u=String(u||'').trim();return c?(u?c+'/'+u:c):''}
 function linhaTec(nome,t,des,getSaida){
+  var ind=!!t&&(String(t.contrato||'').toUpperCase()==='INDETERMINADO'||t.convoca==='AUTO'),cvSel=(t&&(t.convoca==='SIM'||t.convoca==='NAO'))?t.convoca:'';
   var box=el('div','trow'),tn=el('div','tn'),lt=el('span',null,'');
   tn.appendChild(el('div',null,nome));tn.appendChild(lt);box.appendChild(tn);
   var sel={},plcs=el('div','plcs');
@@ -301,9 +302,18 @@ function linhaTec(nome,t,des,getSaida){
   d2.appendChild(el('label',null,des?'Destino (casa do técnico)':'Origem (casa do técnico)'));
   var inCid=el('input');inCid.maxLength=60;inCid.value=cid(t&&t.municipio,t&&t.uf);d2.appendChild(inCid);
   g.appendChild(d1);g.appendChild(d2);box.appendChild(g);
+  var cvb=el('div','cvq');
+  if(ind){cvb.appendChild(el('div','mut',des?'Contrato indeterminado: entra em BDH no 1º dia útil após chegar em casa.':'Contrato indeterminado: o BDH termina no dia útil anterior à saída.'))}
+  else{cvb.appendChild(el('label',null,des?'Vai desconvocar o técnico?':'Vai convocar o técnico?'));
+    var cvr=el('div','plcs');
+    [['SIM','Sim'],['NAO','Não']].forEach(function(o){var b=el('button','plc'+(cvSel===o[0]?' on':''),o[1]);b.type='button';b.addEventListener('click',function(){cvSel=o[0];cvr.querySelectorAll('.plc').forEach(function(x){x.classList.toggle('on',x===b)})});cvr.appendChild(b)});
+    cvb.appendChild(cvr);
+    cvb.appendChild(el('div','mut',des?'Sim: desconvoca na data de chegada em casa. Não: segue convocado e entra em BDH no 1º dia útil após a chegada.':'Sim: convoca na data de saída (o BDH termina no dia útil anterior). Não: sem efeito.'));
+    if(t&&!t.contrato&&!t.convoca)cvb.appendChild(el('div','mut','Contrato a conferir (RH/Chico).'))}
+  box.appendChild(cvb);
   function tempo(){var n=difDias(getSaida(),inCh.value);lt.textContent=n===null?'':(n<0?'chegada antes da saída':(n===0?'mesmo dia':n+' dia(s) de viagem'))}
   inCh.addEventListener('change',tempo);
-  return {box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:tempo,
+  return {ind:ind,convoca:function(){return ind?'':cvSel},box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:tempo,
     plano:function(){return PLANOS.filter(function(x){return sel[x]}).join(' + ').toUpperCase()},
     setPlano:function(o){Object.keys(sel).forEach(function(k){delete sel[k]});plcs.querySelectorAll('.plc').forEach(function(x){var on=!!o[x.textContent];x.classList.toggle('on',on);if(on)sel[x.textContent]=1})}};
 }
@@ -349,8 +359,9 @@ function modalEvento(tipo,p,mats,sai){
       if(des&&!ch&&!erro)erro='Falta a data de chegada em casa de '+nm+'.';
       if(des&&!pl&&!erro)erro='Falta o plano de viagem de '+nm+'.';
       if(ch&&difDias(inD.value,ch)<0&&!erro)erro='A chegada de '+nm+' é anterior à data de saída ('+isoParaBr(inD.value)+'). Ajuste a data de saída no topo.';
-      var cd=x.it.inCid.value.trim();
-      itens.push({mat:mat,plano:pl,chegada:isoParaBr(ch),origem:des?cidP:cd,destino:des?cd:cidP});
+      var cd=x.it.inCid.value.trim(),cvv=x.it.convoca();
+      if(!x.it.ind&&!cvv&&!erro)erro='Responda se vai '+(des?'desconvocar':'convocar')+' '+nm+'.';
+      itens.push({convoca:cvv,mat:mat,plano:pl,chegada:isoParaBr(ch),origem:des?cidP:cd,destino:des?cd:cidP});
     });
     if(erro){res.textContent=erro;if(/data de saída/.test(erro)){inD.scrollIntoView({block:'center'});inD.focus()}return}
     var obs=inOb.value.trim();
@@ -360,7 +371,7 @@ function modalEvento(tipo,p,mats,sai){
       ok.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.',OBS_OBRIGATORIA:'Escreva a observação.',PROJETO:'Projeto não informado.'};
-        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
+        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
         res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
       res.textContent=r.simulacao?('Simulação: '+r.previa+' registro(s) validado(s), nada foi gravado.'):(r.gravados+' registro(s) gravado(s).');
       if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
