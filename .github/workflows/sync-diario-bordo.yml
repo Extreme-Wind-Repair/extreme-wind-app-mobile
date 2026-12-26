@@ -1,0 +1,35 @@
+name: Diario de Bordo (espelho)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true = so le e mostra contagens; false = grava no Diario"
+        default: "true"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diario-bordo
+  cancel-in-progress: false
+
+jobs:
+  espelho:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Espelhar eventos no Diario de Bordo
+        run: python tools/sync_diario_bordo.py
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'true' }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          DROPBOX_WRITE_REFRESH_TOKEN: ${{ secrets.DROPBOX_WRITE_REFRESH_TOKEN }}
+          PORTAL_STATUS_URL: ${{ secrets.PORTAL_STATUS_URL }}
+          PORTAL_STATUS_KEY: ${{ secrets.PORTAL_STATUS_KEY }}
