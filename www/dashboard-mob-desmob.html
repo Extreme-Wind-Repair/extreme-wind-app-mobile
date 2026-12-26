@@ -212,7 +212,7 @@ function painelConfirma(){
   ev.slice(0,40).forEach(function(e){
     var row=el('div');row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #9CC7E8';
     var nm=nomeDe(e.MAT)||('mat. '+e.MAT);
-    var tx=el('div',null,(e.TIPO_RH||'')+' · '+nm+' ('+e.MAT+') · '+(e.PROJETO||'')+(e.UF?' · '+e.UF:'')+' · '+(e.DATA_EFEITO||''));tx.style.flex='1';row.appendChild(tx);
+    var tx=el('div',null,(e.TIPO_RH||'')+' · '+nm+' ('+e.MAT+') · '+(e.PROJETO||'')+(e.UF?' · '+e.UF:'')+' · '+(e.DATA_EFEITO||'')+(e.PERDIEM_EXTRA?' · per diem +'+e.PERDIEM_EXTRA+'%':''));tx.style.flex='1';row.appendChild(tx);
     if(e.STATUS_RH==='CONFIRMADO'){row.appendChild(el('span','mut','Confirmado por '+(e.CONFIRMADO_POR||'')+' em '+(e.CONFIRMADO_EM||'')+' · aguarda RH'))}
     else if(vence(e)){
       if(D.podeConfirmar){var bt=el('button','btn','Confirmar');bt.addEventListener('click',function(){bt.disabled=true;EWAuth.post({action:'mobConfirmar',id:e.ID_EVENTO}).then(function(r){if(r&&r.ok){carregar();return}bt.disabled=false;var mm={NEGADO:'Só Robson, João Diniz ou Sandoval confirmam.',AINDA_NAO:'Ainda não chegou a data de efeito.',STATUS:'O status mudou. Atualize a página.',NAO_ENCONTRADO:'Registro não encontrado.',SESSAO:'Sessão expirada.'};msg.textContent=mm[r&&r.motivo]||'Não foi possível confirmar agora.'}).catch(function(){bt.disabled=false;msg.textContent='Não foi possível confirmar agora.'})});row.appendChild(bt)}
@@ -251,7 +251,7 @@ function modalEditar(e){
   c.appendChild(el('div','mut',e.PROJETO+(prog(e)?' · programado':'')));
   c.appendChild(el('label',null,'Data de saída'));
   var inD=el('input');inD.type='date';inD.value=brParaIso(e.DATA);c.appendChild(inD);
-  var l=linhaTec(nm,{municipio:des?e.DESTINO:e.ORIGEM,uf:'',convoca:String(e.CONVOCA||'')},des,function(){return inD.value});
+  var l=linhaTec(nm,{municipio:des?e.DESTINO:e.ORIGEM,uf:'',convoca:String(e.CONVOCA||''),perdiem:String(e.PERDIEM_EXTRA||'')},des,function(){return inD.value});
   var o={};String(e.PLANO||'').split('+').forEach(function(x){PLANOS.forEach(function(y){if(y.toUpperCase()===x.trim())o[y]=1})});
   l.setPlano(o);l.inCh.value=brParaIso(e.CHEGADA);l.inCh.min=inD.value;l.tempo();
   inD.addEventListener('change',function(){l.inCh.min=inD.value;l.tempo()});
@@ -269,7 +269,7 @@ function modalEditar(e){
       if(ch&&difDias(inD.value,ch)<0){res.textContent='A chegada é anterior à data de saída ('+isoParaBr(inD.value)+').';return}
     }
     sv.disabled=true;cx.disabled=true;res.textContent='Enviando…';
-    EWAuth.post({action:'mobEditar',id:e.ID_EVENTO,acao:acao,data:isoParaBr(inD.value),chegada:isoParaBr(ch),plano:pl,convoca:l.convoca(),cidade:l.inCid.value.trim(),obs:inOb.value}).then(function(r){
+    EWAuth.post({action:'mobEditar',id:e.ID_EVENTO,acao:acao,data:isoParaBr(inD.value),chegada:isoParaBr(ch),plano:pl,convoca:l.convoca(),perdiem:l.perdiem(),cidade:l.inCid.value.trim(),obs:inOb.value}).then(function(r){
       sv.disabled=false;cx.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Já existe um registro igual nessa data.',NAO_ENCONTRADO:'Evento não encontrado.',CANCELADO:'Evento já cancelado.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.'};
@@ -309,7 +309,7 @@ function difDias(a,b){if(!a||!b)return null;return Math.round((new Date(b+'T12:0
 function cid(c,u){c=String(c||'').trim();u=String(u||'').trim();return c?(u?c+'/'+u:c):''}
 function cidHist(mat){mat=String(mat||'');if(!mat)return '';var ev=D.eventos||[];for(var i=ev.length-1;i>=0;i--){var x=ev[i];if(String(x.MAT)!==mat||x.TIPO==='CANCEL')continue;var c=String((x.TIPO==='DESMOB'?x.DESTINO:x.ORIGEM)||'').trim();if(c)return c}return ''}
 function linhaTec(nome,t,des,getSaida){
-  var ind=!!t&&(String(t.contrato||'').toUpperCase()==='INDETERMINADO'||t.convoca==='AUTO'),cvSel=(t&&(t.convoca==='SIM'||t.convoca==='NAO'))?t.convoca:'';
+  var ind=!!t&&(String(t.contrato||'').toUpperCase()==='INDETERMINADO'||t.convoca==='AUTO'),cvSel=(t&&(t.convoca==='SIM'||t.convoca==='NAO'))?t.convoca:'',pdSel=String((t&&t.perdiem)||'');
   var box=el('div','trow'),tn=el('div','tn'),lt=el('span',null,'');
   tn.appendChild(el('div',null,nome));tn.appendChild(lt);box.appendChild(tn);
   var sel={},plcs=el('div','plcs');
@@ -334,14 +334,23 @@ function linhaTec(nome,t,des,getSaida){
   if(ind){cvb.appendChild(el('div','mut',des?'Contrato indeterminado: entra em BDH no 1º dia útil após chegar em casa.':'Contrato indeterminado: o BDH termina no dia útil anterior à saída.'))}
   else{cvb.appendChild(el('label',null,des?'Vai desconvocar o técnico?':'Vai convocar o técnico?'));
     var cvr=el('div','plcs');
-    [['SIM','Sim'],['NAO','Não']].forEach(function(o){var b=el('button','plc'+(cvSel===o[0]?' on':''),o[1]);b.type='button';b.addEventListener('click',function(){cvSel=o[0];cvr.querySelectorAll('.plc').forEach(function(x){x.classList.toggle('on',x===b)})});cvr.appendChild(b)});
+    [['SIM','Sim'],['NAO','Não']].forEach(function(o){var b=el('button','plc'+(cvSel===o[0]?' on':''),o[1]);b.type='button';b.addEventListener('click',function(){cvSel=o[0];cvr.querySelectorAll('.plc').forEach(function(x){x.classList.toggle('on',x===b)});pdAtualiza()});cvr.appendChild(b)});
     cvb.appendChild(cvr);
     cvb.appendChild(el('div','mut',des?'Sim: desconvoca na data de chegada em casa. Não: segue convocado e entra em BDH no 1º dia útil após a chegada.':'Sim: convoca na data de saída (o BDH termina no dia útil anterior). Não: sem efeito.'));
     if(t&&!t.contrato&&!t.convoca)cvb.appendChild(el('div','mut','Contrato a conferir (RH/Chico).'))}
-  box.appendChild(cvb);
+  var pdb=el('div'),pdBt={},pdMsg=el('div','mut','');pdb.style.display='none';
+  if(!des&&!ind){
+    pdb.appendChild(el('label',null,'Per diem extra (opcional)'));
+    var pdr=el('div','plcs');
+    [['','Nenhum'],['50','50%'],['100','100%']].forEach(function(o){var b=el('button','plc'+(pdSel===o[0]?' on':''),o[1]);b.type='button';pdBt[o[0]]=b;b.addEventListener('click',function(){if(o[0]==='100'&&!temDom()){pdMsg.textContent='100% só quando a viagem passa por um domingo. Informe a chegada.';return}pdMsg.textContent='';pdSel=o[0];pdAtualiza()});pdr.appendChild(b)});
+    pdb.appendChild(pdr);pdb.appendChild(pdMsg);
+  }
+  function temDom(){var a=getSaida(),b=inCh.value;if(!a||!b||b<a)return false;var x=new Date(a+'T00:00:00'),y=new Date(b+'T00:00:00');for(;x<=y;x.setDate(x.getDate()+1))if(x.getDay()===0)return true;return false}
+  function pdAtualiza(){if(des||ind)return;pdb.style.display=(cvSel==='SIM')?'block':'none';var dom=temDom();if(pdSel==='100'&&!dom)pdSel='';Object.keys(pdBt).forEach(function(k){pdBt[k].classList.toggle('on',k===pdSel)});if(pdBt['100'])pdBt['100'].style.opacity=dom?'1':'.45'}
+  box.appendChild(cvb);box.appendChild(pdb);pdAtualiza();
   function tempo(){var n=difDias(getSaida(),inCh.value);lt.textContent=n===null?'':(n<0?'chegada antes da saída':(n===0?'mesmo dia':n+' dia(s) de viagem'))}
-  inCh.addEventListener('change',tempo);
-  return {ind:ind,convoca:function(){return ind?'':cvSel},box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:tempo,
+  inCh.addEventListener('change',function(){tempo();pdAtualiza()});
+  return {ind:ind,convoca:function(){return ind?'':cvSel},box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:function(){tempo();pdAtualiza()},perdiem:function(){return (cvSel==='SIM'&&!ind&&!des)?pdSel:''},
     plano:function(){return PLANOS.filter(function(x){return sel[x]}).join(' + ').toUpperCase()},
     setPlano:function(o){Object.keys(sel).forEach(function(k){delete sel[k]});plcs.querySelectorAll('.plc').forEach(function(x){var on=!!o[x.textContent];x.classList.toggle('on',on);if(on)sel[x.textContent]=1})}};
 }
@@ -391,7 +400,7 @@ function modalEvento(tipo,p,mats,sai){
       if(ch&&difDias(inD.value,ch)<0&&!erro)erro='A chegada de '+nm+' é anterior à data de saída ('+isoParaBr(inD.value)+'). Ajuste a data de saída no topo.';
       var cd=x.it.inCid.value.trim(),cvv=x.it.convoca();
       if(!x.it.ind&&!cvv&&!erro)erro='Responda se vai '+(des?'desconvocar':'convocar')+' '+nm+'.';
-      itens.push({convoca:cvv,mat:mat,plano:pl,chegada:isoParaBr(ch),origem:des?cidP:cd,destino:des?cd:cidP});
+      itens.push({perdiem:x.it.perdiem(),convoca:cvv,mat:mat,plano:pl,chegada:isoParaBr(ch),origem:des?cidP:cd,destino:des?cd:cidP});
     });
     if(erro){res.textContent=erro;if(/data de saída/.test(erro)){inD.scrollIntoView({block:'center'});inD.focus()}return}
     var obs=inOb.value.trim();
@@ -401,7 +410,7 @@ function modalEvento(tipo,p,mats,sai){
       ok.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.',OBS_OBRIGATORIA:'Escreva a observação.',PROJETO:'Projeto não informado.'};
-        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',ENVIADO:'já enviado pelo RH',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
+        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',ENVIADO:'já enviado pelo RH',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
         res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
       res.textContent=r.simulacao?('Simulação: '+r.previa+' registro(s) validado(s), nada foi gravado.'):(r.gravados+' registro(s) gravado(s).');
       if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
