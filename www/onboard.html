@@ -2039,70 +2039,78 @@ document.body.classList.add('gated');document.body.classList.add('checando');gMs
 EWAuth.validar().then(r=>{if(r)carregarOnb();else mostrarGate()});
 </script>
 <script>
-/* ---------- Convocação e desconvocação (só interface) ----------
-   Contrato com o servidor: convocPermissao, convocPreview, convocEnviar, convocCancelar, convocLista (via EWAuth.post).
-   Nenhuma regra, matrícula autorizada, token ou CPF fica aqui. Trocar CVC.SIM para false quando o backend existir. */
-var CVC={SIM:true,perm:null,tipo:'CONVOCACAO',rid:null,sim:[],t0:0};
-var CVC_ET=['RASCUNHO','ENVIADO_ZAPSIGN','LINK_ENVIADO','VISUALIZADO','ASSINADO','SALVO_DROPBOX','MASTER_ATUALIZADA'];
-var CVC_ETL={RASCUNHO:'Rascunho',ENVIADO_ZAPSIGN:'Enviado à ZapSign',LINK_ENVIADO:'Link enviado pelo Chico',VISUALIZADO:'Visualizado',ASSINADO:'Assinado',SALVO_DROPBOX:'Salvo no Dropbox',MASTER_ATUALIZADA:'Master atualizada',CANCELADO:'Cancelado',FALHA:'Falha'};
-var CVC_ERR={NEGADO:'Você não tem permissão para convocar ou desconvocar.',INDETERMINADO:'Técnico indeterminado não é convocado nem desconvocado (entra em banco de horas).',DATA_INVALIDA:'Data inválida. Confira a data informada.',DUPLICADO:'Já existe um evento igual em aberto para esta matrícula e data.',RASCUNHO_EXPIRADO:'O rascunho expirou. Gere o documento de novo.',FALHA_ZAPSIGN:'Falha ao criar o documento na ZapSign. Tente de novo em instantes.',TENTE_MAIS_TARDE:'Servidor ocupado. Tente de novo em instantes.',SEM_REDE:'Sem conexão com o servidor.',SESSAO:'Sessão vencida. Entre de novo.'};
+/* ---------- Convocação e desconvocação (RH) · 26/12/2026 [CHICO/CV] ----------
+   Origem: Mob/Desmob (linhas CONFIRMADO pela logística). O servidor cria a pendência; aqui é só interface.
+   Contrato com o servidor: convocLista, convocEditar, convocConfirmar, convocCancelar (via EWAuth.post).
+   Nenhuma regra, matrícula autorizada, token ou CPF fica aqui. Data de efeito, parque, UF e per diem vêm da logística e NÃO são editáveis. */
+var CVC={itens:[],rec:[],sel:null,carga:42,local:'Olinda'};
+var CVC_ESTL={PENDENTE_RH:'Aguardando você',CONFIRMADO_RH:'Confirmado · aguardando envio',CANCELADO:'Cancelado'};
+var CVC_ERR={NEGADO:'Você não tem permissão para esta tela.',CAMPO_TRAVADO:'Esse campo vem da logística e não pode ser editado aqui. Cancele com motivo e peça a correção na Mob/Desmob.',UF_VAZIA:'UF vazia (parque no exterior?). Peça à logística para corrigir ou cancele com motivo.',DADOS_INCOMPLETOS:'Faltam dados da logística (parque, data ou matrícula).',NOME_INVALIDO:'Nome inválido. Use só letras, espaço, ponto, apóstrofo ou hífen (3 a 80).',DATA_INVALIDA:'Data de emissão inválida.',MOTIVO:'Informe o motivo do cancelamento (mínimo 5 letras).',ESTADO:'Este item já mudou de etapa. A lista foi atualizada.',NAO_ENCONTRADO:'Item não encontrado. A lista foi atualizada.',ERRO:'Erro no servidor. Tente de novo em instantes.',SEM_REDE:'Sem conexão com o servidor.',SESSAO:'Sessão vencida. Entre de novo.'};
 function cvcMsg(r){return CVC_ERR[r&&r.motivo]||'Não foi possível concluir. Tente de novo.'}
-function cvcSimEst(e){var n=Math.min(CVC_ET.length-1,1+Math.floor((Date.now()-e.t)/6000));return CVC_ET[n]}
-function cvcPost(acao,d){
- if(!CVC.SIM)return EWAuth.post(Object.assign({action:acao},d||{}));
- return new Promise(function(res){setTimeout(function(){
-  if(acao==='convocPermissao')return res({ok:true,autorizado:true});
-  if(acao==='convocPreview'){CVC.rid='SIM-'+Date.now();
-   var h='<body style="font:14px Open Sans,Arial;padding:24px;color:#1E2B38"><h2 style="font-family:Montserrat,Arial;color:#055384">'+(d.tipo==='CONVOCACAO'?'INF-05-RH · Convocação':'INF-06-RH · Desconvocação')+'</h2><p><b>DOCUMENTO SIMULADO.</b> O texto real do modelo virá do servidor.</p><p>Matrícula: '+escH(d.matricula)+'<br>Parque: '+escH(d.parque)+' / '+escH(d.uf)+'<br>'+(d.tipo==='CONVOCACAO'?'Início':'Fim')+': '+escH(d.data)+'</p><p style="color:#5E6B7A">Nome, CPF e carga horária aparecem aqui quando o servidor gerar o documento.</p></body>';
-   return res({ok:true,rascunhoId:CVC.rid,htmlDocumento:h,avisos:['Modo simulação: nada será enviado a ninguém.']})}
-  if(acao==='convocEnviar'){var ev={eventoId:'EV-SIM-'+(CVC.sim.length+1),matricula:d.m,nome:'(simulação)',tipo:d.t,data:d.dt,t:Date.now()};CVC.sim.unshift(ev);return res({ok:true,eventoId:ev.eventoId,estado:'ENVIADO_ZAPSIGN'})}
-  if(acao==='convocCancelar')return res({ok:true});
-  if(acao==='convocLista')return res({ok:true,eventos:CVC.sim.map(function(e){return{eventoId:e.eventoId,matricula:e.matricula,nome:e.nome,tipo:e.tipo,data:e.data,estado:cvcSimEst(e),atualizadoEm:new Date(e.t).toLocaleString('pt-BR')}})});
-  res({ok:false,motivo:'TENTE_MAIS_TARDE'})},250)})
-}
-V.convoc=function(){setTimeout(cvcInit,0);
- return head('2 · Contratação','Convocação e desconvocação','Técnicos intermitentes: o documento é conferido por você, vai para assinatura e o Chico envia o link ao técnico.')
- +(CVC.SIM?'<div class="note" style="border-left:4px solid var(--alerta)"><b>MODO SIMULAÇÃO.</b> Nada é enviado a técnico, ZapSign, Dropbox ou Master. A lista abaixo é de teste.</div>':'')
- +'<div class="card" style="margin-bottom:14px"><div class="row" id="cvcBt"><button class="btn" id="cvcBC" onclick="cvcAbrir(\'CONVOCACAO\')" disabled>Convocar</button><button class="btn sec" id="cvcBD" onclick="cvcAbrir(\'DESCONVOCACAO\')" disabled>Desconvocar</button><span id="cvcPerm" style="font-size:12px;color:var(--cinza)">Verificando permissão…</span></div>'
- +'<div id="cvcForm" style="display:none;margin-top:14px"><div class="lab" id="cvcTit"></div><div class="form" style="margin-top:10px"><div><label for="cvM">Matrícula</label><input id="cvM" inputmode="numeric" autocomplete="off"></div><div><label for="cvD" id="cvDl">Data</label><input id="cvD" type="date"></div><div><label for="cvP">Parque</label><input id="cvP" style="text-transform:uppercase" autocomplete="off"></div><div><label for="cvU">UF</label><input id="cvU" maxlength="2" style="text-transform:uppercase" autocomplete="off"></div></div>'
- +'<div id="cvcEr" class="note" style="display:none;margin:10px 0"></div><div class="row" style="margin-top:12px"><button class="btn sec" onclick="cvcFechaForm()">Cancelar</button><button class="btn" id="cvcGo" onclick="cvcPrev()">Gerar documento para conferência</button></div></div></div>'
- +'<div class="card"><div class="lab">Acompanhamento</div><div id="cvcLs" style="overflow-x:auto;margin-top:8px"><span style="color:var(--cinza);font-size:13px">Carregando…</span></div></div>'};
-function cvcInit(){if(!document.getElementById('cvcBC'))return;
- cvcPost('convocPermissao').then(function(r){var ok=!!(r&&r.ok&&r.autorizado);CVC.perm=ok;var a=document.getElementById('cvcBC'),b=document.getElementById('cvcBD'),p=document.getElementById('cvcPerm');if(!a)return;a.disabled=b.disabled=!ok;if(!ok){a.style.display=b.style.display='none'}p.textContent=ok?'':(r&&r.motivo==='SEM_REDE'?CVC_ERR.SEM_REDE:'Você não tem permissão para convocar ou desconvocar. Acompanhamento abaixo é só leitura.')});
- cvcLista()}
-function cvcAbrir(t){CVC.tipo=t;var f=document.getElementById('cvcForm');f.style.display='block';document.getElementById('cvcTit').textContent=t==='CONVOCACAO'?'Nova convocação':'Nova desconvocação';document.getElementById('cvDl').textContent=t==='CONVOCACAO'?'Data de início':'Data de fim';document.getElementById('cvcEr').style.display='none';document.getElementById('cvM').focus()}
-function cvcFechaForm(){document.getElementById('cvcForm').style.display='none'}
-function cvcErro(t){var e=document.getElementById('cvcEr');if(!e)return;e.textContent=t;e.style.display=t?'block':'none'}
-function cvcPrev(){
- var m=document.getElementById('cvM').value.trim(),d=document.getElementById('cvD').value,p=document.getElementById('cvP').value.trim().toUpperCase(),u=document.getElementById('cvU').value.trim().toUpperCase();
- if(!/^\d{1,6}$/.test(m)){cvcErro('Informe a matrícula (só números).');return}
- if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){cvcErro('Informe a data.');return}
- if(!p){cvcErro('Informe o parque.');return}
- if(!/^[A-Z]{2}$/.test(u)){cvcErro('Informe a UF com 2 letras.');return}
- cvcErro('');var b=document.getElementById('cvcGo');b.disabled=true;
- cvcPost('convocPreview',{matricula:m,tipo:CVC.tipo,data:d,parque:p,uf:u}).then(function(r){b.disabled=false;
+function cvcPost(acao,d){return EWAuth.post(Object.assign({action:acao},d||{}))}
+function cvcConv(e){return /^CONV/i.test(String(e.tipo||''))}
+function cvcPerd(e){var p=String(e.perdiem_extra||'').replace(/\D/g,'');return p?p+'% do per diem':'nenhum'}
+var CVC_MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function cvcExt(s){var m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s||'').trim()),d;if(m)d=new Date(+m[3],+m[2]-1,+m[1]);else d=new Date();return d.getDate()+' de '+CVC_MES[d.getMonth()]+' de '+d.getFullYear()}
+function cvcDmaIso(s){var m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s||''));return m?m[3]+'-'+m[2]+'-'+m[1]:''}
+function cvcIsoDma(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return m?m[3]+'/'+m[2]+'/'+m[1]:''}
+function cvcTexto(e,nome,emi,obs){
+ var n=escH(nome||e.nome),p=escH(e.parque),u=escH(e.uf||'—'),d=escH(e.data_efeito),cpf='<i>(CPF do cadastro, inserido no envio)</i>';
+ var t=cvcConv(e)
+  ?'Comunicamos <b>'+n+'</b> inscrito no CPF: '+cpf+', que foi convocado para a realização do trabalho pela empresa Extreme Wind inscrita no CNPJ: 43.488.649/0001-06 iniciando a convocação no dia <b>'+d+'</b>, o serviço será realizado no parque <b>'+p+'</b> localizado no <b>'+u+'</b>, com carga horária de <b>'+CVC.carga+'</b> horas semanais, preferencialmente de segunda-feira a sábado, no período diurno, a depender da necessidade do contratante.'
+  :'Comunicamos ao Sr. <b>'+n+'</b> inscrito no CPF: '+cpf+' estamos desconvocando, no parque <b>'+p+'</b> localizado no <b>'+u+'</b> a partir da data <b>'+d+'</b>.';
+ t+='<br><br>'+escH(CVC.local)+', '+escH(cvcExt(emi));
+ if(obs)t+='<br><br><i>Observação:</i> '+escH(obs);
+ return t+'<br><br>[ ] SIM afirmo estar ciente e de acordo com a '+(cvcConv(e)?'convocação':'desconvocação')}
+V.convoc=function(){setTimeout(cvcLista,0);
+ return head('2 · Contratação','Convocação e desconvocação','Itens confirmados pela logística na Mob/Desmob. Confira o documento e confirme; depois o Chico envia à assinatura. Data, parque, UF e per diem vêm da logística.')
+ +'<div id="cvcTop"></div><div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px"><div class="card"><div class="lab" id="cvcTC">Convocações pendentes</div><div id="cvcLC" style="margin-top:8px"><span style="color:var(--cinza);font-size:13px">Carregando…</span></div></div><div class="card"><div class="lab" id="cvcTD">Desconvocações pendentes</div><div id="cvcLD" style="margin-top:8px"><span style="color:var(--cinza);font-size:13px">Carregando…</span></div></div></div>'
+ +'<div class="card" style="margin-top:14px"><div class="lab">Cancelados recentemente</div><div id="cvcLR" style="margin-top:8px;overflow-x:auto"></div></div>'};
+function cvcVazio(t){return '<div style="border:2px dashed var(--borda,#cfd8e3);border-radius:12px;padding:20px;text-align:center;color:var(--cinza)">'+t+'</div>'}
+function cvcCard(e,i){
+ return '<div style="border:1px solid #cfdde8;border-radius:12px;padding:12px;margin-bottom:10px"><div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start"><div><b>'+escH(e.nome_doc||e.nome)+'</b> <span style="color:var(--cinza)">· mat. '+escH(e.mat)+'</span><br><small>'+escH(e.parque)+' / '+escH(e.uf||'sem UF')+' · '+(cvcConv(e)?'início ':'fim ')+escH(e.data_efeito)+'</small>'+(cvcConv(e)?'<br><small>Per diem extra: <b>'+escH(cvcPerd(e))+'</b></small>':'')+'<br><small style="color:var(--cinza)">Logística: '+escH(e.confirmado_por||'—')+' · '+escH(e.confirmado_em||'')+'</small></div><div style="text-align:right"><span class="chip '+(e.estado==='CONFIRMADO_RH'?'ok':'at')+'">'+escH(CVC_ESTL[e.estado]||e.estado)+'</span><br><button class="btn" style="margin-top:8px" onclick="cvcAbrir('+i+')">Conferir</button></div></div></div>'}
+function cvcLista(){var a=document.getElementById('cvcLC');if(!a)return;
+ cvcPost('convocLista',{}).then(function(r){a=document.getElementById('cvcLC');if(!a)return;
+  var d=document.getElementById('cvcLD'),rc=document.getElementById('cvcLR');
+  if(!r||!r.ok){var m=cvcMsg(r);a.textContent=m;d.textContent=m;return}
+  CVC.itens=r.itens||[];CVC.rec=r.recentes||[];CVC.carga=r.carga||42;CVC.local=r.local||'Olinda';
+  var c='',x='',nc=0,nd=0;CVC.itens.forEach(function(e,i){if(cvcConv(e)){c+=cvcCard(e,i);nc++}else{x+=cvcCard(e,i);nd++}});
+  a.innerHTML=c||cvcVazio('Nenhuma convocação pendente.');d.innerHTML=x||cvcVazio('Nenhuma desconvocação pendente.');
+  document.getElementById('cvcTC').textContent='Convocações pendentes ('+nc+')';document.getElementById('cvcTD').textContent='Desconvocações pendentes ('+nd+')';
+  rc.innerHTML=CVC.rec.length?'<table><tr><th>Tipo</th><th>Técnico</th><th>Parque</th><th>Data</th><th>Motivo</th></tr>'+CVC.rec.map(function(e){return '<tr><td>'+(cvcConv(e)?'Convocação':'Desconvocação')+'</td><td>'+escH(e.nome)+'</td><td>'+escH(e.parque)+'</td><td>'+escH(e.data_efeito)+'</td><td>'+escH(e.motivo_cancel)+'</td></tr>'}).join('')+'</table>':cvcVazio('Nenhum cancelamento recente.')})}
+function cvcAbrir(i){var e=CVC.itens[i];if(!e)return;CVC.sel=e;
+ var sem=!e.uf;
+ modal('<div class="lab">Conferência do documento</div><h3 class="m" style="color:var(--noite);margin:4px 0 8px">'+(cvcConv(e)?'Convocação':'Desconvocação')+'</h3>'
+  +(sem?'<div class="note" style="border-left:4px solid var(--alerta);margin:8px 0">UF vazia (parque no exterior?). Não dá para confirmar. Peça à logística para corrigir ou cancele com motivo.</div>':'')
+  +'<div id="cvcDoc" style="border:1px solid #cfdde8;border-radius:12px;background:#fff;padding:14px;font-size:14px;line-height:1.5"></div>'
+  +'<div class="note" style="margin:10px 0"><small>Data de efeito, parque, UF e per diem vêm da logística (não editáveis). Local de emissão: '+escH(CVC.local)+' · carga horária: '+CVC.carga+' h.</small></div>'
+  +'<div class="form" style="margin-top:6px"><div><label for="cvN">Nome no documento (grafia)</label><input id="cvN" autocomplete="off" maxlength="80"></div><div><label for="cvE">Data de emissão (vazio = hoje)</label><input id="cvE" type="date"></div></div>'
+  +'<div style="margin-top:8px"><label for="cvO">Observação (opcional)</label><input id="cvO" autocomplete="off" maxlength="300" style="width:100%"></div>'
+  +'<div id="cvcMe" class="note" style="display:none;margin:10px 0"></div>'
+  +'<div id="cvcCx" style="display:none;margin-top:10px"><label for="cvM">Motivo do cancelamento</label><input id="cvM" autocomplete="off" maxlength="200" style="width:100%"><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" onclick="document.getElementById(\'cvcCx\').style.display=\'none\'">Voltar</button><button class="btn" id="cvcCxB" onclick="cvcCancelar()">Cancelar este item</button></div></div>'
+  +'<div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px"><button class="btn sec" onclick="fecha()">Fechar</button><button class="btn sec" onclick="document.getElementById(\'cvcCx\').style.display=\'block\';document.getElementById(\'cvM\').focus()">Cancelar item…</button><button class="btn sec" id="cvcSv" onclick="cvcSalvar()">Salvar edição</button><button class="btn" id="cvcOk" onclick="cvcConfirmar()"'+(sem?' disabled':'')+'>Confirmar</button></div>');
+ var md=document.querySelector('#ov .mdl');if(md)md.style.maxWidth='760px';
+ document.getElementById('cvN').value=e.nome_doc||e.nome||'';document.getElementById('cvE').value=cvcDmaIso(e.data_emissao);document.getElementById('cvO').value=e.obs||'';
+ ['cvN','cvE','cvO'].forEach(function(id){document.getElementById(id).addEventListener('input',cvcPrev)});cvcPrev()}
+function cvcPrev(){var b=document.getElementById('cvcDoc');if(!b||!CVC.sel)return;
+ b.innerHTML=cvcTexto(CVC.sel,document.getElementById('cvN').value.trim(),cvcIsoDma(document.getElementById('cvE').value),document.getElementById('cvO').value.trim())}
+function cvcErro(t){var e=document.getElementById('cvcMe');if(!e)return;e.textContent=t;e.style.display=t?'block':'none'}
+function cvcTrava(v){['cvcOk','cvcSv','cvcCxB'].forEach(function(id){var x=document.getElementById(id);if(x)x.disabled=v})}
+function cvcCampos(){var e=CVC.sel,n=document.getElementById('cvN').value.trim(),em=cvcIsoDma(document.getElementById('cvE').value),o=document.getElementById('cvO').value.trim();
+ return {id:e.id,nome_doc:n===e.nome?'':n,data_emissao:em,obs:o}}
+function cvcSalvar(depois){if(!CVC.sel)return;cvcErro('');cvcTrava(true);
+ cvcPost('convocEditar',cvcCampos()).then(function(r){cvcTrava(false);
+  if(!r||!r.ok){cvcErro(cvcMsg(r));if(r&&(r.motivo==='ESTADO'||r.motivo==='NAO_ENCONTRADO')){fecha();cvcLista()}return}
+  CVC.sel=r.item;if(typeof depois==='function')depois();else{fecha();aviso('Edição salva.');cvcLista()}})}
+function cvcConfirmar(){if(!CVC.sel)return;
+ cvcSalvar(function(){cvcTrava(true);cvcPost('convocConfirmar',{id:CVC.sel.id}).then(function(r){cvcTrava(false);
   if(!r||!r.ok){cvcErro(cvcMsg(r));return}
-  CVC.rid=r.rascunhoId;CVC.dados={m:m,t:CVC.tipo,dt:d};
-  var av=(r.avisos||[]).map(function(a){return '<div class="note" style="border-left:4px solid var(--alerta);margin:8px 0" data-av></div>'}).join('');
-  modal('<div class="lab">Conferência do documento</div><h3 class="m" style="color:var(--noite);margin:4px 0 8px">'+(CVC.tipo==='CONVOCACAO'?'Convocação':'Desconvocação')+'</h3>'+av+'<iframe id="cvcFr" sandbox="" style="width:100%;height:50vh;border:1px solid #cfdde8;border-radius:12px;background:#fff"></iframe><div id="cvcMe" class="note" style="display:none;margin:10px 0"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="cvcCancelar()">Cancelar</button><button class="btn" id="cvcEn" onclick="cvcEnviar()">Enviar</button></div>');
-  var md=document.querySelector('#ov .mdl');if(md)md.style.maxWidth='860px';
-  document.querySelectorAll('#ov [data-av]').forEach(function(el,i){el.textContent=r.avisos[i]});
-  document.getElementById('cvcFr').srcdoc=r.htmlDocumento||'';
-  r.htmlDocumento=null})}
-function cvcCancelar(){var id=CVC.rid;CVC.rid=null;fecha();if(id)cvcPost('convocCancelar',{rascunhoId:id})}
-function cvcEnviar(){var b=document.getElementById('cvcEn');if(!CVC.rid||b.disabled)return;b.disabled=true;
- cvcPost('convocEnviar',{rascunhoId:CVC.rid,m:CVC.dados.m,t:CVC.dados.t,dt:CVC.dados.dt}).then(function(r){
-  if(!r||!r.ok){b.disabled=false;var e=document.getElementById('cvcMe');e.textContent=cvcMsg(r);e.style.display='block';return}
-  CVC.rid=null;fecha();cvcFechaForm();['cvM','cvD','cvP','cvU'].forEach(function(i){var x=document.getElementById(i);if(x)x.value=''});aviso('Enviado para assinatura.');cvcLista()})}
-function cvcLista(){var box=document.getElementById('cvcLs');if(!box)return;
- cvcPost('convocLista',{}).then(function(r){box=document.getElementById('cvcLs');if(!box)return;
-  if(!r||!r.ok){box.textContent=cvcMsg(r);return}
-  if(!r.eventos.length){box.innerHTML='<div style="border:2px dashed var(--borda,#cfd8e3);border-radius:12px;padding:24px;text-align:center;color:var(--cinza)">Nenhuma convocação ou desconvocação ainda.</div>';return}
-  var h='<table><tr><th>Matrícula</th><th>Nome</th><th>Tipo</th><th>Data</th><th>Etapa</th><th>Atualizado</th></tr>';
-  r.eventos.forEach(function(e){var i=CVC_ET.indexOf(e.estado),bad=e.estado==='FALHA',cls=bad?'rs':e.estado==='MASTER_ATUALIZADA'?'ok':e.estado==='CANCELADO'?'lk':'at';
-   h+='<tr><td>'+escH(e.matricula)+'</td><td>'+escH(e.nome)+'</td><td>'+(e.tipo==='CONVOCACAO'?'Convocação':'Desconvocação')+'</td><td>'+escH(e.data)+'</td><td><span class="chip '+cls+'">'+escH((CVC_ETL[e.estado]||e.estado)+(i>=0?' ('+(i+1)+'/'+CVC_ET.length+')':''))+'</span>'+(e.erro?'<br><small style="color:#9B2D22">'+escH(e.erro)+'</small>':'')+'</td><td>'+escH(e.atualizadoEm||'')+'</td></tr>'});
-  box.innerHTML=h+'</table>'})}
-setInterval(function(){if(atual==='convoc')cvcLista()},30000);
+  fecha();aviso('Confirmado. O Chico envia à assinatura.');cvcLista()})})}
+function cvcCancelar(){if(!CVC.sel)return;var mo=document.getElementById('cvM').value.trim();if(mo.length<5){cvcErro(CVC_ERR.MOTIVO);return}
+ cvcErro('');cvcTrava(true);cvcPost('convocCancelar',{id:CVC.sel.id,motivo:mo}).then(function(r){cvcTrava(false);
+  if(!r||!r.ok){cvcErro(cvcMsg(r));return}
+  fecha();aviso('Item cancelado.');cvcLista()})}
+setInterval(function(){if(atual==='convoc'&&!document.getElementById('cvcDoc'))cvcLista()},30000);
 </script>
 <script src="onboard-ind-rdo.js?v=20261206a"></script>
 </body>
