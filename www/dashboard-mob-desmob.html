@@ -136,6 +136,7 @@ function desenhar(){
   var k=el('div','kpis');
   [['Projetos ativos',b1.length],['Técnicos em campo',tec],['Equipes a mobilizar',pr.length],['Sem telefone',semTel]].forEach(function(x){var d=el('div','kpi');d.appendChild(el('div','lbl',x[0]));d.appendChild(el('div','n',x[1]));k.appendChild(d)});
   c.appendChild(k);
+  var pc=painelConfirma();if(pc)c.appendChild(pc);
 
   var bar=el('div','bar'),inp=el('input');inp.placeholder='Buscar projeto ou técnico';inp.value=busca;
   inp.addEventListener('input',function(){busca=inp.value.trim();redesenhaLista()});bar.appendChild(inp);
@@ -194,13 +195,39 @@ function blocoProjeto(p,ativo){
 function dtBr(s){var m=String(s||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1]):null}
 function prog(e){if(e.TIPO==='CANCEL')return false;var d=dtBr(e.DATA),h=new Date();h.setHours(0,0,0,0);return !!d&&d>h}
 function nomeDe(mat){var n='';D.parques.forEach(function(p){p.tecnicos.forEach(function(t){if(String(t.mat)===String(mat))n=t.nome})});return n}
+function fluxoRH(e){var s=String(e.STATUS_RH||'');if(e.TIPO==='CANCEL'||s==='CANCELADO')return 'Cancelado';if(s==='AGUARDANDO')return 'Aguarda logística';if(s==='CONFIRMADO')return 'Confirmado'+(e.CONFIRMADO_POR?' ('+e.CONFIRMADO_POR+')':'')+' · aguarda RH';if(s==='ENVIADO')return 'Enviado pelo RH';return '—'}
+function painelConfirma(){
+  var ev=(D.eventos||[]).filter(function(e){return e.TIPO!=='CANCEL'&&(e.STATUS_RH==='AGUARDANDO'||e.STATUS_RH==='CONFIRMADO')});
+  if(!ev.length)return null;
+  var h0=new Date();h0.setHours(0,0,0,0);
+  function vence(e){var d=dtBr(e.DATA_EFEITO);return !!d&&d<=new Date()}
+  ev.sort(function(a,b){return (dtBr(a.DATA_EFEITO)||0)-(dtBr(b.DATA_EFEITO)||0)});
+  var nDue=ev.filter(function(e){return e.STATUS_RH==='AGUARDANDO'&&vence(e)}).length;
+  var box=el('div');box.style.cssText='background:#E1EEF6;border:1px solid #9CC7E8;border-radius:10px;padding:14px;margin-bottom:14px';
+  box.appendChild(el('h3',null,'Confirmações da logística'));
+  var sub=el('div','mut',nDue?(nDue+' para confirmar hoje ou em atraso. Um de Robson, João Diniz ou Sandoval confirma e o item segue para o RH.'):'Nada para confirmar hoje. Itens programados aparecem na data de efeito.');
+  if(nDue)sub.style.cssText='color:#03456F;font-weight:700';
+  box.appendChild(sub);
+  var msg=el('div','mut','');
+  ev.slice(0,40).forEach(function(e){
+    var row=el('div');row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #9CC7E8';
+    var nm=nomeDe(e.MAT)||('mat. '+e.MAT);
+    var tx=el('div',null,(e.TIPO_RH||'')+' · '+nm+' ('+e.MAT+') · '+(e.PROJETO||'')+(e.UF?' · '+e.UF:'')+' · '+(e.DATA_EFEITO||''));tx.style.flex='1';row.appendChild(tx);
+    if(e.STATUS_RH==='CONFIRMADO'){row.appendChild(el('span','mut','Confirmado por '+(e.CONFIRMADO_POR||'')+' em '+(e.CONFIRMADO_EM||'')+' · aguarda RH'))}
+    else if(vence(e)){
+      if(D.podeConfirmar){var bt=el('button','btn','Confirmar');bt.addEventListener('click',function(){bt.disabled=true;EWAuth.post({action:'mobConfirmar',id:e.ID_EVENTO}).then(function(r){if(r&&r.ok){carregar();return}bt.disabled=false;var mm={NEGADO:'Só Robson, João Diniz ou Sandoval confirmam.',AINDA_NAO:'Ainda não chegou a data de efeito.',STATUS:'O status mudou. Atualize a página.',NAO_ENCONTRADO:'Registro não encontrado.',SESSAO:'Sessão expirada.'};msg.textContent=mm[r&&r.motivo]||'Não foi possível confirmar agora.'}).catch(function(){bt.disabled=false;msg.textContent='Não foi possível confirmar agora.'})});row.appendChild(bt)}
+      else row.appendChild(el('span','mut','Aguardando confirmação da logística'));
+    }else row.appendChild(el('span','mut','Aguardando a data'));
+    var be=el('button','btn sec','Editar / cancelar');be.addEventListener('click',function(){modalEditar(e)});row.appendChild(be);
+    box.appendChild(row)});
+  box.appendChild(msg);return box}
 function tabelaEventos(){
   var todos=(D.eventos||[]).slice();
   var pg=todos.filter(prog).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
   var rest=todos.filter(function(e){return !prog(e)}).reverse();
   var ev=pg.concat(rest).slice(0,60);
   if(!ev.length)return el('div','vazio','Nenhum evento registrado ainda.');
-  var t=el('table','ev'),th=el('tr');['Data','Tipo','Matrícula','Projeto','Motivo','Chegada','Situação',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
+  var t=el('table','ev'),th=el('tr');['Data','Tipo','Matrícula','Projeto','Motivo','Chegada','Situação','Fluxo RH',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
   ev.forEach(function(e){
     var tr=el('tr');tr.appendChild(el('td',null,e.DATA));
     var td=el('td'),s=el('span','tp '+e.TIPO,e.TIPO);td.appendChild(s);tr.appendChild(td);
@@ -210,9 +237,9 @@ function tabelaEventos(){
     if(e.TIPO==='CANCEL')ts.appendChild(el('span','mut','Cancelado'));
     else if(prog(e))ts.appendChild(el('span','tp PROG','Programado'));
     else ts.appendChild(el('span','mut','Realizado'));
-    tr.appendChild(ts);
+    tr.appendChild(ts);tr.appendChild(el('td','mut',fluxoRH(e)));
     var ta=el('td');
-    if(e.TIPO!=='CANCEL'&&e.ID_EVENTO){var bt=el('button','btn sec','Editar');bt.addEventListener('click',function(){modalEditar(e)});ta.appendChild(bt)}
+    if(e.TIPO!=='CANCEL'&&e.ID_EVENTO&&e.STATUS_RH!=='ENVIADO'){var bt=el('button','btn sec','Editar');bt.addEventListener('click',function(){modalEditar(e)});ta.appendChild(bt)}
     tr.appendChild(ta);t.appendChild(tr);
   });
   return t;
@@ -367,11 +394,11 @@ function modalEvento(tipo,p,mats,sai){
     var obs=inOb.value.trim();
     if(sai)obs='Substitui mat. '+sai.mat+'. '+obs;
     ok.disabled=true;res.textContent='Enviando…';
-    EWAuth.post({action:'mobGravar',tipo:tipo,data:isoParaBr(inD.value),itens:itens,escopo:escopo,projeto:p.nome,parque:p.parkId,cliente:p.fabricante,motivo:inO.value,obs:obs}).then(function(r){
+    EWAuth.post({action:'mobGravar',uf:(/^[A-Za-z]{2}$/.test(String(p.estado||'').trim())?String(p.estado).trim().toUpperCase():''),tipo:tipo,data:isoParaBr(inD.value),itens:itens,escopo:escopo,projeto:p.nome,parque:p.parkId,cliente:p.fabricante,motivo:inO.value,obs:obs}).then(function(r){
       ok.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.',OBS_OBRIGATORIA:'Escreva a observação.',PROJETO:'Projeto não informado.'};
-        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
+        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',ENVIADO:'já enviado pelo RH',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
         res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
       res.textContent=r.simulacao?('Simulação: '+r.previa+' registro(s) validado(s), nada foi gravado.'):(r.gravados+' registro(s) gravado(s).');
       if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
