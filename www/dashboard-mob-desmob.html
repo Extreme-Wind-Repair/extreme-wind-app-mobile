@@ -307,6 +307,7 @@ function isoParaBr(v){var m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);ret
 function brParaIso(v){var m=String(v||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:''}
 function difDias(a,b){if(!a||!b)return null;return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)}
 function cid(c,u){c=String(c||'').trim();u=String(u||'').trim();return c?(u?c+'/'+u:c):''}
+function cidHist(mat){mat=String(mat||'');if(!mat)return '';var ev=D.eventos||[];for(var i=ev.length-1;i>=0;i--){var x=ev[i];if(String(x.MAT)!==mat||x.TIPO==='CANCEL')continue;var c=String((x.TIPO==='DESMOB'?x.DESTINO:x.ORIGEM)||'').trim();if(c)return c}return ''}
 function linhaTec(nome,t,des,getSaida){
   var ind=!!t&&(String(t.contrato||'').toUpperCase()==='INDETERMINADO'||t.convoca==='AUTO'),cvSel=(t&&(t.convoca==='SIM'||t.convoca==='NAO'))?t.convoca:'';
   var box=el('div','trow'),tn=el('div','tn'),lt=el('span',null,'');
@@ -327,7 +328,7 @@ function linhaTec(nome,t,des,getSaida){
   d1.appendChild(el('label',null,des?'Chegada em casa':'Chegada ao parque (opcional)'));
   var inCh=el('input');inCh.type='date';d1.appendChild(inCh);
   d2.appendChild(el('label',null,des?'Destino (casa do técnico)':'Origem (casa do técnico)'));
-  var inCid=el('input');inCid.maxLength=60;inCid.value=cid(t&&t.municipio,t&&t.uf);d2.appendChild(inCid);
+  var inCid=el('input');inCid.maxLength=60;inCid.value=cid(t&&t.municipio,t&&t.uf)||cidHist(t&&t.mat);d2.appendChild(inCid);
   g.appendChild(d1);g.appendChild(d2);box.appendChild(g);
   var cvb=el('div','cvq');
   if(ind){cvb.appendChild(el('div','mut',des?'Contrato indeterminado: entra em BDH no 1º dia útil após chegar em casa.':'Contrato indeterminado: o BDH termina no dia útil anterior à saída.'))}
@@ -363,7 +364,9 @@ function modalEvento(tipo,p,mats,sai){
   var linhas=[];
   function saida(){return inD.value}
   var lista=el('div');
-  if(sai){var l=linhaTec('Substituto',null,des,saida);linhas.push({it:l,mat:null,nome:'Substituto'});lista.appendChild(l.box)}
+  if(sai){var l=linhaTec('Substituto',null,des,saida);linhas.push({it:l,mat:null,nome:'Substituto'});lista.appendChild(l.box);
+    inM.addEventListener('input',function(){var m=String(inM.value||'').replace(/\D/g,''),cs=(D.casas||{})[m];if(cs&&cs[0]&&!l.inCid.dataset.manual)l.inCid.value=cid(cs[0],cs[1])});
+    l.inCid.addEventListener('input',function(){l.inCid.dataset.manual='1'})}
   else tecs.forEach(function(t){var l=linhaTec(t.nome,t,des,saida);linhas.push({it:l,mat:t.mat,nome:t.nome});lista.appendChild(l.box)});
   inD.addEventListener('change',function(){linhas.forEach(function(x){x.it.inCh.min=inD.value;x.it.tempo()})});
   c.appendChild(lista);
