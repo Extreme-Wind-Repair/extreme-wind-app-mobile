@@ -678,12 +678,12 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function curto(n) { var p = String(n || '').trim().split(/\s+/); return p.length > 2 ? p[0] + ' ' + p[p.length - 1] : p.join(' '); }
-  var ORDEM_ST = ['Ativo', 'Aguardando convocação', 'Reserva', 'Backup', 'BDH - Aguardando em Casa', 'Indisponível', 'Desqualificado', 'Administrativo/Eng'];
+  var ORDEM_ST = ['Ativo', 'Em mobilização', 'Em desmobilização', 'Aguardando convocação', 'Reserva', 'Backup', 'BDH - Aguardando em Casa', 'Indisponível', 'Desqualificado', 'Administrativo/Eng'];
 
   function render(d) {
     window.EW_PARADAS = d.paradas || {}; if (window.gcRedesenhar) { try { window.gcRedesenhar(); } catch (e) {} }
     var b1 = d.parques.filter(function (p) { return p.bloco === 1; }), fut = d.parques.filter(function (p) { return p.bloco !== 1; });
-    var emCampo = b1.reduce(function (s, p) { return s + p.real; }, 0), vagas = d.parques.reduce(function (s, p) { return s + p.vagas; }, 0);
+    var emCampo = b1.reduce(function (s, p) { return s + p.real - (p.viagem || 0); }, 0), vagas = d.parques.reduce(function (s, p) { return s + p.vagas; }, 0);
     var st = d.status || {}, livre = (st['Reserva'] || 0) + (st['Backup'] || 0);
     $('kpis').innerHTML = [
       ['Parques ativos', b1.length, ''], ['Técnicos em campo', emCampo, ''], ['Projetos previstos', fut.length, ' claro'],
