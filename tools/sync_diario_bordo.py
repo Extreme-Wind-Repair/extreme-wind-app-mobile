@@ -111,44 +111,74 @@ def _iso(v):
     return ""
 
 
+def _norm(s):
+    import unicodedata
+    return unicodedata.normalize("NFD", str(s or "")).encode("ascii", "ignore").decode().upper().strip()
+
+
+def _letras(c):
+    n = 0
+    for ch in c:
+        n = n * 26 + ord(ch) - 64
+    return n
+
+
 def inspecionar(dados):
     z = zipfile.ZipFile(io.BytesIO(dados))
     T = _strings(z)
     caminho = achar_aba(z)
     x = z.read(caminho).decode("utf-8")
     cel = _celulas(x, T)
-    cab = {c: str(v).strip() for (c, r), v in cel.items() if r == 2 and len(c) <= 2}
-    mats = sorted(r for (c, r), v in cel.items() if c == "A" and r > 2 and re.fullmatch(r"\d{1,5}(\.0)?", str(v).strip()))
+    hdr = None
+    for (c, r), v in sorted(cel.items(), key=lambda kv: (kv[0][1], _letras(kv[0][0]))):
+        if r <= 12 and _norm(v) == "MAT":
+            hdr = (c, r)
+            break
+    if not hdr:
+        log("[diario] linha de cabecalho (MAT) nao encontrada nas 12 primeiras linhas")
+        return set()
+    cm, rh = hdr
+    titulos = {c: str(v).strip() for (c, r), v in cel.items() if r == rh and _letras(c) <= 40}
+    log("[diario] cabecalho na linha %d; coluna da matricula: %s" % (rh, cm))
+    log("[diario] titulos: %s" % json.dumps({c: titulos[c] for c in sorted(titulos, key=_letras)}, ensure_ascii=False))
+    mats = sorted(r for (c, r), v in cel.items() if c == cm and r > rh and re.fullmatch(r"\d{1,5}(\.0)?", str(v).strip()))
     ult = mats[-1] if mats else 0
-    log("[diario] arquivo %d bytes; aba DADOS: %d linha(s) com matricula; ultima linha de dados: %d; ultima linha da aba: %s" % (
-        len(dados), len(mats), ult, max([int(n) for n in re.findall(r'<row\b[^>]*?\br="(\d+)"', x)] or [0])))
-    log("[diario] cabecalhos A..P: %s" % json.dumps({c: cab[c] for c in sorted(cab, key=lambda k: (len(k), k)) if len(c) == 1 and c <= "P"}, ensure_ascii=False))
-    mrow = re.search(r'<row\b[^>]*?\br="%d"[^>]*>' % ult, x) if ult else None
-    log("[diario] tag da ultima linha: %s" % (mrow.group(0) if mrow else "-"))
-    desc = []
-    for c in "ABCDEFGHIJKLMNOP":
-        m = re.search(r'<c r="%s%d"([^>]*?)(?:/>|>(.*?)</c>)' % (c, ult), x, flags=re.S) if ult else None
-        if not m:
-            desc.append("%s:-" % c)
+    todas = sorted(int(n) for n in re.findall(r'<row\b[^>]*?\br="(\d+)"', x))
+    log("[diario] linhas com matricula: %d; primeira: %s; ultima: %d; linhas na aba depois da ultima de dados: %d (ate a linha %d)" % (
+        len(mats), mats[0] if mats else "-", ult, len([n for n in todas if n > ult]), todas[-1] if todas else 0))
+    for alvo in (ult, ult + 1):
+        mrow = re.search(r'<row\b[^>]*?\br="%d"[^>]*>(.*?)</row>' % alvo, x, flags=re.S)
+        if not mrow:
+            log("[diario] linha %d: nao existe" % alvo)
             continue
-        at, b = m.group(1), m.group(2) or ""
-        tp = re.search(r't="(\w+)"', at)
-        st = re.search(r's="(\d+)"', at)
-        desc.append("%s:%s/s%s%s" % (c, tp.group(1) if tp else "n", st.group(1) if st else "-", "/FORMULA" if "<f" in b else ""))
-    log("[diario] colunas da ultima linha (tipo/estilo): %s" % " ".join(desc))
-    forms = {}
-    for m in re.finditer(r'<c r="([A-Z]+)(\d+)"[^>]*?>(.*?)</c>', x, flags=re.S):
-        if int(m.group(2)) > 2 and "<f" in m.group(3):
-            forms[m.group(1)] = forms.get(m.group(1), 0) + 1
-    log("[diario] formulas por coluna (linhas>2): %s" % json.dumps(forms, sort_keys=True))
-    datas = [_iso(v) for (c, r), v in cel.items() if c == "D" and r > 2]
-    datas = sorted(d for d in datas if d)
-    log("[diario] coluna D (DATA): %d data(s), de %s ate %s" % (len(datas), datas[0] if datas else "-", datas[-1] if datas else "-"))
-    flags = {t: bool(re.search("<" + t + r"\b", x)) for t in ("tableParts", "mergeCells", "conditionalFormatting", "dataValidations", "autoFilter", "legacyDrawing", "drawing")}
-    log("[diario] recursos da aba: %s; calcChain: %s" % (json.dumps(flags), "xl/calcChain.xml" in z.namelist()))
+        tag = re.search(r'<row\b[^>]*?\br="%d"[^>]*>' % alvo, x).group(0)
+        cols = []
+        for m in re.finditer(r'<c r="([A-Z]+)%d"([^>]*?)(?:/>|>(.*?)</c>)' % alvo, mrow.group(0), flags=re.S):
+            if _letras(m.group(1)) > 40:
+                continue
+            at, b = m.group(2), m.group(3) or ""
+            tp = re.search(r't="(\w+)"', at)
+            st = re.search(r's="(\d+)"', at)
+            f = re.search(r"<f([^>]*)>(.*?)</f>|<f([^>]*)/>", b, flags=re.S)
+            ftxt = ""
+            if f:
+                ftxt = " F[%s%s]" % ((f.group(1) or f.group(3) or "").strip(), (f.group(2) or "")[:90])
+            tem_v = "v" if "<v>" in b else "-"
+            cols.append("%s:%s/s%s/%s%s" % (m.group(1), tp.group(1) if tp else "n", st.group(1) if st else "-", tem_v, ftxt))
+        log("[diario] linha %d %s -> %s" % (alvo, tag, " | ".join(cols)))
+    cd = [c for c, t in titulos.items() if _norm(t) == "DATA"]
+    if cd:
+        datas = sorted(d for d in (_iso(v) for (c, r), v in cel.items() if c == cd[0] and r > rh) if d)
+        log("[diario] DATA: %d data(s), de %s ate %s" % (len(datas), datas[0] if datas else "-", datas[-1] if datas else "-"))
+    af = re.search(r'<autoFilter\b[^>]*>', x)
+    mc = re.findall(r'<mergeCell ref="([^"]+)"', x)
+    cf = re.findall(r'<conditionalFormatting sqref="([^"]+)"', x)
     dim = re.search(r'<dimension ref="([^"]+)"', x)
-    log("[diario] dimension: %s" % (dim.group(1) if dim else "-"))
-    return {str(v).strip().replace(".0", "") for (c, r), v in cel.items() if c == "A" and r > 2}
+    log("[diario] autoFilter: %s; mesclagens: %d (ex.: %s); formatacao condicional: %d (ex.: %s); dimension: %s; calcChain: %s" % (
+        af.group(0) if af else "-", len(mc), mc[:3], len(cf), cf[:6], dim.group(1) if dim else "-", "xl/calcChain.xml" in z.namelist()))
+    nomes_def = re.findall(r'<definedName [^>]*name="([^"]+)"[^>]*>([^<]{0,80})', z.read("xl/workbook.xml").decode("utf-8"))
+    log("[diario] nomes definidos: %d (ex.: %s)" % (len(nomes_def), nomes_def[:4]))
+    return {str(v).strip().replace(".0", "") for (c, r), v in cel.items() if c == cm and r > rh}
 
 
 def main():
