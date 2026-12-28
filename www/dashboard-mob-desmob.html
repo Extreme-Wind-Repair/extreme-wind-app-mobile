@@ -276,7 +276,38 @@ function secaoMes(mes){
   return box}
 function fdata(x){ if(x==null||x==='')return ''; var s=String(x); if(/^\d{2}\/\d{2}\/\d{4}/.test(s))return s.slice(0,10); var d=new Date(s); if(isNaN(d))return s; return d.toLocaleDateString('pt-BR',{timeZone:'America/Recife'}); }
 function mesPt(x){ var f=fdata(x),m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(f); if(!m)return ''; return ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'][+m[2]-1]+'/'+m[3].slice(2); }
-function espelhoDiario(mes){ var box=el('div'); box.appendChild(el('h3',null,'Espelho do Diário · conferência das colunas ('+mesRot(mes)+')')); var ev=(D.eventos||[]).filter(function(e){return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&e.STATUS_RH!=='CANCELADO'&&mesChave(e.DATA)===mes}); if(!ev.length){box.appendChild(el('div','vazio','Nenhum evento deste mês para espelhar.'));return box} box.appendChild(el('div','mut','Colunas na ordem do Diário de Bordo. Célula vermelha = vazia: corrija o registro antes de entrar no Diário. CLASSIFICAÇÃO IRATA é preenchida automaticamente a partir do histórico do técnico.')); var cols=['MAT','NOME','CLASSIFICAÇÃO','DATA','CHEGADA','TEMPO','MÊS','DESCRIÇÃO','ORIGEM','DESTINO','PARQUE','CLIENTE','MOTIVO','PLANO','OBSERVAÇÕES','SEMANA','No Diário']; var w=el('div'); w.style.cssText='overflow-x:auto;margin:8px 0 22px'; var t=el('table','ev'),th=el('tr'); t.style.fontSize='12px'; cols.forEach(function(x){th.appendChild(el('th',null,x))}); t.appendChild(th); ev.forEach(function(e){ var tr=el('tr'); var vals=[e.MAT,e.NOME||nomeDe(e.MAT)||'','auto',fdata(e.DATA),fdata(e.CHEGADA),e.TEMPO,mesPt(e.DATA),e.TIPO==='MOB'?'MOBILIZAÇÃO':'DESMOBILIZAÇÃO',e.ORIGEM,e.DESTINO,e.PARQUE,e.CLIENTE,e.MOTIVO,e.PLANO,e.OBSERVACOES,e.SEMANA,e.DIARIO_EM?('sim · '+e.DIARIO_EM):'aguardando']; vals.forEach(function(x,k){ var vazio=(x==null||String(x).trim()===''); if(k===14||k===5)vazio=false; var td=el('td',vazio?'':(k===2||k===16?'mut':null),vazio?'vazio':String(x)); if(vazio)td.style.cssText='background:#fde2e2;color:#a11;font-weight:700'; tr.appendChild(td)}); t.appendChild(tr)}); w.appendChild(t); box.appendChild(w); return box }
+function espelhoDiario(mes){
+  var box=el('div');
+  var E=D.diarioEspelho||{},L=E.linhas||[];
+  box.appendChild(el('h3',null,'Espelho do Diário · '+mesRot(mes)));
+  var cols=['MAT','NOME','CLASSIFICAÇÃO','DATA','CHEGADA','TEMPO','MÊS','DESCRIÇÃO','ORIGEM','DESTINO','PARQUE','CLIENTE','MOTIVO','PLANO','OBSERVAÇÕES','SEMANA','Situação'];
+  var rows=[];
+  var vistos={};
+  for(var k=L.length-1;k>=0;k--){var r=L[k].slice(0,16);r.push('No Diário');vistos[String(r[0])+'|'+r[3]]=1;rows.push(r)}
+  var pend=[];
+  (D.eventos||[]).forEach(function(e){
+    if((e.TIPO!=='MOB'&&e.TIPO!=='DESMOB')||e.STATUS_RH==='CANCELADO'||e.DIARIO_EM||mesChave(e.DATA)!==mes)return;
+    var d=fdata(e.DATA);if(vistos[String(e.MAT)+'|'+d])return;
+    pend.push([String(e.MAT||''),e.NOME||'','auto',d,e.CHEGADA?fdata(e.CHEGADA):'',e.TEMPO!=null?String(e.TEMPO):'',mesPt(e.DATA),e.TIPO==='MOB'?'MOBILIZAÇÃO':'DESMOBILIZAÇÃO',e.ORIGEM||'',e.DESTINO||'',e.PARQUE||'',e.CLIENTE||'',e.MOTIVO||'',e.PLANO||'',e.OBSERVACOES||'',e.SEMANA||'','Portal · aguardando Diário']);
+  });
+  rows=pend.reverse().concat(rows);
+  var vaz=0;rows.forEach(function(r){for(var q=0;q<16;q++){if(q!==5&&q!==14&&!String(r[q]||'').trim()){vaz++;break}}});
+  if(!rows.length){box.appendChild(el('div','vazio',E.mes?'Nenhuma linha de '+mesRot(mes)+' no Diário de Bordo.':'Espelho do Diário ainda não publicado. Rode o workflow "Diario de Bordo (espelho)".'));return box}
+  box.appendChild(el('div','mut',rows.length+' linha(s) · '+(vaz?vaz+' com campo vazio (em vermelho)':'nenhum campo vazio')+(E.em?' · Diário lido em '+E.em:'')+'. Colunas na ordem do Diário de Bordo; "Portal · aguardando" são eventos já registrados que ainda não entraram no arquivo.'));
+  var w=el('div');w.style.cssText='overflow-x:auto;margin:8px 0 22px';
+  var t=el('table','ev'),th=el('tr');t.style.fontSize='12px';
+  cols.forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
+  rows.forEach(function(r){
+    var tr=el('tr');
+    for(var q=0;q<17;q++){
+      var c=el('td',null,String(r[q]==null?'':r[q]));
+      if(q<16&&q!==5&&q!==14&&!String(r[q]||'').trim()){c.style.background='#fdecea';c.style.color='#b3261e';c.textContent='vazio'}
+      if(q===16&&r[q]!=='No Diário'){c.style.color='#8a5a00';c.style.fontWeight='600'}
+      tr.appendChild(c);
+    }
+    t.appendChild(tr);
+  });
+  w.appendChild(t);box.appendChild(w);return box}
 function secaoDiario(){
   var h=new Date(),p2=function(n){return('0'+n).slice(-2)},cur=h.getFullYear()+'-'+p2(h.getMonth()+1),pv=new Date(h.getFullYear(),h.getMonth()-1,1),prev=pv.getFullYear()+'-'+p2(pv.getMonth()+1),box=el('div');
   var temPrev=(D.eventos||[]).some(function(e){return(e.TIPO==='MOB'||e.TIPO==='DESMOB')&&mesChave(e.DATA)===prev});
