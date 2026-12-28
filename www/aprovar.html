@@ -137,9 +137,9 @@ function blocoHist(){
   if(!L.length)return '';
   var h='<h3>Histórico dos últimos 12 dias</h3><div class="gire">↻ Gire o celular (deitado) para ver melhor</div>';
   L.forEach(function(v){
-    var LN=(v.linhas||[]).slice(-12),M=[['Ind','ind'],['Sel','sel'],['RH✓','rh'],['Téc✓','tec'],['Dir','dir'],['Contr','contr'],['Ret','ret'],['Vagas abertas','ab']];
+    var LN=(v.linhas||[]).slice(-12),M=[['Disponíveis p/ RH','ind',0],['1 · Aguard. entrevista RH','aRH',0],['1.1 Aprovados RH','rhA',1],['1.2 Reprov./Desqualif. RH','rhR',1],['2 · Aguard. entrevista técnica','aTEC',0],['2.1 Aprovados técnica','tecA',1],['2.2 Reprov./Desqualif. técnica','tecR',1],['3 · Aguard. aprovação diretoria','aDIR',0],['3.1 Aprovados diretoria','dirA',1],['3.2 Reprov./Cancelados diretoria','dirR',1],['Vagas abertas','ab',0]];
     var hd='<tr><th></th>'+LN.map(function(r){return '<th>'+r.d.slice(6,8)+'/'+r.d.slice(4,6)+'</th>'}).join('')+'</tr>';
-    var rows=M.map(function(m){return '<tr><td><b>'+m[0]+'</b></td>'+LN.map(function(r){return '<td>'+(m[1]==='ab'?'<b>'+nz(r[m[1]])+'</b>':nz(r[m[1]]))+'</td>'}).join('')+'</tr>'}).join('');
+    var rows=M.map(function(m){var sub=m[2];return '<tr><td style="text-align:left;white-space:nowrap;'+(sub?'padding-left:12px;font-size:11px;color:#455':'')+'">'+(sub?m[0]:'<b>'+m[0]+'</b>')+'</td>'+LN.map(function(r){var x=nz(r[m[1]]);return '<td>'+(sub?x:'<b>'+x+'</b>')+'</td>'}).join('')+'</tr>'}).join('');
     h+='<h3 style="margin-top:14px">'+esc(v.cargo)+' ('+nz(v.qtd)+' posições)</h3><div class="ht"><table><thead>'+hd+'</thead><tbody>'+rows+'</tbody></table></div>';
   });
   return h}
