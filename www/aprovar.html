@@ -57,7 +57,7 @@ summary{cursor:pointer;font-family:Montserrat,sans-serif;font-weight:700;color:v
 .ht tr.sub td{font-weight:700;background:var(--gelo);border-top:2px solid var(--nevoa)}
 .ht td.ir{font-size:12px;color:#344}.ht tr.gv td{background:#e6f4ea}.ht tr.gl td{background:#fdebd9}
 .ht td.sm{font-size:18px;border-left:2px solid #fff;vertical-align:middle}.ht td.sm small{display:block;font-size:10px;font-weight:400;margin:2px 0 0;color:var(--cinza)}
-.ht tr.gv td.sm{background:#c9e8d2;color:#1b5e32}.ht tr.gl td.sm{background:#fbd5aa;color:#8a4b00}
+.ht tr.gv td.sm,.ht tr.gv td.tt{background:#c9e8d2;color:#1b5e32}.ht tr.gl td.sm,.ht tr.gl td.tt{background:#fbd5aa;color:#8a4b00}
 </style>
 </head>
 <body>
@@ -89,7 +89,7 @@ function tabelaDisp(DP){
     var rows=[];g.ks.forEach(function(k){DP.forEach(function(x){if(base(x)===k&&!usados[x.k]){usados[x.k]=1;rows.push(x)}})});
     if(!rows.length)return;
     var s={t:0,a:0,f:0};rows.forEach(function(x){s.t+=x.total||0;s.a+=x.ativos||0;s.f+=x.futuros||0});T.t+=s.t;T.a+=s.a;T.f+=s.f;
-    rows.forEach(function(x,i){h+='<tr class="'+g.cls+'"><td>'+esc(x.k)+'</td>'+irc(x)+'<td><b>'+nz(x.total)+'</b></td><td>'+nz(x.ativos)+'</td><td>'+nz(x.futuros)+'</td>'+(i===0?'<td class="sm" rowspan="'+rows.length+'"><b>'+s.t+'</b><small>'+s.a+' em ativos<br>'+s.f+' em futuros</small></td>':'')+'</tr>'});
+    rows.forEach(function(x,i){h+='<tr class="'+g.cls+'"><td>'+esc(x.k)+'</td>'+irc(x)+'<td class="tt"><b>'+nz(x.total)+'</b></td><td>'+nz(x.ativos)+'</td><td>'+nz(x.futuros)+'</td>'+(i===0?'<td class="sm" rowspan="'+rows.length+'"><b>'+s.t+'</b><small>'+s.a+' em ativos<br>'+s.f+' em futuros</small></td>':'')+'</tr>'});
   });
   DP.forEach(function(x){if(!usados[x.k])h+='<tr><td>'+esc(x.k)+'</td>'+irc(x)+'<td><b>'+nz(x.total)+'</b></td><td>'+nz(x.ativos)+'</td><td>'+nz(x.futuros)+'</td><td></td></tr>'});
   h+='<tr class="sub"><td>Total geral</td>'+['n1','n2','n3','sem','nd'].map(function(k){return '<td class="ir">'+(tem?TI[k]:'-')+'</td>'}).join('')+'<td>'+T.t+'</td><td>'+T.a+'</td><td>'+T.f+'</td><td>'+T.t+'</td></tr></tbody></table>';
