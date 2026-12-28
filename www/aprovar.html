@@ -81,7 +81,7 @@ function blocoResumo(){
   h+='<h3>Vagas em aberto</h3>';
   var vs=RES.vagas||[];
   if(!vs.length)h+='<div class="meta">Nenhuma vaga com posição faltando.</div>';
-  else{h+='<ul>';vs.forEach(function(v){h+='<li><b>'+esc(v.cargo)+'</b>: faltam '+nz(v.fal)+' de '+nz(v.qtd)+' · em seleção '+nz(v.ind)+' (meta '+nz(v.meta)+')</li>'});h+='</ul>'}
+  else{h+='<ul>';vs.forEach(function(v){h+='<li><b>'+esc(v.cargo)+'</b>: faltam '+nz(v.fal)+' de '+nz(v.qtd)+' · em seleção '+nz(v.ind)+'</li>'});h+='</ul>'}
   h+='<h3>Disponibilidade (pesquisa do Chico)</h3>';
   var d=RES.disp;
   if(!d)h+='<div class="meta">Pesquisa do Chico sem dados agora.</div>';
