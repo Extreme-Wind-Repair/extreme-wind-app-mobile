@@ -484,28 +484,28 @@
 
       </div>
 
-      <iframe id="view-reuniao-diaria" data-src="dashboard-reuniao-diaria.html" title="Reunião Diária"></iframe>
-      <iframe id="view-onboard" data-src="onboard.html" title="Extreme Onboard"></iframe>
-      <iframe id="view-portal-administrativo" data-src="https://extremewind-ferramentas-de-campo.github.io/administrativo/index.html" title="Portal Administrativo"></iframe>
-      <iframe id="view-demandas" data-src="dashboard-nossas-demandas.html" title="Nossas Demandas"></iframe>
-      <iframe id="view-busca-tecnico" data-src="dashboard-resumo-equipes.html#busca" title="Buscar Técnico"></iframe>
-      <iframe id="view-equipes" data-src="dashboard-resumo-equipes.html" title="Controle de Equipes"></iframe>
-            <iframe id="view-efetivo" data-src="dashboard-controle-efetivo.html" title="Controle de Efetivo"></iframe>
-      <iframe id="view-frota" data-src="dashboard-frota-manutencao.html" title="Frota - Manutenção"></iframe>
-      <iframe id="view-boletos" data-src="dashboard-boletos.html" title="Controle de Boletos"></iframe>
-      <iframe id="view-combustivel" data-src="dashboard-combustivel.html" title="Combustível"></iframe>
-      <iframe id="view-envios" data-src="dashboard-envios-logisticos.html" title="Envios Logísticos"></iframe>
-      <iframe id="view-mobdesmob" data-src="dashboard-mob-desmob.html" title="Mob e Desmob de Técnicos"></iframe>
-      <iframe id="view-reembolso" data-src="dashboard-reembolso.html" title="Reembolso"></iframe>
-      <iframe id="view-calibracao" data-src="calibracao/index.html" title="Calibração"></iframe>
-      <iframe id="view-radar-campo" data-src="radar-campo/index.html" title="Radar de Campo"></iframe>
-      <iframe id="view-ehs" data-src="ehs/index.html" title="Controle Documental"></iframe>
-      <iframe id="view-contratacao" data-src="dashboard-contratacao.html" title="Contratação e Convocação"></iframe>
-      <iframe id="view-medicao" data-src="medicao/dash_ranking_horas.html" title="Ranking de Horas dos Técnicos"></iframe>
-      <iframe id="view-ehs-painel" data-src="ehs/painel-seguranca.html" title="Painel de Segurança"></iframe>
-      <iframe id="view-estoque" data-src="estoque/index.html" title="Estoque EPI e Matéria-Prima"></iframe>
-      <iframe id="view-consumo-api" data-src="dashboard-consumo-api.html" title="Consumo da API"></iframe>
-      <iframe id="view-chico-ventania" data-src="dashboard-chico-ventania.html" title="Chico Ventânia"></iframe>
+      <iframe id="view-reuniao-diaria" src="dashboard-reuniao-diaria.html" title="Reunião Diária"></iframe>
+      <iframe id="view-onboard" src="onboard.html" title="Extreme Onboard"></iframe>
+      <iframe id="view-portal-administrativo" src="https://extremewind-ferramentas-de-campo.github.io/administrativo/index.html" title="Portal Administrativo"></iframe>
+      <iframe id="view-demandas" src="dashboard-nossas-demandas.html" title="Nossas Demandas"></iframe>
+      <iframe id="view-busca-tecnico" src="dashboard-resumo-equipes.html#busca" title="Buscar Técnico"></iframe>
+      <iframe id="view-equipes" src="dashboard-resumo-equipes.html" title="Controle de Equipes"></iframe>
+            <iframe id="view-efetivo" src="dashboard-controle-efetivo.html" title="Controle de Efetivo"></iframe>
+      <iframe id="view-frota" src="dashboard-frota-manutencao.html" title="Frota - Manutenção"></iframe>
+      <iframe id="view-boletos" src="dashboard-boletos.html" title="Controle de Boletos"></iframe>
+      <iframe id="view-combustivel" src="dashboard-combustivel.html" title="Combustível"></iframe>
+      <iframe id="view-envios" src="dashboard-envios-logisticos.html" title="Envios Logísticos"></iframe>
+      <iframe id="view-mobdesmob" src="dashboard-mob-desmob.html" title="Mob e Desmob de Técnicos"></iframe>
+      <iframe id="view-reembolso" src="dashboard-reembolso.html" title="Reembolso"></iframe>
+      <iframe id="view-calibracao" src="calibracao/index.html" title="Calibração"></iframe>
+      <iframe id="view-radar-campo" src="radar-campo/index.html" title="Radar de Campo"></iframe>
+      <iframe id="view-ehs" src="ehs/index.html" title="Controle Documental"></iframe>
+      <iframe id="view-contratacao" src="dashboard-contratacao.html" title="Contratação e Convocação"></iframe>
+      <iframe id="view-medicao" src="medicao/dash_ranking_horas.html" title="Ranking de Horas dos Técnicos"></iframe>
+      <iframe id="view-ehs-painel" src="ehs/painel-seguranca.html" title="Painel de Segurança"></iframe>
+      <iframe id="view-estoque" src="estoque/index.html" title="Estoque EPI e Matéria-Prima"></iframe>
+      <iframe id="view-consumo-api" src="dashboard-consumo-api.html" title="Consumo da API"></iframe>
+      <iframe id="view-chico-ventania" src="dashboard-chico-ventania.html" title="Chico Ventânia"></iframe>
     </div>
   </main>
 </div>
@@ -778,13 +778,5 @@ document.addEventListener('click', function (e) {
 })();
 </script>
 <script src="ew-tema-externo.js"></script>
-<script>
-/* Carregamento sob demanda (28/12/2026): cada painel so carrega quando e aberto. Antes os 22 paineis carregavam juntos ao abrir o portal e geravam uma rajada de dezenas de chamadas ao Apps Script (erro SEM_REDE). */
-(function () {
-  function carrega(f) { var s = f.getAttribute("data-src"); if (s) { f.removeAttribute("data-src"); if (!f.getAttribute("src")) f.setAttribute("src", s); } }
-  var obs = new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.target.classList.contains("active")) carrega(m.target); }); });
-  Array.prototype.forEach.call(document.querySelectorAll("iframe[data-src]"), function (f) { if (f.classList.contains("active")) carrega(f); else obs.observe(f, { attributes: true, attributeFilter: ["class"] }); });
-})();
-</script>
 </body>
 </html>
