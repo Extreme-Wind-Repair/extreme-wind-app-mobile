@@ -37,7 +37,7 @@
           .then(function (r) { return r.text(); })
           .then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, motivo: 'RESPOSTA_INVALIDA' }; } })
           .catch(function () {
-            if (n < 4) return new Promise(function (ok) { setTimeout(ok, 500 + n * 700); }).then(function () { return tentar(n + 1); });
+            if (n < 7) return new Promise(function (ok) { setTimeout(ok, Math.min(1000 + n * 1500, 6000)); }).then(function () { return tentar(n + 1); });
             return { ok: false, motivo: 'SEM_REDE' };
           });
       }
