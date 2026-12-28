@@ -53,6 +53,7 @@ summary{cursor:pointer;font-family:Montserrat,sans-serif;font-weight:700;color:v
 .res .meta{color:var(--cinza);font-size:12px;margin-top:4px}
 .ht{overflow-x:auto;margin-top:6px}.ht table{width:100%;border-collapse:collapse;font-size:13px}
 .ht th{font-size:11px;color:var(--cinza);text-align:center;font-weight:600;padding:4px 2px}.ht td{text-align:center;padding:5px 2px;border-top:1px solid var(--gelo)}.ht td:first-child,.ht th:first-child{text-align:left}
+.gire{display:none;font-size:11px;color:var(--cinza);margin:2px 0 4px}@media(max-width:600px) and (orientation:portrait){.gire{display:block}.ht table{font-size:11px}.ht th{font-size:9px;padding:3px 0}.ht td{padding:4px 0}}
 .ht small{font-size:10px;margin-left:3px}.ht .up{color:#1b7a3d}.ht .dn{color:#b3261e}
 .ht tr.sub td{font-weight:700;background:var(--gelo);border-top:2px solid var(--nevoa)}
 .sl{color:inherit;text-decoration:underline dotted;cursor:pointer;font-weight:600}
@@ -134,9 +135,9 @@ function blocoResumo(){
 function blocoHist(){
   var L=(RES&&RES.histVagas)||[];
   if(!L.length)return '';
-  var h='<h3>Histórico dos últimos 15 dias</h3>';
+  var h='<h3>Histórico dos últimos 12 dias</h3><div class="gire">↻ Gire o celular (deitado) para ver melhor</div>';
   L.forEach(function(v){
-    var LN=v.linhas||[],M=[['Ind','ind'],['Sel','sel'],['RH✓','rh'],['Téc✓','tec'],['Dir','dir'],['Contr','contr'],['Ret','ret'],['Vagas abertas','ab']];
+    var LN=(v.linhas||[]).slice(-12),M=[['Ind','ind'],['Sel','sel'],['RH✓','rh'],['Téc✓','tec'],['Dir','dir'],['Contr','contr'],['Ret','ret'],['Vagas abertas','ab']];
     var hd='<tr><th></th>'+LN.map(function(r){return '<th>'+r.d.slice(6,8)+'/'+r.d.slice(4,6)+'</th>'}).join('')+'</tr>';
     var rows=M.map(function(m){return '<tr><td><b>'+m[0]+'</b></td>'+LN.map(function(r){return '<td>'+(m[1]==='ab'?'<b>'+nz(r[m[1]])+'</b>':nz(r[m[1]]))+'</td>'}).join('')+'</tr>'}).join('');
     h+='<h3 style="margin-top:14px">'+esc(v.cargo)+' ('+nz(v.qtd)+' posições)</h3><div class="ht"><table><thead>'+hd+'</thead><tbody>'+rows+'</tbody></table></div>';
