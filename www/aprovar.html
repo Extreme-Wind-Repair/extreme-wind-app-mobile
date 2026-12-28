@@ -136,8 +136,10 @@ function blocoHist(){
   if(!L.length)return '';
   var h='<h3>Histórico dos últimos 15 dias</h3>';
   L.forEach(function(v){
-    var rows=(v.linhas||[]).map(function(r){var dd=r.d.slice(6,8)+'/'+r.d.slice(4,6);return '<tr><td>'+dd+'</td><td>'+nz(r.ind)+'</td><td>'+nz(r.sel)+'</td><td>'+nz(r.rh)+'</td><td>'+nz(r.tec)+'</td><td>'+nz(r.dir)+'</td><td>'+nz(r.contr)+'</td><td>'+nz(r.ret)+'</td><td><b>'+nz(r.ab)+'</b></td></tr>'}).join('');
-    h+='<h3 style="margin-top:14px">'+esc(v.cargo)+' ('+nz(v.qtd)+' posições)</h3><div class="ht"><table><thead><tr><th>Dia</th><th>Ind</th><th>Sel</th><th>RH✓</th><th>Téc✓</th><th>Dir</th><th>Contr</th><th>Ret</th><th>Vagas abertas</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    var LN=v.linhas||[],M=[['Ind','ind'],['Sel','sel'],['RH✓','rh'],['Téc✓','tec'],['Dir','dir'],['Contr','contr'],['Ret','ret'],['Vagas abertas','ab']];
+    var hd='<tr><th></th>'+LN.map(function(r){return '<th>'+r.d.slice(6,8)+'/'+r.d.slice(4,6)+'</th>'}).join('')+'</tr>';
+    var rows=M.map(function(m){return '<tr><td><b>'+m[0]+'</b></td>'+LN.map(function(r){return '<td>'+(m[1]==='ab'?'<b>'+nz(r[m[1]])+'</b>':nz(r[m[1]]))+'</td>'}).join('')+'</tr>'}).join('');
+    h+='<h3 style="margin-top:14px">'+esc(v.cargo)+' ('+nz(v.qtd)+' posições)</h3><div class="ht"><table><thead>'+hd+'</thead><tbody>'+rows+'</tbody></table></div>';
   });
   return h}
 function desenhar(){
