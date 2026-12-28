@@ -396,7 +396,7 @@ function indicados(v){if(!v)return{fal:0,emProc:0,alvo:0,need:0,rec:[],pool:[],e
   /* 23/12/2026 (Robson): quem fez entrevista (RH ou tecnica) nos ultimos 30 dias nao e indicado de novo. */
   entRec=c=>c.ultEnt&&(Date.now()-c.ultEnt)<30*864e5,
   pool=L.filter(x=>x.c.e===-1&&!x.c.espera&&!entRec(x.c)&&!nomeSusp(x.c)&&servePool(x)),
-  need=pool.length,rec0=pool.slice(0,need),empates=rec0.length?pool.filter(x=>x.sc.s===rec0[0].sc.s).length:0;
+  need=fal>0?pool.length:0,rec0=pool.slice(0,need),empates=rec0.length?pool.filter(x=>x.sc.s===rec0[0].sc.s).length:0;
  /* sem mais indicações novas: busca os reprovados em entrevista (2ª chance), do melhor para o pior */
  let rec=rec0;if(rec0.length<need){const L2=CURR.filter(c=>segCh(c)&&!nomeSusp(c)).map(c=>({c,sc:score(c,v),seg:true})).filter(x=>x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)).sort((a,b)=>b.sc.s-a.sc.s||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp);rec=rec0.concat(L2.slice(0,need-rec0.length))}
  return{fal,emProc,alvo,need,rec,pool,empates,esp}}
