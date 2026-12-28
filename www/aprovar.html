@@ -55,6 +55,9 @@ summary{cursor:pointer;font-family:Montserrat,sans-serif;font-weight:700;color:v
 .ht th{font-size:11px;color:var(--cinza);text-align:center;font-weight:600;padding:4px 2px}.ht td{text-align:center;padding:5px 2px;border-top:1px solid var(--gelo)}.ht td:first-child,.ht th:first-child{text-align:left}
 .ht small{font-size:10px;margin-left:3px}.ht .up{color:#1b7a3d}.ht .dn{color:#b3261e}
 .ht tr.sub td{font-weight:700;background:var(--gelo);border-top:2px solid var(--nevoa)}
+.ht tr.gv td{background:#e6f4ea}.ht tr.gl td{background:#fdebd9}
+.ht td.sm{font-size:18px;border-left:2px solid #fff;vertical-align:middle}.ht td.sm small{display:block;font-size:10px;font-weight:400;margin:2px 0 0;color:var(--cinza)}
+.ht tr.gv td.sm{background:#c9e8d2;color:#1b5e32}.ht tr.gl td.sm{background:#fbd5aa;color:#8a4b00}
 </style>
 </head>
 <body>
@@ -74,11 +77,21 @@ function msg(t,erro){app.innerHTML='<div class="aviso'+(erro?' err':'')+'">'+esc
 function nota(m){return m==null?'sem média':'média '+String(m).replace('.',',')}
 function pergunta(titulo,corpo,ok){document.getElementById('mt').textContent=titulo;document.getElementById('mp').innerHTML=corpo;var m=document.getElementById('modal');m.style.display='flex';document.getElementById('mn').onclick=function(){m.style.display='none'};document.getElementById('ms').onclick=function(){m.style.display='none';ok()}}
 function nz(x){return x==null?'-':x}
-function subs(DP){
-  function S(ks){var o={t:0,a:0,f:0};DP.forEach(function(x){if(ks.indexOf(String(x.k).split(' (')[0])>=0){o.t+=x.total||0;o.a+=x.ativos||0;o.f+=x.futuros||0}});return o}
-  var g1=S(['Indisponíveis','Desligados/Desqualificados','Outros']),g2=S(['Reservas','Aguardando Convocação','Ativos','Contratando']);
-  function L(n,o){return '<tr class="sub"><td>'+n+'</td><td>'+o.t+'</td><td>'+o.a+'</td><td>'+o.f+'</td></tr>'}
-  return L('Soma: Indisponíveis + Desligados/Desqualificados + Outros',g1)+L('Soma: Reservas + Aguardando + Ativos + Contratando',g2)+L('Total geral (as duas somas)',{t:g1.t+g2.t,a:g1.a+g2.a,f:g1.f+g2.f})}
+/* Disponibilidade: coluna "Soma" no fim, mesclando as linhas somadas; verde = pode ser convocado/em projeto, laranja = fora do jogo. */
+function tabelaDisp(DP){
+  var G=[{cls:'gv',nome:'Reservas + Aguardando + Ativos + Contratando',ks:['Reservas','Aguardando Convocação','Ativos','Contratando']},
+         {cls:'gl',nome:'Indisponíveis + Desligados/Desqualificados + Outros',ks:['Indisponíveis','Desligados/Desqualificados','Outros']}];
+  function base(x){return String(x.k).split(' (')[0]}
+  var h='<table><thead><tr><th>Situação</th><th>Total</th><th>Em projetos ativos</th><th>Em projetos futuros</th><th>Soma</th></tr></thead><tbody>',T={t:0,a:0,f:0},usados={};
+  G.forEach(function(g){
+    var rows=[];g.ks.forEach(function(k){DP.forEach(function(x){if(base(x)===k&&!usados[x.k]){usados[x.k]=1;rows.push(x)}})});
+    if(!rows.length)return;
+    var s={t:0,a:0,f:0};rows.forEach(function(x){s.t+=x.total||0;s.a+=x.ativos||0;s.f+=x.futuros||0});T.t+=s.t;T.a+=s.a;T.f+=s.f;
+    rows.forEach(function(x,i){h+='<tr class="'+g.cls+'"><td>'+esc(x.k)+'</td><td><b>'+nz(x.total)+'</b></td><td>'+nz(x.ativos)+'</td><td>'+nz(x.futuros)+'</td>'+(i===0?'<td class="sm" rowspan="'+rows.length+'"><b>'+s.t+'</b><small>'+s.a+' em ativos<br>'+s.f+' em futuros</small></td>':'')+'</tr>'});
+  });
+  DP.forEach(function(x){if(!usados[x.k])h+='<tr><td>'+esc(x.k)+'</td><td><b>'+nz(x.total)+'</b></td><td>'+nz(x.ativos)+'</td><td>'+nz(x.futuros)+'</td><td></td></tr>'});
+  h+='<tr class="sub"><td>Total geral</td><td>'+T.t+'</td><td>'+T.a+'</td><td>'+T.f+'</td><td>'+T.t+'</td></tr></tbody></table>';
+  return h}
 /* Resumo do dia: vem do servidor, calculado a cada abertura. Sem dado guardado: se falhar, avisa. */
 function blocoResumo(){
   if(!RES||RES.ok===false)return '<div class="aviso err">Resumo do dia indisponível agora. Atualize a página em instantes.</div>';
@@ -91,7 +104,7 @@ function blocoResumo(){
   h+='<h3>Disponibilidade</h3>';
   var DP=RES.dispProj||[];
   if(!DP.length)h+='<div class="meta">Disponibilidade sem dados agora.</div>';
-  else{h+='<div class="ht"><table><thead><tr><th>Situação</th><th>Total</th><th>Em projetos ativos</th><th>Em projetos futuros</th></tr></thead><tbody>'+DP.map(function(x){return '<tr><td>'+esc(x.k)+'</td><td><b>'+nz(x.total)+'</b></td><td>'+nz(x.ativos)+'</td><td>'+nz(x.futuros)+'</td></tr>'}).join('')+subs(DP)+'</tbody></table></div><div class="meta">Projetos ativos = Bloco 1 da Reunião Diária · futuros = Blocos 2 e 3. "-" = sem dado. Um técnico pode aparecer em ativo e em futuro.</div>'}
+  else{h+='<div class="ht">'+tabelaDisp(DP)+'</div><div class="meta">Projetos ativos = Bloco 1 da Reunião Diária · futuros = Blocos 2 e 3. "-" = sem dado. Um técnico pode aparecer em ativo e em futuro.</div>'}
   var d=RES.disp;
   if(d)h+='<div class="meta">Pesquisa do Chico: hoje '+nz(d.hoje)+' resposta(s) de '+nz(d.tecnicosHoje)+' técnico(s) · últimos '+nz(d.dias)+' dias: '+nz(d.reservas)+' viraram Reserva, '+nz(d.indisponiveis)+' Indisponível · '+nz(d.revisar)+' para revisar</div>';
   return h+blocoHist()+'</div>'}
