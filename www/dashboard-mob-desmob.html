@@ -233,7 +233,7 @@ function tabelaEventos(){
     var tr=el('tr');tr.appendChild(el('td',null,e.DATA));
     var td=el('td'),s=el('span','tp '+e.TIPO,e.TIPO);td.appendChild(s);tr.appendChild(td);
     tr.appendChild(el('td',null,e.MAT));tr.appendChild(el('td',null,e.PROJETO));tr.appendChild(el('td','mut',e.MOTIVO||''));
-    tr.appendChild(el('td',null,e.CHEGADA?('chega '+e.CHEGADA):''));
+    tr.appendChild(el('td',null,e.CHEGADA?('chega '+fdata(e.CHEGADA)):''));
     var ts=el('td');
     if(e.TIPO==='CANCEL')ts.appendChild(el('span','mut','Cancelado'));
     else if(prog(e))ts.appendChild(el('span','tp PROG','Programado'));
@@ -274,11 +274,14 @@ function secaoMes(mes){
   }
   if(D.podeConfirmar){var bf=el('button','btn','Validar fechamento de '+mesRot(mes));bf.style.cssText='display:block;margin:14px 0 26px';bf.addEventListener('click',function(){modalFechar(mes,todos.length,sem,pend)});box.appendChild(bf)}
   return box}
+function fdata(x){ if(x==null||x==='')return ''; var s=String(x); if(/^\d{2}\/\d{2}\/\d{4}/.test(s))return s.slice(0,10); var d=new Date(s); if(isNaN(d))return s; return d.toLocaleDateString('pt-BR',{timeZone:'America/Recife'}); }
+function mesPt(x){ var f=fdata(x),m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(f); if(!m)return ''; return ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'][+m[2]-1]+'/'+m[3].slice(2); }
+function espelhoDiario(mes){ var box=el('div'); box.appendChild(el('h3',null,'Espelho do Diário · conferência das colunas ('+mesRot(mes)+')')); var ev=(D.eventos||[]).filter(function(e){return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&e.STATUS_RH!=='CANCELADO'&&mesChave(e.DATA)===mes}); if(!ev.length){box.appendChild(el('div','vazio','Nenhum evento deste mês para espelhar.'));return box} box.appendChild(el('div','mut','Colunas na ordem do Diário de Bordo. Célula vermelha = vazia: corrija o registro antes de entrar no Diário. CLASSIFICAÇÃO IRATA é preenchida automaticamente a partir do histórico do técnico.')); var cols=['MAT','NOME','CLASSIFICAÇÃO','DATA','CHEGADA','TEMPO','MÊS','DESCRIÇÃO','ORIGEM','DESTINO','PARQUE','CLIENTE','MOTIVO','PLANO','OBSERVAÇÕES','SEMANA','No Diário']; var w=el('div'); w.style.cssText='overflow-x:auto;margin:8px 0 22px'; var t=el('table','ev'),th=el('tr'); t.style.fontSize='12px'; cols.forEach(function(x){th.appendChild(el('th',null,x))}); t.appendChild(th); ev.forEach(function(e){ var tr=el('tr'); var vals=[e.MAT,e.NOME||nomeDe(e.MAT)||'','auto',fdata(e.DATA),fdata(e.CHEGADA),e.TEMPO,mesPt(e.DATA),e.TIPO==='MOB'?'MOBILIZAÇÃO':'DESMOBILIZAÇÃO',e.ORIGEM,e.DESTINO,e.PARQUE,e.CLIENTE,e.MOTIVO,e.PLANO,e.OBSERVACOES,e.SEMANA,e.DIARIO_EM?('sim · '+e.DIARIO_EM):'aguardando']; vals.forEach(function(x,k){ var vazio=(x==null||String(x).trim()===''); if(k===14||k===5)vazio=false; var td=el('td',vazio?'':(k===2||k===16?'mut':null),vazio?'vazio':String(x)); if(vazio)td.style.cssText='background:#fde2e2;color:#a11;font-weight:700'; tr.appendChild(td)}); t.appendChild(tr)}); w.appendChild(t); box.appendChild(w); return box }
 function secaoDiario(){
   var h=new Date(),p2=function(n){return('0'+n).slice(-2)},cur=h.getFullYear()+'-'+p2(h.getMonth()+1),pv=new Date(h.getFullYear(),h.getMonth()-1,1),prev=pv.getFullYear()+'-'+p2(pv.getMonth()+1),box=el('div');
   var temPrev=(D.eventos||[]).some(function(e){return(e.TIPO==='MOB'||e.TIPO==='DESMOB')&&mesChave(e.DATA)===prev});
   if(temPrev&&!(D.fechados||{})[prev])box.appendChild(secaoMes(prev));
-  box.appendChild(secaoMes(cur));return box}
+  box.appendChild(espelhoDiario(cur));box.appendChild(secaoMes(cur));return box}
 function modalFechar(mes,tot,sem,pend){
   var c=document.getElementById('mdlCard');c.textContent='';c.className='card';
   c.appendChild(el('h3',null,'Validar fechamento de '+mesRot(mes)));
@@ -485,7 +488,7 @@ function modalEvento(tipo,p,mats,sai){
       ok.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.',OBS_OBRIGATORIA:'Escreva a observação.',PROJETO:'Projeto não informado.'};
-        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',ENVIADO:'já enviado pelo RH',DIARIO:'evento no Diário há mais de 7 dias (cancelar não é permitido depois do Diário)',FECHADO:'mês já validado e fechado',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',REMOB:'remobilização inválida (confira as datas ou o projeto)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
+        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',PARQUE:'parque não informado',CLIENTE:'cliente não informado',ORIGEM:'cidade de origem não informada',DESTINO:'cidade de destino não informada',MOTIVO:'motivo não informado',ENVIADO:'já enviado pelo RH',DIARIO:'evento no Diário há mais de 7 dias (cancelar não é permitido depois do Diário)',FECHADO:'mês já validado e fechado',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',REMOB:'remobilização inválida (confira as datas ou o projeto)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
         res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
       res.textContent=r.simulacao?('Simulação: '+r.previa+' registro(s) validado(s), nada foi gravado.'):(r.gravados+' registro(s) gravado(s).');
       if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
