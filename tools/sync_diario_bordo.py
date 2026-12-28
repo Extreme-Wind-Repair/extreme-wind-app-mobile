@@ -200,6 +200,12 @@ def _serial(txt):
         d = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
     return (d - datetime.date(1899, 12, 30)).days
 
+MESES_PT = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"]
+
+def _mes_pt(serial):
+    d = datetime.date(1899, 12, 30) + datetime.timedelta(days=int(serial))
+    return "%s/%02d" % (MESES_PT[d.month - 1], d.year % 100)
+
 def _sig(s):
     return re.sub(r"[^\W\d_]", "a", re.sub(r"\d", "9", str(s)))
 
@@ -271,7 +277,7 @@ def preparar(dados, evs):
             continue
         ja.add((mat, str(E)))
         n += 1
-        v = {"B": int(mat), "C": e.get("nome"), "D": ultD.get(mat), "E": E, "F": F, "G": F - E, "H": e.get("mes"),
+        v = {"B": int(mat), "C": e.get("nome"), "D": ultD.get(mat), "E": E, "F": F, "G": F - E, "H": _mes_pt(E),
              "I": mapI.get(e.get("tipo")), "J": e.get("origem"), "K": e.get("destino"), "L": e.get("parque"), "M": e.get("cliente"),
              "N": e.get("motivo"), "O": e.get("plano"), "P": e.get("obs"), "Q": e.get("semana")}
         novas.append((n, e, v))
