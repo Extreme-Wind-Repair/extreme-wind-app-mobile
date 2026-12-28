@@ -44,10 +44,17 @@ summary{cursor:pointer;font-family:Montserrat,sans-serif;font-weight:700;color:v
 #modal .bt .btn{flex:1}
 .sim{background:#FFF4CE;color:#6B5500;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-weight:600}
 .rodape{color:var(--cinza);font-size:12px;text-align:center;padding:18px 0}
+.res h3{margin:14px 0 4px;font-family:Montserrat,sans-serif;font-size:13px;color:var(--extreme);text-transform:uppercase;letter-spacing:.04em}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.kp div{background:var(--gelo);border-radius:10px;padding:10px 6px;text-align:center}
+.kp b{display:block;font-family:Montserrat,sans-serif;font-size:22px;color:var(--noite)}
+.kp span{font-size:11px;color:var(--cinza)}
+.res ul{margin:4px 0 0;padding-left:18px}
+.res .meta{color:var(--cinza);font-size:12px;margin-top:4px}
 </style>
 </head>
 <body>
-<header><div class="in"><small>Extreme Wind Blade Services</small><h1>Aprovação de contratações</h1></div></header>
+<header><div class="in"><small>Extreme Wind Blade Services</small><h1>Resumo e aprovações</h1></div></header>
 <main id="app"><div class="aviso">Carregando candidatos…</div></main>
 <div id="modal"><div class="box"><h3 id="mt"></h3><div id="mp"></div><div class="bt"><button class="btn neu" id="mn">Voltar</button><button class="btn pri" id="ms">Confirmar</button></div></div></div>
 <div class="rodape">Cada decisão é gravada no sistema na hora e aparece no portal de seleção.</div>
@@ -55,17 +62,33 @@ summary{cursor:pointer;font-family:Montserrat,sans-serif;font-weight:700;color:v
 (function(){
 var BACKEND='https://script.google.com/macros/s/AKfycbxRBVgyZWN74VcswYUfMTfEXQEdz91Y0WFXfrZqFXeprtpjSugzVJ0dMbrNrd_JCTgjiw/exec';
 var h=(location.hash||'').replace(/^#/,''),P={};h.split('&').forEach(function(x){var i=x.indexOf('=');if(i>0)P[x.slice(0,i)]=decodeURIComponent(x.slice(i+1))});
-var TOKEN=P.t||'',SIM=P.sim==='1',app=document.getElementById('app'),ITENS=[],ocupado=false;
+var TOKEN=P.t||'',SIM=P.sim==='1',app=document.getElementById('app'),ITENS=[],RES=null,ocupado=false;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(s){return esc(s).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/_([^_\n]+)_/g,'<i>$1</i>').replace(/\n/g,'<br>')}
 function api(corpo){return fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(corpo),redirect:'follow'}).then(function(r){return r.json()})}
 function msg(t,erro){app.innerHTML='<div class="aviso'+(erro?' err':'')+'">'+esc(t)+'</div>'}
 function nota(m){return m==null?'sem média':'média '+String(m).replace('.',',')}
 function pergunta(titulo,corpo,ok){document.getElementById('mt').textContent=titulo;document.getElementById('mp').innerHTML=corpo;var m=document.getElementById('modal');m.style.display='flex';document.getElementById('mn').onclick=function(){m.style.display='none'};document.getElementById('ms').onclick=function(){m.style.display='none';ok()}}
+function nz(x){return x==null?'-':x}
+/* Resumo do dia: vem do servidor, calculado a cada abertura. Sem dado guardado: se falhar, avisa. */
+function blocoResumo(){
+  if(!RES||RES.ok===false)return '<div class="aviso err">Resumo do dia indisponível agora. Atualize a página em instantes.</div>';
+  var h='<div class="card res"><h2>Resumo do dia</h2><div class="vaga">Dados de '+esc(RES.ts)+' · calculados ao abrir esta página</div>';
+  h+='<div class="kp"><div><b>'+nz(RES.rh)+'</b><span>Entrevista RH</span></div><div><b>'+nz(RES.tec)+'</b><span>Entrevista técnica</span></div><div><b>'+nz(RES.dir)+'</b><span>Aguardando diretoria</span></div></div>';
+  h+='<h3>Vagas em aberto</h3>';
+  var vs=RES.vagas||[];
+  if(!vs.length)h+='<div class="meta">Nenhuma vaga com posição faltando.</div>';
+  else{h+='<ul>';vs.forEach(function(v){h+='<li><b>'+esc(v.cargo)+'</b>: faltam '+nz(v.fal)+' de '+nz(v.qtd)+' · em seleção '+nz(v.ind)+' (meta '+nz(v.meta)+')</li>'});h+='</ul>'}
+  h+='<h3>Disponibilidade (pesquisa do Chico)</h3>';
+  var d=RES.disp;
+  if(!d)h+='<div class="meta">Pesquisa do Chico sem dados agora.</div>';
+  else h+='<ul><li>Hoje: '+nz(d.hoje)+' resposta(s) de '+nz(d.tecnicosHoje)+' técnico(s)</li><li>Últimos '+nz(d.dias)+' dias: '+nz(d.reservas)+' viraram Reserva, '+nz(d.indisponiveis)+' Indisponível</li><li>Para revisar: '+nz(d.revisar)+'</li></ul><div class="meta">Pesquisa atualizada em '+esc(d.ts)+'</div>';
+  return h+'</div>'}
 function desenhar(){
-  if(!ITENS.length){msg('Nenhum candidato aguardando a sua aprovação no momento.');return}
+  var R=blocoResumo();
+  if(!ITENS.length){app.innerHTML=R+'<div class="aviso">Nenhum candidato aguardando a sua aprovação no momento.</div>';return}
   var pend=ITENS.filter(function(x){return !x.feito});
-  var h='';
+  var h=R;
   if(SIM)h+='<div class="sim">MODO TESTE: nada é gravado no sistema.</div>';
   h+='<div class="topo"><b>'+pend.length+' aguardando</b>'+(pend.length>1?'<button class="btn pri" id="todos">Aprovar todos ('+pend.length+')</button>':'')+'</div>';
   ITENS.forEach(function(x,i){
@@ -96,12 +119,12 @@ function enviar(idxs,dec){
 function um(i,d){var x=ITENS[i];pergunta('Confirmar',"<b>"+esc(x.nome)+"</b><br>"+esc(ROT[d])+"?",function(){enviar([i],d)})}
 function todos(){var idx=[];ITENS.forEach(function(x,i){if(!x.feito)idx.push(i)});
   pergunta('Aprovar todos?','Você vai <b>aprovar '+idx.length+' candidatos</b> de uma vez e enviá-los à Admissão:<br><br>'+idx.map(function(i){return '• '+esc(ITENS[i].nome)}).join('<br>'),function(){enviar(idx,'APROVAR')})}
-if(P.demo==='1'){SIM=true;TOKEN='x';ITENS=[{c:'1',v:'a',nome:'Candidato Exemplo Um',cargo:'Técnico de Acesso N3',media:8.5,textos:['*APROVAÇÃO DE CONTRATAÇÃO | Extreme Wind*\n\nCandidato: *EXEMPLO UM*\nCidade: RECIFE - PE\nNível de cordas: N3\n\n*MÉDIA GERAL: 8,5*','*ENTREVISTA TÉCNICA*\n• Pergunta de exemplo: _resposta de exemplo_']},{c:'2',v:'b',nome:'Candidato Exemplo Dois',cargo:'Técnico de Reparo',media:7.2,textos:['Resumo de exemplo','']}];
+if(P.demo==='1'){SIM=true;TOKEN='x';RES={ok:true,ts:'DEMONSTRAÇÃO · números de exemplo',rh:16,tec:2,dir:1,vagas:[{cargo:'Técnico de Acesso N1',qtd:15,fal:4,ind:24,meta:40},{cargo:'Técnico de Reparo',qtd:6,fal:2,ind:12,meta:20}],disp:{hoje:9,tecnicosHoje:4,dias:14,reservas:9,indisponiveis:55,revisar:299,ts:'exemplo'}};ITENS=[{c:'1',v:'a',nome:'Candidato Exemplo Um',cargo:'Técnico de Acesso N3',media:8.5,textos:['*APROVAÇÃO DE CONTRATAÇÃO | Extreme Wind*\n\nCandidato: *EXEMPLO UM*\nCidade: RECIFE - PE\nNível de cordas: N3\n\n*MÉDIA GERAL: 8,5*','*ENTREVISTA TÉCNICA*\n• Pergunta de exemplo: _resposta de exemplo_']},{c:'2',v:'b',nome:'Candidato Exemplo Dois',cargo:'Técnico de Reparo',media:7.2,textos:['Resumo de exemplo','']}];
   api=function(c){return Promise.resolve(c.action==='dirPaginaDecidir'?{ok:true,res:c.decisoes.map(function(){return {ok:true}})}:{ok:true,itens:ITENS})};desenhar()}
 else if(!TOKEN||TOKEN.length<40){msg('Link inválido. Peça um novo ao Chico.',true)}
 else api({action:'dirPaginaLer',t:TOKEN}).then(function(r){
   if(!r||!r.ok){msg(r&&r.motivo==='LINK'?'Este link venceu ou não é válido. Peça um novo ao Chico.':'Não consegui carregar agora. Atualize a página em instantes.',true);return}
-  ITENS=r.itens||[];desenhar();
+  ITENS=r.itens||[];RES=r.resumo||null;desenhar();
 }).catch(function(){msg('Sem conexão. Atualize a página.',true)});
 })();
 </script>
