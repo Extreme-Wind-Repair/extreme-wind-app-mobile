@@ -131,6 +131,7 @@ function passa(p){
 
 function desenhar(){
   var c=document.getElementById('conteudo');c.textContent='';
+  c.appendChild(secaoDiario());
   var b1=D.parques.filter(function(p){return p.bloco==='b1'}), pr=D.parques.filter(function(p){return p.bloco!=='b1'&&p.tecnicos.length});
   var tec=0,semTel=0;b1.forEach(function(p){p.tecnicos.forEach(function(t){tec++;if(!t.tel)semTel++})});
   var k=el('div','kpis');
@@ -153,7 +154,6 @@ function desenhar(){
 
   c.appendChild(el('h2',null,'Últimos eventos registrados'));
   c.appendChild(tabelaEventos());
-  c.appendChild(secaoDiario());
 }
 
 function redesenhaLista(){
