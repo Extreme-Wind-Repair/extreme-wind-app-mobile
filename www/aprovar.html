@@ -118,7 +118,7 @@ function tabelaDisp(DP){DP.forEach(function(x,i){x._i=i});
 function blocoResumo(){
   if(!RES||RES.ok===false)return '<div class="aviso err">Resumo do dia indisponível agora. Atualize a página em instantes.</div>';
   var h='<div class="card res"><h2>Resumo do dia</h2><div class="vaga">Dados de '+esc(RES.ts)+(SIM?'':' · calculados ao abrir esta página')+'</div>';
-  h+='<div class="kp"><div><b>'+nz(RES.rh)+'</b><span>Entrevista RH</span></div><div><b>'+nz(RES.tec)+'</b><span>Entrevista técnica</span></div><div><b>'+nz(RES.dir)+'</b><span>Aguardando diretoria</span></div></div>';
+  h+='<div class="kp"><div><b>'+nz(RES.rh)+'</b><span>Aguardando RH</span></div><div><b>'+nz(RES.tec)+'</b><span>Aguardando técnica</span></div><div><b>'+nz(RES.dir)+'</b><span>Aguardando diretoria</span></div></div>';
   h+='<h3>Vagas em aberto</h3>';
   var vs=RES.vagas||[];
   if(!vs.length)h+='<div class="meta">Nenhuma vaga com posição faltando.</div>';
