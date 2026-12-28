@@ -4,6 +4,15 @@
 (function () {
   var URL_BACKEND = 'https://script.google.com/macros/s/AKfycbxRBVgyZWN74VcswYUfMTfEXQEdz91Y0WFXfrZqFXeprtpjSugzVJ0dMbrNrd_JCTgjiw/exec';   // URL do aplicativo da Web (termina em /exec)
   var K_TOK = 'ew_tok', K_INFO = 'ew_info';
+  /* Fila de chamadas (28/12/2026): no maximo 4 chamadas ao backend ao mesmo tempo (compartilhada entre os quadros da mesma aba). O Apps Script recusa rajadas (dezenas de chamadas simultaneas) e a recusa chega ao navegador como erro de rede. */
+  var FILA = (function () { try { var T = window.top; if (!T.__ewq) T.__ewq = { n: 0, f: [] }; return T.__ewq; } catch (e) { return window.__ewq || (window.__ewq = { n: 0, f: [] }); } })();
+  function naFila(fn) {
+    return new Promise(function (ok, er) {
+      function fim() { FILA.n--; var x = FILA.f.shift(); if (x) x(); }
+      function ir() { FILA.n++; var p; try { p = fn(); } catch (e) { p = Promise.reject(e); } p.then(function (v) { fim(); ok(v); }, function (e) { fim(); er(e); }); }
+      if (FILA.n < 4) ir(); else FILA.f.push(ir);
+    });
+  }
 
   function lerSS(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function gravarSS(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
@@ -33,11 +42,10 @@
       /* o Apps Script as vezes recusa a chamada na hora (sem resposta); tenta de novo ate 4x antes de dar SEM_REDE */
       var corpoTxt = JSON.stringify(corpo);
       function tentar(n) {
-        return fetch(URL_BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: corpoTxt, redirect: 'follow' })
-          .then(function (r) { return r.text(); })
+        return naFila(function () { return fetch(URL_BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: corpoTxt, redirect: 'follow' }).then(function (r) { return r.text(); }); })
           .then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, motivo: 'RESPOSTA_INVALIDA' }; } })
           .catch(function () {
-            if (n < 7) return new Promise(function (ok) { setTimeout(ok, Math.min(1000 + n * 1500, 6000)); }).then(function () { return tentar(n + 1); });
+            if (n < 7) return new Promise(function (ok) { setTimeout(ok, Math.min(1000 + n * 1500, 6000) + Math.floor(Math.random() * 1500)); }).then(function () { return tentar(n + 1); });
             return { ok: false, motivo: 'SEM_REDE' };
           });
       }
