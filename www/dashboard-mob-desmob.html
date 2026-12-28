@@ -272,7 +272,7 @@ function secaoMes(mes){
       tr.appendChild(ta);t.appendChild(tr)});
     box.appendChild(t);
   }
-  if(D.podeConfirmar){var bf=el('button','btn','Validar fechamento de '+mesRot(mes));bf.addEventListener('click',function(){modalFechar(mes,todos.length,sem,pend)});box.appendChild(bf)}
+  if(D.podeConfirmar){var bf=el('button','btn','Validar fechamento de '+mesRot(mes));bf.style.cssText='display:block;margin:14px 0 26px';bf.addEventListener('click',function(){modalFechar(mes,todos.length,sem,pend)});box.appendChild(bf)}
   return box}
 function secaoDiario(){
   var h=new Date(),p2=function(n){return('0'+n).slice(-2)},cur=h.getFullYear()+'-'+p2(h.getMonth()+1),pv=new Date(h.getFullYear(),h.getMonth()-1,1),prev=pv.getFullYear()+'-'+p2(pv.getMonth()+1),box=el('div');
