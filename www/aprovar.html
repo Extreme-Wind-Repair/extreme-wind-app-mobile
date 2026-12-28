@@ -51,6 +51,9 @@ summary{cursor:pointer;font-family:Montserrat,sans-serif;font-weight:700;color:v
 .kp span{font-size:11px;color:var(--cinza)}
 .res ul{margin:4px 0 0;padding-left:18px}
 .res .meta{color:var(--cinza);font-size:12px;margin-top:4px}
+.ht{overflow-x:auto;margin-top:6px}.ht table{width:100%;border-collapse:collapse;font-size:13px}
+.ht th{font-size:11px;color:var(--cinza);text-align:center;font-weight:600;padding:4px 2px}.ht td{text-align:center;padding:5px 2px;border-top:1px solid var(--gelo)}.ht td:first-child,.ht th:first-child{text-align:left}
+.ht small{font-size:10px;margin-left:3px}.ht .up{color:#1b7a3d}.ht .dn{color:#b3261e}
 </style>
 </head>
 <body>
@@ -83,7 +86,16 @@ function blocoResumo(){
   var d=RES.disp;
   if(!d)h+='<div class="meta">Pesquisa do Chico sem dados agora.</div>';
   else h+='<ul><li>Hoje: '+nz(d.hoje)+' resposta(s) de '+nz(d.tecnicosHoje)+' técnico(s)</li><li>Últimos '+nz(d.dias)+' dias: '+nz(d.reservas)+' viraram Reserva, '+nz(d.indisponiveis)+' Indisponível</li><li>Para revisar: '+nz(d.revisar)+'</li></ul><div class="meta">Pesquisa atualizada em '+esc(d.ts)+'</div>';
-  return h+'</div>'}
+  return h+blocoHist()+'</div>'}
+/* Evolução: janela fixa de 15 dias (o servidor descarta o mais antigo e acrescenta o dia atual). R = reconstruído pelos eventos; M = medido. */
+function blocoHist(){
+  var L=(RES&&RES.hist)||[];
+  if(!L.length)return '';
+  var A=L.slice().sort(function(a,b){return a.d<b.d?-1:1}),temR=false;
+  function dl(x,y){if(x==null||y==null)return '';var k=x-y;return k===0?'':'<small class="'+(k>0?'up':'dn')+'">'+(k>0?'▲':'▼')+Math.abs(k)+'</small>'}
+  function cel(a,i,c){return nz(a[c])+(i>0?dl(a[c],A[i-1][c]):'')}
+  var rows=A.map(function(a,i){if(a.t==='R')temR=true;var dd=a.d.slice(6,8)+'/'+a.d.slice(4,6);return '<tr><td>'+dd+(a.t==='R'?'*':'')+'</td><td>'+cel(a,i,'rh')+'</td><td>'+cel(a,i,'tec')+'</td><td>'+cel(a,i,'dir')+'</td><td>'+cel(a,i,'sel')+'</td><td>'+cel(a,i,'fal')+'</td></tr>'}).reverse().join('');
+  return '<h3>Evolução (últimos 15 dias)</h3><div class="ht"><table><thead><tr><th>Dia</th><th>RH</th><th>Técnica</th><th>Diretoria</th><th>Em seleção</th><th>Faltam</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+(temR?'<div class="meta">* Dia reconstruído a partir do histórico de eventos do processo (estimativa). Os demais foram medidos às 07:50. O processo com o Chico começou em 17/12.</div>':'')}
 function desenhar(){
   var R=blocoResumo();
   if(!ITENS.length){app.innerHTML=R+'<div class="aviso">Nenhum candidato aguardando a sua aprovação no momento.</div>';return}
@@ -119,7 +131,7 @@ function enviar(idxs,dec){
 function um(i,d){var x=ITENS[i];pergunta('Confirmar',"<b>"+esc(x.nome)+"</b><br>"+esc(ROT[d])+"?",function(){enviar([i],d)})}
 function todos(){var idx=[];ITENS.forEach(function(x,i){if(!x.feito)idx.push(i)});
   pergunta('Aprovar todos?','Você vai <b>aprovar '+idx.length+' candidatos</b> de uma vez e enviá-los à Admissão:<br><br>'+idx.map(function(i){return '• '+esc(ITENS[i].nome)}).join('<br>'),function(){enviar(idx,'APROVAR')})}
-if(P.demo==='1'){SIM=true;TOKEN='x';RES={ok:true,ts:'DEMONSTRAÇÃO · números de exemplo',rh:16,tec:2,dir:1,vagas:[{cargo:'Técnico de Acesso N1',qtd:15,fal:4,ind:24,meta:40},{cargo:'Técnico de Reparo',qtd:6,fal:2,ind:12,meta:20}],disp:{hoje:9,tecnicosHoje:4,dias:14,reservas:9,indisponiveis:55,revisar:299,ts:'exemplo'}};ITENS=[{c:'1',v:'a',nome:'Candidato Exemplo Um',cargo:'Técnico de Acesso N3',media:8.5,textos:['*APROVAÇÃO DE CONTRATAÇÃO | Extreme Wind*\n\nCandidato: *EXEMPLO UM*\nCidade: RECIFE - PE\nNível de cordas: N3\n\n*MÉDIA GERAL: 8,5*','*ENTREVISTA TÉCNICA*\n• Pergunta de exemplo: _resposta de exemplo_']},{c:'2',v:'b',nome:'Candidato Exemplo Dois',cargo:'Técnico de Reparo',media:7.2,textos:['Resumo de exemplo','']}];
+if(P.demo==='1'){SIM=true;TOKEN='x';RES={ok:true,ts:'DEMONSTRAÇÃO · números de exemplo',rh:16,tec:2,dir:1,vagas:[{cargo:'Técnico de Acesso N1',qtd:15,fal:4,ind:24,meta:40},{cargo:'Técnico de Reparo',qtd:6,fal:2,ind:12,meta:20}],disp:{hoje:9,tecnicosHoje:4,dias:14,reservas:9,indisponiveis:55,revisar:299,ts:'exemplo'},hist:[{d:'20261214',rh:2,tec:0,dir:0,sel:8,fal:6,t:'R'},{d:'20261215',rh:5,tec:1,dir:0,sel:12,fal:6,t:'R'},{d:'20261216',rh:9,tec:2,dir:0,sel:15,fal:6,t:'R'},{d:'20261217',rh:12,tec:3,dir:0,sel:18,fal:5,t:'R'},{d:'20261218',rh:14,tec:4,dir:1,sel:20,fal:5,t:'R'},{d:'20261219',rh:15,tec:4,dir:1,sel:20,fal:5,t:'R'},{d:'20261220',rh:15,tec:4,dir:1,sel:21,fal:5,t:'R'},{d:'20261221',rh:16,tec:3,dir:2,sel:22,fal:4,t:'R'},{d:'20261222',rh:17,tec:3,dir:2,sel:22,fal:4,t:'R'},{d:'20261223',rh:16,tec:2,dir:2,sel:23,fal:4,t:'R'},{d:'20261224',rh:16,tec:2,dir:2,sel:24,fal:4,t:'R'},{d:'20261225',rh:16,tec:2,dir:2,sel:24,fal:4,t:'R'},{d:'20261226',rh:16,tec:2,dir:1,sel:24,fal:4,t:'R'},{d:'20261227',rh:16,tec:2,dir:1,sel:24,fal:4,t:'R'},{d:'20261228',rh:16,tec:2,dir:1,sel:24,fal:4,t:'M'}]};ITENS=[{c:'1',v:'a',nome:'Candidato Exemplo Um',cargo:'Técnico de Acesso N3',media:8.5,textos:['*APROVAÇÃO DE CONTRATAÇÃO | Extreme Wind*\n\nCandidato: *EXEMPLO UM*\nCidade: RECIFE - PE\nNível de cordas: N3\n\n*MÉDIA GERAL: 8,5*','*ENTREVISTA TÉCNICA*\n• Pergunta de exemplo: _resposta de exemplo_']},{c:'2',v:'b',nome:'Candidato Exemplo Dois',cargo:'Técnico de Reparo',media:7.2,textos:['Resumo de exemplo','']}];
   api=function(c){return Promise.resolve(c.action==='dirPaginaDecidir'?{ok:true,res:c.decisoes.map(function(){return {ok:true}})}:{ok:true,itens:ITENS})};desenhar()}
 else if(!TOKEN||TOKEN.length<40){msg('Link inválido. Peça um novo ao Chico.',true)}
 else api({action:'dirPaginaLer',t:TOKEN}).then(function(r){
