@@ -153,6 +153,7 @@ function desenhar(){
 
   c.appendChild(el('h2',null,'Últimos eventos registrados'));
   c.appendChild(tabelaEventos());
+  c.appendChild(secaoDiario());
 }
 
 function redesenhaLista(){
@@ -244,6 +245,59 @@ function tabelaEventos(){
   });
   return t;
 }
+function mesChave(d){var m=/(\d{2})\/(\d{2})\/(\d{4})/.exec(String(d||''));return m?m[3]+'-'+m[2]:''}
+function mesRot(k){return k.slice(5)+'/'+k.slice(0,4)}
+function dmy(dt){return ('0'+dt.getDate()).slice(-2)+'/'+('0'+(dt.getMonth()+1)).slice(-2)+'/'+dt.getFullYear()}
+function secaoMes(mes){
+  var box=el('div'),fech=D.fechados||{};
+  box.appendChild(el('h2',null,'Diário de Bordo · '+mesRot(mes)));
+  var todos=(D.eventos||[]).filter(function(e){return(e.TIPO==='MOB'||e.TIPO==='DESMOB')&&mesChave(e.DATA)===mes});
+  var noD=todos.filter(function(e){return e.DIARIO_EM});
+  var sem=todos.length-noD.length,pend=noD.filter(function(e){return e.DIARIO_PEND==='SIM'}).length;
+  if(fech[mes]){box.appendChild(el('div','vazio','Mês '+mesRot(mes)+' validado por '+fech[mes].por+' em '+fech[mes].em+'. Eventos arquivados e travados.'));return box}
+  if(!noD.length)box.appendChild(el('div','vazio','Nenhum evento deste mês no Diário de Bordo ainda.'+(sem?' ('+sem+' aguardando entrar.)':'')));
+  else{
+    var t=el('table','ev'),th=el('tr');['Data','Tipo','Técnico','Projeto','Chegada','No Diário em','Editável até',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
+    noD.slice().sort(function(a,b){return dtBr(b.DATA)-dtBr(a.DATA)}).forEach(function(e){
+      var tr=el('tr');tr.appendChild(el('td',null,e.DATA));
+      var td=el('td');td.appendChild(el('span','tp '+e.TIPO,e.TIPO));tr.appendChild(td);
+      tr.appendChild(el('td',null,nomeDe(e.MAT)||e.MAT));tr.appendChild(el('td',null,e.PROJETO));
+      tr.appendChild(el('td',null,e.CHEGADA||''));tr.appendChild(el('td','mut',e.DIARIO_EM));
+      var mm=/(\d{2})\/(\d{2})\/(\d{4})/.exec(e.DIARIO_EM),lim=mm?new Date(+mm[3],+mm[2]-1,+mm[1]+7):null;
+      var ed=!!mm&&new Date()<new Date(+mm[3],+mm[2]-1,+mm[1]+8)&&e.STATUS_RH!=='ENVIADO';
+      tr.appendChild(el('td','mut',lim?dmy(lim)+(e.DIARIO_PEND==='SIM'?' · aguardando atualizar o Diário':''):''));
+      var ta=el('td');
+      if(ed){var bt=el('button','btn sec','Editar');bt.addEventListener('click',function(){modalEditar(e)});ta.appendChild(bt)}
+      else ta.appendChild(el('span','mut',e.STATUS_RH==='ENVIADO'?'RH já recebeu':'Travado'));
+      tr.appendChild(ta);t.appendChild(tr)});
+    box.appendChild(t);
+  }
+  if(D.podeConfirmar){var bf=el('button','btn','Validar fechamento de '+mesRot(mes));bf.addEventListener('click',function(){modalFechar(mes,todos.length,sem,pend)});box.appendChild(bf)}
+  return box}
+function secaoDiario(){
+  var h=new Date(),p2=function(n){return('0'+n).slice(-2)},cur=h.getFullYear()+'-'+p2(h.getMonth()+1),pv=new Date(h.getFullYear(),h.getMonth()-1,1),prev=pv.getFullYear()+'-'+p2(pv.getMonth()+1),box=el('div');
+  var temPrev=(D.eventos||[]).some(function(e){return(e.TIPO==='MOB'||e.TIPO==='DESMOB')&&mesChave(e.DATA)===prev});
+  if(temPrev&&!(D.fechados||{})[prev])box.appendChild(secaoMes(prev));
+  box.appendChild(secaoMes(cur));return box}
+function modalFechar(mes,tot,sem,pend){
+  var c=document.getElementById('mdlCard');c.textContent='';c.className='card';
+  c.appendChild(el('h3',null,'Validar fechamento de '+mesRot(mes)));
+  c.appendChild(el('div','mut',tot+' evento(s) no mês. Ao validar, os eventos do mês ficam travados (não dá mais para editar, cancelar nem registrar) e esta lista recomeça no mês seguinte. Nada é apagado.'));
+  var cb=null;
+  if(sem||pend){c.appendChild(el('div',null,'Atenção: '+(sem?sem+' evento(s) ainda não entraram no Diário. ':'')+(pend?pend+' edição(ões) ainda não atualizada(s) no Diário.':'')));
+    var lb=el('label');cb=el('input');cb.type='checkbox';lb.appendChild(cb);lb.appendChild(document.createTextNode(' Fechar mesmo assim'));c.appendChild(lb)}
+  var msg=el('div','mut');c.appendChild(msg);
+  var row=el('div');var bc=el('button','btn sec','Cancelar');bc.addEventListener('click',fecha);
+  var bv=el('button','btn','Validar fechamento');
+  bv.addEventListener('click',function(){
+    if((sem||pend)&&!cb.checked){msg.textContent='Marque "Fechar mesmo assim" para fechar com pendências.';return}
+    bv.disabled=true;msg.textContent='Validando…';
+    EWAuth.post({action:'mobFechar',mes:mes,forcar:!!(cb&&cb.checked)}).then(function(r){
+      if(r&&r.ok){fecha();carregar();return}
+      bv.disabled=false;
+      var mm={NEGADO:'Só Robson, João Diniz ou Sandoval validam.',PENDENTES:'Há eventos pendentes do Diário.',MES_FUTURO:'Mês futuro.',SESSAO:'Sessão expirada.'};
+      msg.textContent=mm[r&&r.motivo]||'Não foi possível validar agora.'}).catch(function(){bv.disabled=false;msg.textContent='Falha de conexão.'})});
+  row.appendChild(bc);row.appendChild(bv);c.appendChild(row);abre()}
 function modalEditar(e){
   var des=e.TIPO==='DESMOB',c=document.getElementById('mdlCard');c.textContent='';c.className='card wide';
   var nm=nomeDe(e.MAT)||('mat. '+e.MAT);
@@ -431,7 +485,7 @@ function modalEvento(tipo,p,mats,sai){
       ok.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.',OBS_OBRIGATORIA:'Escreva a observação.',PROJETO:'Projeto não informado.'};
-        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',ENVIADO:'já enviado pelo RH',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',REMOB:'remobilização inválida (confira as datas ou o projeto)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
+        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',ENVIADO:'já enviado pelo RH',DIARIO:'evento no Diário há mais de 7 dias (cancelar não é permitido depois do Diário)',FECHADO:'mês já validado e fechado',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',REMOB:'remobilização inválida (confira as datas ou o projeto)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
         res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
       res.textContent=r.simulacao?('Simulação: '+r.previa+' registro(s) validado(s), nada foi gravado.'):(r.gravados+' registro(s) gravado(s).');
       if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
