@@ -201,7 +201,7 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
   </div>
   <div class="kpi kpi-fill-green">
     <div class="label">Entregues 2026 (Log.)</div>
-    <div class="n" id="kpiEntregues">755</div>
+    <div class="n" id="kpiEntregues">761</div>
   </div>
   <div class="kpi kpi-fill-red">
     <div class="label">Canceladas 2026 (Almox.)</div>
@@ -215,8 +215,8 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
   <div class="aberto" id="abertoBadges">
     <div class="aberto-badge"><div class="n" id="abEmSeparacao">1</div><div class="l">Em separação</div></div>
     <div class="aberto-badge"><div class="n" id="abAguardandoColeta">63</div><div class="l">Aguardando coleta</div></div>
-    <div class="aberto-badge warn"><div class="n" id="abEmTrajeto">4</div><div class="l">Em trajeto</div></div>
-    <div class="aberto-badge total"><div class="n" id="abTotal">68</div><div class="l">Total em aberto</div></div>
+    <div class="aberto-badge warn"><div class="n" id="abEmTrajeto">0</div><div class="l">Em trajeto</div></div>
+    <div class="aberto-badge total"><div class="n" id="abTotal">64</div><div class="l">Total em aberto</div></div>
   </div>
 </div>
 
@@ -244,7 +244,7 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
   <div class="collapsible" id="acaoBody">
   <div class="aberto" style="max-width:620px; margin:6px 0 16px">
     <div class="aberto-badge"><div class="n" id="acaoCountAlmox">64</div><div class="l">Ações Almoxarifado</div></div>
-    <div class="aberto-badge"><div class="n" id="acaoCountLog">4</div><div class="l">Ações Logística</div></div>
+    <div class="aberto-badge"><div class="n" id="acaoCountLog">0</div><div class="l">Ações Logística</div></div>
     <div class="aberto-badge warn"><div class="n" id="acaoCountAssinatura">0</div><div class="l">Aguardando Assinatura</div></div>
   </div>
 
@@ -326,10 +326,7 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
   <table>
     <thead><tr><th>Projeto</th><th>Item</th><th>Responsável</th><th>Prazo para Entrega</th><th>Destinatário</th><th>Data de Entrega</th><th>Status</th></tr></thead>
     <tbody id="acoesLog">
-    <tr class="row-warn"><td>SÃO VITOR 1</td><td>KIT MITIGAÇÃO - SÃO VITOR 1</td><td>JAMILE</td><td>04/12/2026</td><td></td><td></td><td>EM TRAJETO</td></tr>
-    <tr class="row-warn"><td>SÃO VITOR 2</td><td>KIT MITIGAÇÃO - SÃO VITOR 2</td><td>JAMILE</td><td>04/12/2026</td><td></td><td></td><td>EM TRAJETO</td></tr>
-    <tr class="row-warn"><td>LDV MCU 1</td><td>KIT TURBINA E ALPINISMO - CARLOS EDUARDO RODRIGUES MARQUES</td><td>EVAIR</td><td>08/12/2026</td><td>CARLOS EDUARDO RODRIGUES MARQUES</td><td></td><td>EM TRAJETO</td></tr>
-    <tr class="row-warn"><td>UDV 2</td><td>KIT TURBINA E ALPINISMO - AILSON ALISON SILVA COSTA</td><td>EVAIR</td><td>11/12/2026</td><td>AILSON ALISON SILVA COSTA</td><td></td><td>EM TRAJETO</td></tr>
+    <tr><td colspan="7" style="color:var(--muted); text-align:center;">Nenhuma ação pendente</td></tr>
     </tbody>
   </table>
   </div>
@@ -353,7 +350,7 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
 <script>
   var evolucaoMeses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
   var evolucaoReq = [100, 83, 106, 76, 58, 84, 38, 42, 54, 73, 71, 66];
-  var evolucaoEnt = [92, 76, 103, 72, 58, 74, 34, 30, 48, 72, 65, 31];
+  var evolucaoEnt = [92, 76, 103, 72, 58, 74, 34, 30, 48, 72, 65, 37];
   new Chart(document.getElementById("chartEvolucao"), {
     type:"line",
     data:{ labels: evolucaoMeses,
@@ -394,6 +391,6 @@ th{font-family:var(--fonte-titulo); font-weight:700; font-size:11.5px;}
     acaoBody.closest(".panel").scrollIntoView({ behavior:"smooth", block:"start" });
   });
 </script>
-<script type="application/json" id="itensEnvioData">[{"projeto": "SERRA DO MEL 1", "item": "KIT ALPINISMO N3 - SERRA DO MEL", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "KIT ALPINISMO N1 - SERRA DO MEL", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "KIT ALPINISMO N1 - SERRA DO MEL", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "FERRAMENTAS - SERRA DO MEL", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "QUÍMICOS E CONSUMÍVEIS - SERRA DO MEL", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "MANUTENÇÃO", "item": "KIT ALPINISMO MANUTENÇÃO - IGOR/THAYNÁ", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL", "item": "EPI - JOAB BEZERRA DE SALES", "status": "Entregue", "entrega": "2026-12-07", "resp": "JAMILE"}, {"projeto": "SERRA DO MEL", "item": "EPI - ALEX SALES DA CUNHA", "status": "Entregue", "entrega": "2026-12-07", "resp": "JAMILE"}, {"projeto": "SERRA DO MEL", "item": "EPI - ANTÔNIO ERIVANDO AGOSTINHO DA SILVA", "status": "Entregue", "entrega": "2026-12-07", "resp": "JAMILE"}, {"projeto": "ADM", "item": "FARDAMENTO - PEDRO PAULO RAMOS DE BARROS", "status": "Entregue", "entrega": "2026-12-30", "resp": "JAMILE"}, {"projeto": "ADM", "item": "FARDAMENTO - KARLA GISELE SILVA SANTOS", "status": "Entregue", "entrega": "2026-12-30", "resp": "JAMILE"}, {"projeto": "CAJUÍNA 2", "item": "KIT TURBINA E ALPINISMO - APARECIDO PINTO LAUREANO", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "CAJUÍNA 2", "item": "KIT TURBINA E ALPINISMO - ELDESON ANDRADE", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "CAJUÍNA 2", "item": "KIT TURBINA E ALPINISMO - MOISES BORGES TOBIAS", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "KIT TURBINA E ALPINISMO - JOAB", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "KIT TURBINA E ALPINISMO - ANTÔNIO ERIVANDO", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "KIT TURBINA E ALPINISMO - ALEX SALES", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SÃO VITOR 1", "item": "KIT MITIGAÇÃO - SÃO VITOR 1", "status": "Em trajeto", "entrega": "", "resp": "JAMILE"}, {"projeto": "SÃO VITOR 2", "item": "KIT MITIGAÇÃO - SÃO VITOR 2", "status": "Em trajeto", "entrega": "", "resp": "JAMILE"}, {"projeto": "LDV MCU 1", "item": "KIT TURBINA E ALPINISMO - CARLOS EDUARDO RODRIGUES MARQUES", "status": "Em trajeto", "entrega": "", "resp": "EVAIR"}, {"projeto": "UDV 2", "item": "KIT TURBINA E ALPINISMO - AILSON ALISON SILVA COSTA", "status": "Em trajeto", "entrega": "", "resp": "EVAIR"}]</script>
+<script type="application/json" id="itensEnvioData">[{"projeto": "SERRA DO MEL 1", "item": "KIT ALPINISMO N3 - SERRA DO MEL", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "KIT ALPINISMO N1 - SERRA DO MEL", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "KIT ALPINISMO N1 - SERRA DO MEL", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "FERRAMENTAS - SERRA DO MEL", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "QUÍMICOS E CONSUMÍVEIS - SERRA DO MEL", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "MANUTENÇÃO", "item": "KIT ALPINISMO MANUTENÇÃO - IGOR/THAYNÁ", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL", "item": "EPI - JOAB BEZERRA DE SALES", "status": "Entregue", "entrega": "2026-12-07", "resp": "JAMILE"}, {"projeto": "SERRA DO MEL", "item": "EPI - ALEX SALES DA CUNHA", "status": "Entregue", "entrega": "2026-12-07", "resp": "JAMILE"}, {"projeto": "SERRA DO MEL", "item": "EPI - ANTÔNIO ERIVANDO AGOSTINHO DA SILVA", "status": "Entregue", "entrega": "2026-12-07", "resp": "JAMILE"}, {"projeto": "ADM", "item": "FARDAMENTO - PEDRO PAULO RAMOS DE BARROS", "status": "Entregue", "entrega": "2026-12-30", "resp": "JAMILE"}, {"projeto": "ADM", "item": "FARDAMENTO - KARLA GISELE SILVA SANTOS", "status": "Entregue", "entrega": "2026-12-30", "resp": "JAMILE"}, {"projeto": "CAJUÍNA 2", "item": "KIT TURBINA E ALPINISMO - APARECIDO PINTO LAUREANO", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "CAJUÍNA 2", "item": "KIT TURBINA E ALPINISMO - ELDESON ANDRADE", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "CAJUÍNA 2", "item": "KIT TURBINA E ALPINISMO - MOISES BORGES TOBIAS", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "KIT TURBINA E ALPINISMO - JOAB", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "KIT TURBINA E ALPINISMO - ANTÔNIO ERIVANDO", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}, {"projeto": "SERRA DO MEL 1", "item": "KIT TURBINA E ALPINISMO - ALEX SALES", "status": "Entregue", "entrega": "2026-12-07", "resp": "EVAIR"}]</script>
 </body>
 </html>
