@@ -126,7 +126,7 @@ function blocoResumo(){
   h+='<h3>Disponibilidade</h3>';
   var DP=RES.dispProj||[];
   if(!DP.length)h+='<div class="meta">Disponibilidade sem dados agora.</div>';
-  else{h+=botoesFilt()+'<div class="ht" id="dispTab">'+tabelaDisp(DP)+'</div><div id="listaSit"></div>'+'<div class="meta">N1/N2 = técnicos com IRATA nível 1 ou 2 (somados); N3 = IRATA nível 3; use os botões para filtrar por nível; clique no nome da situação para listar quem está sem projeto; Sem IRATA = sem nível de cordas (reparadores e administrativo); Sem dado = técnico sem nível registrado. Nível vem da VAGAS MESTRE (Resumo Igor) e do cadastro do portal (Contratando). Projetos ativos = Bloco 1 da Reunião Diária · futuros = Blocos 2 e 3 + equipes de Jan/2027 da planilha Movimentações (28/12); em Contratando, o casamento é por nome com essa planilha. "-" = sem dado. Um técnico pode aparecer em ativo e em futuro.</div>'}
+  else{h+=botoesFilt()+'<div class="ht" id="dispTab">'+tabelaDisp(DP)+'</div><div id="listaSit"></div>'}
   var d=RES.disp;
   if(d)h+='<div class="meta">Pesquisa do Chico: hoje '+nz(d.hoje)+' resposta(s) de '+nz(d.tecnicosHoje)+' técnico(s) · últimos '+nz(d.dias)+' dias: '+nz(d.reservas)+' viraram Reserva, '+nz(d.indisponiveis)+' Indisponível · '+nz(d.revisar)+' para revisar</div>';
   return h+blocoHist()+'</div>'}
