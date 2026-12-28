@@ -68,7 +68,7 @@ def _portal(extra, timeout=90):
 
 
 def ler_eventos():
-    d = _portal({"op": "ler", "desde": os.environ.get("DESDE", "2026-12-26")})
+    d = _portal({"op": "ler", "desde": (os.environ.get("DESDE") or "2026-12-01")})
     if not d.get("ok"):
         raise RuntimeError("Portal recusou (%s)." % str(d.get("error") or d.get("motivo") or d.get("ok"))[:40])
     return d.get("eventos", []), d.get("total", 0)
@@ -181,27 +181,226 @@ def inspecionar(dados):
     return {str(v).strip().replace(".0", "") for (c, r), v in cel.items() if c == cm and r > rh}
 
 
+# ------------------------------------------------------------ ETAPA 2 (escrita no Diario)
+COLS = ["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB"]
+LIM_MIN = 30  # nao grava se o arquivo foi alterado ha menos de 30 min (alguem pode estar com o Excel aberto)
+
+def _esc(s):
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+def _serial(txt):
+    t = str(txt or "").strip()
+    m = re.match(r"(\d{2})/(\d{2})/(\d{4})", t)
+    if m:
+        d = datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+    else:
+        m = re.match(r"(\d{4})-(\d{2})-(\d{2})", t)
+        if not m:
+            return None
+        d = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    return (d - datetime.date(1899, 12, 30)).days
+
+def _sig(s):
+    return re.sub(r"[^\W\d_]", "a", re.sub(r"\d", "9", str(s)))
+
+def _num(v):
+    try:
+        return str(int(float(v)))
+    except Exception:
+        return str(v).strip()
+
+def _modelo(x, ult):
+    mrow = re.search(r'<row\b[^>]*?\br="%d"[^>]*>(.*?)</row>' % ult, x, flags=re.S)
+    tag = re.search(r'<row\b[^>]*?\br="%d"[^>]*>' % ult, x).group(0)
+    est = {}
+    for c in re.finditer(r'<c r="([A-Z]+)%d"([^>]*?)/?>' % ult, mrow.group(0)):
+        s = re.search(r's="(\d+)"', c.group(2))
+        est[c.group(1)] = s.group(1) if s else None
+    return tag, est
+
+def _topo(cel, col, rows, n=8):
+    f = {}
+    for r in rows:
+        v = cel.get((col, r))
+        if v not in (None, ""):
+            f[str(v)] = f.get(str(v), 0) + 1
+    return sorted(f.items(), key=lambda kv: -kv[1])[:n]
+
+def preparar(dados, evs):
+    z = zipfile.ZipFile(io.BytesIO(dados))
+    T = _strings(z)
+    cam = achar_aba(z)
+    x = z.read(cam).decode("utf-8")
+    cel = _celulas(x, T)
+    rh = next((r for (c, r), v in cel.items() if c == "B" and r <= 12 and _norm(v) == "MAT"), None)
+    if not rh:
+        raise RuntimeError("Cabecalho (MAT) nao encontrado.")
+    mats = sorted(r for (c, r), v in cel.items() if c == "B" and r > rh and re.fullmatch(r"\d{1,5}(\.0)?", str(v).strip()))
+    ult = mats[-1]
+    todas = sorted(int(n) for n in re.findall(r'<row\b[^>]*?\br="(\d+)"', x))
+    if todas[-1] != ult:
+        raise RuntimeError("Ha linhas depois da ultima de dados; nao escrevo.")
+    tag, est = _modelo(x, ult)
+    ultD, ja = {}, set()
+    for r in mats:
+        m = _num(cel.get(("B", r)))
+        if cel.get(("D", r)):
+            ultD[m] = str(cel.get(("D", r)))
+        if cel.get(("E", r)) is not None:
+            ja.add((m, _num(cel.get(("E", r)))))
+    mapI = {}
+    for k, n in _topo(cel, "I", mats, 40):
+        nk = _norm(k)
+        if "DESMOB" in nk:
+            mapI.setdefault("DESMOB", k)
+        elif "MOB" in nk:
+            mapI.setdefault("MOB", k)
+    novas, pul = [], {"sem_data": 0, "sem_mat": 0, "duplicado": 0}
+    n = ult
+    for e in evs:
+        mat = _num(e.get("mat"))
+        if not re.fullmatch(r"\d{1,5}", mat):
+            pul["sem_mat"] += 1
+            continue
+        E, F = _serial(e.get("data")), _serial(e.get("chegada"))
+        if E is None or F is None:
+            pul["sem_data"] += 1
+            continue
+        if (mat, str(E)) in ja:
+            pul["duplicado"] += 1
+            continue
+        ja.add((mat, str(E)))
+        n += 1
+        v = {"B": int(mat), "C": e.get("nome"), "D": ultD.get(mat), "E": E, "F": F, "G": F - E, "H": e.get("mes"),
+             "I": mapI.get(e.get("tipo")), "J": e.get("origem"), "K": e.get("destino"), "L": e.get("parque"), "M": e.get("cliente"),
+             "N": e.get("motivo"), "O": e.get("plano"), "P": e.get("obs"), "Q": e.get("semana")}
+        novas.append((n, e, v))
+    return {"z": z, "cam": cam, "x": x, "cel": cel, "rh": rh, "mats": mats, "ult": ult, "tag": tag, "est": est, "novas": novas, "pul": pul, "mapI": mapI}
+
+def _xml_linha(n, tag, est, v):
+    cs = []
+    for col in COLS:
+        s = est.get(col)
+        sa = ' s="%s"' % s if s else ""
+        ref = "%s%d" % (col, n)
+        val = v.get(col)
+        if col == "G" and val is not None:
+            cs.append('<c r="%s"%s><f>F%d-E%d</f><v>%s</v></c>' % (ref, sa, n, n, val))
+        elif val is None or val == "":
+            cs.append('<c r="%s"%s/>' % (ref, sa))
+        elif isinstance(val, (int, float)):
+            cs.append('<c r="%s"%s><v>%s</v></c>' % (ref, sa, val))
+        else:
+            cs.append('<c r="%s"%s t="inlineStr"><is><t xml:space="preserve">%s</t></is></c>' % (ref, sa, _esc(val)))
+    return re.sub(r'\br="\d+"', 'r="%d"' % n, tag, count=1) + "".join(cs) + "</row>"
+
+def montar(p):
+    ult = p["ult"]
+    novo = p["novas"][-1][0] if p["novas"] else ult
+    x = p["x"]
+    linhas = "".join(_xml_linha(n, p["tag"], p["est"], v) for n, e, v in p["novas"])
+    x = x.replace("</sheetData>", linhas + "</sheetData>", 1)
+    x = re.sub(r'(<dimension ref="[A-Z]+\d+:[A-Z]+)%d"' % ult, lambda m: m.group(1) + '%d"' % novo, x, count=1)
+    x = re.sub(r'(<autoFilter ref="[A-Z]+\d+:[A-Z]+)%d"' % ult, lambda m: m.group(1) + '%d"' % novo, x, count=1)
+    out = io.BytesIO()
+    z = p["z"]
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zo:
+        for it in z.infolist():
+            nm = it.filename
+            if nm == "xl/calcChain.xml":
+                continue
+            b = z.read(nm)
+            if nm == p["cam"]:
+                b = x.encode("utf-8")
+            elif nm == "[Content_Types].xml":
+                b = re.sub(rb'<Override [^>]*calcChain[^>]*/>', b"", b)
+            elif nm == "xl/_rels/workbook.xml.rels":
+                b = re.sub(rb'<Relationship [^>]*calcChain[^>]*/>', b"", b)
+            elif nm == "xl/workbook.xml":
+                b = re.sub(rb"(DADOS'?!\$B\$3:\$Q\$)%d" % ult, lambda m: m.group(1) + str(novo).encode(), b)
+            zo.writestr(it, b)
+    return out.getvalue(), novo
+
+def verificar(bytes_novos, p, novo):
+    z = zipfile.ZipFile(io.BytesIO(bytes_novos))
+    if z.testzip() is not None:
+        raise RuntimeError("Arquivo novo corrompido (zip).")
+    x = z.read(achar_aba(z)).decode("utf-8")
+    cel = _celulas(x, _strings(z))
+    ult2 = max(r for (c, r), v in cel.items() if c == "B" and re.fullmatch(r"\d{1,5}(\.0)?", str(v).strip()))
+    if ult2 != novo:
+        raise RuntimeError("Verificacao: ultima linha %d, esperado %d." % (ult2, novo))
+    for k in ("<sheetData>", "</sheetData>", "<worksheet"):
+        if k not in x:
+            raise RuntimeError("Verificacao: XML sem %s." % k)
+    return True
+
+def subir(tok, caminho, dados, rev=None):
+    arg = json.dumps({"path": "ns:%s/%s" % (NS, caminho), "mode": ({".tag": "update", "update": rev} if rev else {".tag": "add"}),
+                      "autorename": False, "mute": True}, ensure_ascii=True)
+    _post("https://content.dropboxapi.com/2/files/upload", {"Authorization": "Bearer " + tok, "Dropbox-API-Arg": arg, "Content-Type": "application/octet-stream"}, dados, 300)
+
+def _idade_min(quando):
+    try:
+        d = datetime.datetime.strptime(quando[:19], "%Y-%m-%dT%H:%M:%S")
+        return (datetime.datetime.utcnow() - d).total_seconds() / 60.0
+    except Exception:
+        return None
+
 def main():
+    dry = os.environ.get("DRY_RUN", "true").strip().lower() != "false"
     try:
         tok = token()
         dados, rev, quando = baixar(tok)
-        conhecidas = inspecionar(dados)
-        try:
-            evs, total = ler_eventos()
-            por_tipo = {}
-            for e in evs:
-                por_tipo[e.get("tipo", "?")] = por_tipo.get(e.get("tipo", "?"), 0) + 1
-            log("[portal] elegiveis: %d (devolvidos %d); por tipo: %s" % (total, len(evs), json.dumps(por_tipo)))
-            log("[portal] sem nome: %d; matricula ja existente no Diario: %d; sem chegada: %d" % (
-                sum(1 for e in evs if not e.get("nome")), sum(1 for e in evs if str(e.get("mat")) in conhecidas), sum(1 for e in evs if not e.get("chegada"))))
-        except Exception as e:  # noqa: BLE001
-            log("[portal] AVISO: %s" % str(e)[:200])
-        log("Etapa 1: nada foi gravado.")
+        idade = _idade_min(quando)
+        log("[diario] arquivo %d bytes; alterado ha %s min" % (len(dados), "?" if idade is None else int(idade)))
+        evs, total = ler_eventos()
+        por_tipo = {}
+        for e in evs:
+            por_tipo[e.get("tipo", "?")] = por_tipo.get(e.get("tipo", "?"), 0) + 1
+        log("[portal] elegiveis: %d (devolvidos %d); por tipo: %s" % (total, len(evs), json.dumps(por_tipo)))
+        p = preparar(dados, evs)
+        rows = p["mats"]
+        log("[diario] cabecalho linha %d; ultima linha de dados %d" % (p["rh"], p["ult"]))
+        for col in ("H", "I", "N", "O", "Q", "D"):
+            log("[diario] coluna %s: valores mais comuns %s" % (col, json.dumps(_topo(p["cel"], col, rows, 8), ensure_ascii=False)))
+        log("[diario] coluna I mapeada: %s" % json.dumps(p["mapI"], ensure_ascii=False))
+        log("[plano] novas linhas: %d; puladas: %s" % (len(p["novas"]), json.dumps(p["pul"])))
+        if p["novas"]:
+            n0, n1 = p["novas"][0][0], p["novas"][-1][0]
+            cont = {}
+            for n, e, v in p["novas"]:
+                for c, val in v.items():
+                    if val not in (None, ""):
+                        cont[c] = cont.get(c, 0) + 1
+            log("[plano] linhas %d a %d; colunas preenchidas (de %d linhas): %s" % (n0, n1, len(p["novas"]), json.dumps(cont, sort_keys=True)))
+            for col in ("H", "Q"):
+                log("[plano] formato da coluna %s: existente %s | novo %s" % (col,
+                    sorted({_sig(v) for v, _ in _topo(p["cel"], col, rows, 30)})[:4], sorted({_sig(v.get(col)) for n, e, v in p["novas"] if v.get(col)})[:4]))
+            log("[plano] valores novos nas colunas H/I/N/O/Q: %s" % json.dumps({c: sorted({str(v.get(c)) for n, e, v in p["novas"] if v.get(c)})[:6] for c in ("H", "I", "N", "O", "Q")}, ensure_ascii=False))
+        if not p["novas"]:
+            log("Nada a espelhar.")
+            return 0
+        novos, novo = montar(p)
+        verificar(novos, p, novo)
+        log("[plano] arquivo novo verificado (%d bytes, ultima linha %d)." % (len(novos), novo))
+        if dry:
+            log("DRY_RUN: nada foi gravado.")
+            return 0
+        if idade is not None and idade < LIM_MIN:
+            log("[ERRO] Diario alterado ha %d min (< %d): nao grava agora." % (int(idade), LIM_MIN))
+            return 1
+        carimbo = datetime.datetime.utcnow().strftime("%Y%m%d-%H%M")
+        subir(tok, CAMINHO.replace(".xlsx", " - backup %s.xlsx" % carimbo), dados)
+        log("[gravacao] backup criado.")
+        subir(tok, CAMINHO, novos, rev)
+        log("[gravacao] Diario atualizado com %d linha(s)." % len(p["novas"]))
+        r = _portal({"op": "marcar", "itens": [{"id": e.get("id"), "linha": str(n)} for n, e, v in p["novas"]]})
+        log("[portal] marcados como espelhados: %s" % str(r.get("marcados")))
         return 0
     except Exception as e:  # noqa: BLE001
         log("[ERRO] %s" % str(e)[:300])
         return 1
-
 
 if __name__ == "__main__":
     sys.exit(main())
