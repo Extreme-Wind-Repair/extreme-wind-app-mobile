@@ -353,6 +353,52 @@ def _idade_min(quando):
     except Exception:
         return None
 
+def publicar_espelho(dados):
+    """Publica no portal as linhas do MES ATUAL do Diario (colunas B a Q), para conferencia."""
+    import datetime
+    z = zipfile.ZipFile(io.BytesIO(dados))
+    T = _strings(z)
+    x = z.read(achar_aba(z)).decode("utf-8")
+    cel = _celulas(x, T)
+    rh = next((r for (c, r), v in cel.items() if c == "B" and r <= 12 and _norm(v) == "MAT"), None)
+    if not rh:
+        raise RuntimeError("Cabecalho (MAT) nao encontrado.")
+    hoje = datetime.datetime.utcnow() - datetime.timedelta(hours=3)
+    base = datetime.date(1899, 12, 30)
+    ano_f, mes_f = (hoje.year + 1, 1) if hoje.month == 12 else (hoje.year, hoje.month + 1)
+    ini = (datetime.date(hoje.year, hoje.month, 1) - base).days
+    fim = (datetime.date(ano_f, mes_f, 1) - base).days
+
+    def tx(c, r):
+        v = cel.get((c, r))
+        return "" if v is None else str(v).strip()
+
+    def dt(c, r):
+        try:
+            return (base + datetime.timedelta(days=int(float(tx(c, r))))).strftime("%d/%m/%Y")
+        except Exception:
+            return tx(c, r)
+
+    linhas = []
+    for r in sorted({r for (c, r) in cel if r > rh}):
+        try:
+            e = int(float(tx("E", r)))
+        except Exception:
+            continue
+        if not (ini <= e < fim) or not tx("B", r):
+            continue
+        f = tx("F", r)
+        try:
+            tempo = str(int(float(f)) - e) if f else ""
+        except Exception:
+            tempo = tx("G", r)
+        linhas.append([re.sub(r"\.0$", "", tx("B", r)), tx("C", r), tx("D", r), dt("E", r), dt("F", r) if f else "", tempo, _mes_pt(e), tx("I", r), tx("J", r), tx("K", r), tx("L", r), tx("M", r), tx("N", r), tx("O", r), tx("P", r), tx("Q", r)])
+    d = _portal({"op": "espelhar", "mes": _mes_pt(ini), "linhas": linhas})
+    if not d.get("ok"):
+        raise RuntimeError("Portal recusou o espelho (%s)." % str(d.get("error") or d.get("motivo") or d.get("ok"))[:40])
+    log("[espelho] mes %s: %d linhas do Diario publicadas no portal (%s)" % (_mes_pt(ini), len(linhas), d.get("linhas")))
+
+
 def main():
     dry = os.environ.get("DRY_RUN", "true").strip().lower() != "false"
     try:
@@ -360,6 +406,10 @@ def main():
         dados, rev, quando = baixar(tok)
         idade = _idade_min(quando)
         log("[diario] arquivo %d bytes; alterado ha %s min" % (len(dados), "?" if idade is None else int(idade)))
+        try:
+            publicar_espelho(dados)
+        except Exception as e:
+            log("[espelho] falhou: %s" % str(e)[:80])
         evs, total = ler_eventos()
         por_tipo = {}
         for e in evs:
