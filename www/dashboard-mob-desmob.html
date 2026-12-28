@@ -93,7 +93,7 @@ main{padding:14px 12px}
 <body>
 
 <main>
-  <div class="sim" id="sim">Modo simulação: os registros são validados, mas ainda não são gravados.</div>
+  <div class="sim" id="sim">Modo simulação: os registros são validados, mas ainda não são gravados.</div><div class="sim" id="cop"></div>
   <div id="conteudo"><div class="msg">Carregando…</div></div>
 </main>
 
@@ -117,7 +117,7 @@ function carregar(){
   if(!window.EWAuth||!EWAuth.post){falha('Faça login no Painel Geral para ver este painel.');return}
   EWAuth.post({action:'mobLer'}).then(function(r){
     if(!r||!r.ok){falha(r&&r.motivo==='NEGADO'?'Seu perfil não tem acesso a este painel.':(r&&r.motivo==='SESSAO'?'Sessão expirada. Entre novamente no Painel Geral.':'Não foi possível carregar agora (código '+String(r&&r.motivo||'sem resposta')+').'));return}
-    D=r;document.getElementById('sim').style.display=r.simulacao?'block':'none';desenhar();
+    D=r;document.getElementById('sim').style.display=r.simulacao?'block':'none';var cp=document.getElementById('cop');if(r.copiaDe){var mi=Math.max(1,Math.round((Date.now()-r.copiaDe)/60000));cp.textContent='Dados de '+(mi<60?mi+' min':Math.round(mi/60)+' h')+' atrás: o servidor está instável e mostra a última leitura. Atualize em instantes.';cp.style.display='block'}else{cp.style.display='none'}desenhar();
   }).catch(function(){falha('Não foi possível carregar agora. Tente novamente em instantes.')});
 }
 
