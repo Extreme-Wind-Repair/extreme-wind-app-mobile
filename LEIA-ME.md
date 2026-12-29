@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.27.0 — 29/12/2026
+- **Reunião Diária: barra das abas e do cronômetro sobe e desce** (`www/dashboard-reuniao-diaria.html`, bloco `RD-ABAS`). A barra fica presa no topo e tapava os cards ao rolar.
+  "▲ Recolher abas" deixa só uma faixa fina com o projeto da vez e o tempo (vermelha quando estoura); "▼ Mostrar abas" traz tudo de volta.
+  A escolha fica guardada no navegador. Espaço e setas do teclado continuam comandando o cronômetro. Vale também dentro do Painel; no celular nada muda.
+
 ### v1.26.0 — 24/12/2026
 - **Reunião Diária: avarias do quadro Veículos / Frota voltam a vir do painel de Frota** (cards de Frotas › Manutenção,
   KPI consolidado). A planilha mantinha itens N/OK de reparos já resolvidos (ex.: para-brisa do UHS5E92, Oitis 1).

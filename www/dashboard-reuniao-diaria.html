@@ -6348,6 +6348,56 @@ function backupAlocadoEm(nome, parkId){
   }
 })();
 </script>
+<!-- RD-ABAS:INICIO (v1.27.0, 29/12/2026): botão que sobe e desce a barra das abas + cronômetro, que fica presa no topo e tapava os cards.
+     Recolhida, a barra vira uma faixa fina com o projeto da vez e o tempo. No celular a barra não é presa, então o botão não aparece.
+     Para remover: apagar daqui até RD-ABAS:FIM. -->
+<style id="rdAbasCss">
+  #rdAbasSeta{display:none;}
+  @media (min-width: 641px){
+    #blockNav{padding-bottom:30px;}
+    #rdAbasSeta{display:block; position:absolute; left:50%; bottom:3px; transform:translateX(-50%); max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:3px 16px; font-size:12px; font-weight:700; line-height:1.3; cursor:pointer; font-variant-numeric:tabular-nums;}
+    #rdAbasSeta:hover{background:var(--panel2);}
+    #rdAbasSeta.estourou{background:#B3261E; border-color:#B3261E; color:#fff;}
+    #blockNav.recolhida{min-height:32px; padding-top:0; padding-bottom:0; box-sizing:border-box;}
+    #blockNav.recolhida > *:not(#rdAbasSeta){display:none !important;}
+    #blockNav:not(.recolhida) > .block-btn{animation:rdAbasDesce .2s ease;}
+  }
+  @keyframes rdAbasDesce{from{transform:translateY(-14px); opacity:0;}}
+</style>
+<script id="rdAbasJs">(function(){
+  const CHAVE = 'ew_rd_abas_recolhidas';
+  const nav = document.getElementById('blockNav'), bar = document.getElementById('tmBar');
+  const nome = document.getElementById('tmName'), tempo = document.getElementById('tmTime');
+  if (!nav || !bar) return;
+  const seta = document.createElement('button');
+  seta.type = 'button'; seta.id = 'rdAbasSeta'; seta.setAttribute('aria-controls', nav.id);
+  nav.appendChild(seta);
+
+  function atualiza(){
+    const recolhida = nav.classList.contains('recolhida'), cronometro = recolhida && bar.classList.contains('open');
+    const texto = recolhida ? '▼ Mostrar abas' + (cronometro ? '  ·  ' + nome.textContent + '  ·  ' + tempo.textContent : '') : '▲ Recolher abas';
+    if (seta.textContent !== texto) seta.textContent = texto;
+    seta.classList.toggle('estourou', cronometro && bar.classList.contains('est'));
+    seta.setAttribute('aria-expanded', String(!recolhida));
+  }
+  function recolhe(sim){
+    nav.classList.toggle('recolhida', sim);
+    atualiza();
+  }
+  seta.addEventListener('click', function(ev){
+    const sim = !nav.classList.contains('recolhida'), raiz = document.documentElement;
+    raiz.style.overflowAnchor = 'none'; /* o card sobe e desce junto com a barra, em vez de ficar escondido atrás dela */
+    recolhe(sim);
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ raiz.style.overflowAnchor = ''; }); });
+    try { localStorage.setItem(CHAVE, sim ? '1' : '0'); } catch(e){}
+    if (ev.detail) seta.blur(); /* clique de mouse: devolve o teclado (espaço e setas) ao cronômetro */
+  });
+  new MutationObserver(atualiza).observe(bar, { attributes:true, attributeFilter:['class'], childList:true, characterData:true, subtree:true });
+  let salvo = null; try { salvo = localStorage.getItem(CHAVE); } catch(e){}
+  recolhe(salvo === '1');
+})();</script>
+<!-- RD-ABAS:FIM -->
 <!-- RD-CRONOGRAMA (03/12/2026, Robson): novo layout dos Blocos 2 e 3. Para desligar, remova esta linha. -->
 <script src="rdo-cronograma.js?v=20261218a"></script>
 <script src="rdo-substituir.js?v=20261216f"></script>
