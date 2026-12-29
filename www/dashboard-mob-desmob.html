@@ -307,6 +307,14 @@ var ESP_ABERTO=false;
 var MESES_NOME=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 function mesNome(mes){return MESES_NOME[parseInt(mes.slice(5),10)-1]}
 function semAc(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase()}
+var SEC_ABERTO={};
+function secaoMesBotao(mes){
+  var box=el('div'),b=el('button','btn',''),c=el('div');
+  b.style.cssText='margin:14px 0 10px';c.appendChild(secaoMes(mes));
+  var h=c.querySelector('h2');if(h)h.remove();
+  function pinta(){b.textContent='Diário de Bordo · '+mesRot(mes)+(SEC_ABERTO[mes]?'  ▴':'  ▾');c.style.display=SEC_ABERTO[mes]?'block':'none'}
+  b.onclick=function(){SEC_ABERTO[mes]=!SEC_ABERTO[mes];pinta()};
+  pinta();box.appendChild(b);box.appendChild(c);return box}
 function espelhoBotao(mes){
   var box=el('div'),nome=mesNome(mes)+'/'+mes.slice(0,4),b=el('button','btn',''),c=el('div');
   b.style.cssText='margin:14px 0 10px';c.appendChild(espelhoDiario(mes));
@@ -349,8 +357,8 @@ function espelhoDiario(mes){
 function secaoDiario(){
   var h=new Date(),p2=function(n){return('0'+n).slice(-2)},cur=h.getFullYear()+'-'+p2(h.getMonth()+1),pv=new Date(h.getFullYear(),h.getMonth()-1,1),prev=pv.getFullYear()+'-'+p2(pv.getMonth()+1),box=el('div');
   var temPrev=(D.eventos||[]).some(function(e){return(e.TIPO==='MOB'||e.TIPO==='DESMOB')&&mesChave(e.DATA)===prev});
-  if(temPrev&&!(D.fechados||{})[prev])box.appendChild(secaoMes(prev));
-  box.appendChild(espelhoBotao(cur));box.appendChild(secaoMes(cur));return box}
+  if(temPrev&&!(D.fechados||{})[prev])box.appendChild(secaoMesBotao(prev));
+  box.appendChild(espelhoBotao(cur));box.appendChild(secaoMesBotao(cur));return box}
 function modalFechar(mes,tot,sem,pend){
   var c=document.getElementById('mdlCard');c.textContent='';c.className='card';
   c.appendChild(el('h3',null,'Validar fechamento de '+mesRot(mes)));
