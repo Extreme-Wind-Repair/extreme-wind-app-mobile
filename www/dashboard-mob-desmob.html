@@ -201,7 +201,7 @@ function blocoProjeto(p,ativo){
   if(!p.tecnicos.length){box.appendChild(el('div','vazio','Sem técnicos definidos.'));return box}
   var t=el('table'),th=el('tr');['Técnico','Mob','Município/UF','Telefone',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
   p.tecnicos.forEach(function(x){
-    var tr=el('tr');tr.appendChild(el('td',null,x.nome));
+    var tr=el('tr');tr.appendChild(el('td',null,(x.mat?x.mat+' · ':'')+x.nome));
     tr.appendChild(el('td','mut',x.mob||'—'));
     tr.appendChild(el('td',null,x.municipio?(x.municipio+(x.uf?'/'+x.uf:'')):'—'));
     tr.appendChild(el('td',x.tel?'':'mut',x.tel?fone(x.tel):'sem telefone'));
@@ -217,7 +217,7 @@ function blocoProjeto(p,ativo){
 
 function dtBr(s){var m=String(s||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1]):null}
 function prog(e){if(e.TIPO==='CANCEL')return false;var d=dtBr(e.DATA),h=new Date();h.setHours(0,0,0,0);return !!d&&d>h}
-function nomeDe(mat){var n='';D.parques.forEach(function(p){p.tecnicos.forEach(function(t){if(String(t.mat)===String(mat))n=t.nome})});return n}
+function nomeDe(mat){var n='';D.parques.forEach(function(p){p.tecnicos.forEach(function(t){if(String(t.mat)===String(mat))n=(t.mat?t.mat+' · ':'')+t.nome})});return n}
 function fluxoRH(e){var s=String(e.STATUS_RH||'');if(e.TIPO==='CANCEL'||s==='CANCELADO')return 'Cancelado';if(s==='AGUARDANDO')return 'Aguarda logística';if(s==='CONFIRMADO')return 'Confirmado'+(e.CONFIRMADO_POR?' ('+e.CONFIRMADO_POR+')':'')+' · aguarda RH';if(s==='ENVIADO')return 'Enviado pelo RH';return '—'}
 function painelConfirma(){
   var ev=(D.eventos||[]).filter(function(e){return e.TIPO!=='CANCEL'&&(e.STATUS_RH==='AGUARDANDO'||e.STATUS_RH==='CONFIRMADO')});
@@ -527,7 +527,7 @@ function modalEvento(tipo,p,mats,sai){
   if(sai){var l=linhaTec('Substituto',null,des,saida);linhas.push({it:l,mat:null,nome:'Substituto'});lista.appendChild(l.box);
     inM.addEventListener('input',function(){var m=String(inM.value||'').replace(/\D/g,''),cs=(D.casas||{})[m];if(cs&&cs[0]&&!l.inCid.dataset.manual)l.inCid.value=cid(cs[0],cs[1])});
     l.inCid.addEventListener('input',function(){l.inCid.dataset.manual='1'})}
-  else tecs.forEach(function(t){var l=linhaTec(t.nome,t,des,saida);linhas.push({it:l,mat:t.mat,nome:t.nome});lista.appendChild(l.box)});
+  else tecs.forEach(function(t){var l=linhaTec((t.mat?t.mat+' · ':'')+t.nome,t,des,saida);linhas.push({it:l,mat:t.mat,nome:t.nome});lista.appendChild(l.box)});
   inD.addEventListener('change',function(){linhas.forEach(function(x){x.it.inCh.min=inD.value;x.it.tempo()})});
   c.appendChild(lista);
   if(linhas.length>1){var cp=el('button','btn sec','Copiar o plano do primeiro técnico para todos');cp.type='button';cp.style.marginTop='8px';
