@@ -7,6 +7,8 @@
    2) Troca manual de status: o freio do EWAuth (feito contra laços automáticos) não segura mais um clique de
       pessoa, e o motivo real da recusa aparece na tela no lugar de "Não salvou (falha)".
    3) RDVagasStatus.perguntar(): usado pelo "Substituir técnico" para pedir o novo status de quem sai.
+   4) Técnico que está num projeto (RDO do dia ou card dos Blocos 1/2/3): antes de mudar o status, a tela mostra onde ele está
+      e só salva com "estou ciente e assumo a responsabilidade" marcado. A ciência fica gravada no motivo (o servidor guarda quem e quando).
    Para desligar tudo: remova a linha <script src="rdo-vagas-titular.js"> do dashboard-reuniao-diaria.html. */
 (function () {
   'use strict';
@@ -49,7 +51,7 @@
       var modo = corpo && corpo.action === 'indicarEquipes' ? corpo.modo : '';
       if (modo === 'statusSalvar') delete A._bloq[CHAVE_SALVAR];
       return orig.apply(A, arguments).then(function (r) {
-        if (modo === 'statusSalvar') explicar(r);
+        if (modo === 'statusSalvar') { explicar(r); if (r && r.ok === true && ult.tec[String(corpo.mat)]) ult.tec[String(corpo.mat)].status = r.status || corpo.status; }
         if (modo === 'statusListar' && r && r.ok === true && Array.isArray(r.tecnicos)) guardar(r);
         return r;
       });
@@ -65,6 +67,87 @@
     ult = { sug: Array.isArray(r.sugestoes) ? r.sugestoes : [], tec: tec, opcoes: r.opcoes || [], edita: !!r.pode_editar, em: Date.now() };
     setTimeout(desenharAviso, 0);   // depois que o rdo-equipes.js redesenhar a tabela
   }
+
+  /* ---------- 4) técnico em projeto: aviso + ciência antes de mudar o status ---------- */
+  var G = function (n) { try { return (0, eval)(n); } catch (e) { return undefined; } };   // DATA é global da Reunião Diária (pode ser let)
+  function palavras(v) {   // "58 - VICENTE PAULO — CE (backup)" -> ['VICENTE','PAULO']
+    return norm(String(v || '').replace(/^\s*\d+\s*[·-]\s*/, '').split(/\s[—–-]\s|\s\(|=/)[0].replace(/\s*[—–-]\s*[A-Z]{2}\s*$/, '')).split(' ').filter(Boolean);
+  }
+  function mesmoTecnico(celula, t) {
+    var mm = /^\s*(\d+)\s*[·-]/.exec(String(celula || ''));
+    if (mm) return mm[1] === t.mat;
+    var a = palavras(celula), b = palavras(t.nome);
+    if (a.length < 2 || !b.length || a[0] !== b[0]) return false;   // nome de uma palavra só não basta
+    return a.every(function (w) { return b.indexOf(w) >= 0; });
+  }
+  /* onde o técnico aparece hoje: cards da Reunião Diária (titular ou backup); a alocação do servidor ("No RDO") só entra se nenhum card for achado */
+  function projetosDo(t, ignorar) {
+    var L = [], D = G('DATA'), ig = norm(ignorar || '');
+    try {
+      (D.parques || []).forEach(function (p) {
+        if (!p || p.Placeholder || (ig && norm(p.NomeParque) === ig)) return;
+        var nm = String(p.NomeParque || p.ParkID || '').trim(), bl = String(p.Bloco || '').replace('b', 'Bloco ');
+        var tit = (D.equipe || []).some(function (r) { return r.ParkID === p.ParkID && mesmoTecnico(r.Val1, t); });
+        var bkp = !tit && (D.aprovados || []).some(function (r) { return r.ParkID === p.ParkID && !r.Placeholder && mesmoTecnico(r.Nome, t); });
+        if (tit || bkp) L.push({ nome: nm, onde: bl + (tit ? ' · titular' : ' · backup'), b1: p.Bloco === 'b1' });
+      });
+    } catch (e) { }
+    if (!L.length && t.aloc) L.push({ nome: t.aloc, onde: 'segundo o servidor', b1: /Bloco 1/i.test(t.aloc) });
+    return L;
+  }
+  /* status que combina com o lugar onde ele está: não precisa de aviso */
+  function statusEsperado(L) { return L.some(function (x) { return x.b1; }) ? 'Ativo' : 'Aguardando convocação'; }
+
+  var CSS_RISCO = '#rdvtRisco{position:fixed;inset:0;z-index:100001;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center}' +
+    '#rdvtRisco .bx{background:#fff;color:#1E2B38;max-width:480px;width:92%;border-radius:10px;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.35);font:13.5px/1.45 "Open Sans",sans-serif}' +
+    '#rdvtRisco h3{margin:0 0 8px;color:#b42318;font-size:16px}#rdvtRisco ul{margin:6px 0 10px;padding-left:18px}#rdvtRisco li{margin:2px 0}' +
+    '#rdvtRisco label{display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-weight:600;cursor:pointer}#rdvtRisco input{margin-top:3px}' +
+    '#rdvtRisco .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}#rdvtRisco button{font:600 13px sans-serif;padding:7px 14px;border-radius:6px;cursor:pointer;border:1px solid #94a3b8;background:#fff;color:#1E2B38}' +
+    '#rdvtRisco button.ok{background:#b42318;border-color:#b42318;color:#fff}#rdvtRisco button.ok:disabled{opacity:.45;cursor:default}';
+
+  /* resolve com o texto a juntar no motivo ('' = sem risco) ou null se a pessoa desistir */
+  function confirmarRisco(t, novo, ignorar) {
+    var L = projetosDo(t, ignorar);
+    if (!L.length || novo === t.status || novo === statusEsperado(L)) return Promise.resolve('');
+    if (!document.getElementById('rdvtCssR')) { var st = document.createElement('style'); st.id = 'rdvtCssR'; st.textContent = CSS_RISCO; document.head.appendChild(st); }
+    return new Promise(function (fim) {
+      var ov = document.createElement('div'); ov.id = 'rdvtRisco';
+      ov.innerHTML = '<div class="bx" role="dialog" aria-modal="true"><h3>⚠ ' + esc(t.nome) + ' está em projeto</h3>' +
+        '<div>Hoje ele aparece em:</div><ul>' + L.map(function (x) { return '<li><b>' + esc(x.nome) + '</b> (' + esc(x.onde) + ')</li>'; }).join('') + '</ul>' +
+        '<div>Você vai mudar o status de <b>"' + esc(t.status) + '"</b> para <b>"' + esc(novo) + '"</b>. O card e a escala <b>não</b> mudam sozinhos: ele continua no projeto até alguém substituí-lo.</div>' +
+        '<label><input type="checkbox"> Estou ciente de que ele está nesse projeto e assumo a responsabilidade por esta mudança.</label>' +
+        '<div class="bt"><button type="button" class="cn">Cancelar</button><button type="button" class="ok" disabled>Mudar mesmo assim</button></div></div>';
+      document.body.appendChild(ov);
+      var ck = ov.querySelector('input'), ok = ov.querySelector('.ok');
+      function sair(v) { ov.remove(); document.removeEventListener('keydown', esc_); fim(v); }
+      function esc_(e) { if (e.key === 'Escape') sair(null); }
+      document.addEventListener('keydown', esc_);
+      ck.onchange = function () { ok.disabled = !ck.checked; };
+      ov.querySelector('.cn').onclick = function () { sair(null); };
+      ov.onclick = function (e) { if (e.target === ov) sair(null); };
+      ok.onclick = function () { if (ck.checked) sair(' [ciente: estava em ' + L.map(function (x) { return x.nome; }).join(', ') + ']'); };
+      ck.focus();
+    });
+  }
+  function juntarMotivo(m, extra) { m = String(m || '').replace(/\s*\[ciente: [^\]]*\]\s*$/, ''); if (!extra) return m; extra = extra.slice(0, 200); return (m.slice(0, 200 - extra.length) + extra).trim(); }   // se passar de 200, corta o motivo e nunca a ciência
+
+  /* tabela do Vagas (rdo-equipes.js): segura a troca de status antes do salvamento quando ele está em projeto */
+  var passe = false;
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (passe || !el || !el.matches || !el.matches('#vagas select[data-k="s"][data-vm]')) return;
+    var mat = el.getAttribute('data-vm'), t = ult.tec[mat]; if (!t) return;
+    var novo = el.value, L = projetosDo(t);
+    if (!L.length || novo === t.status || novo === statusEsperado(L)) return;
+    e.stopPropagation();          // o salvamento do rdo-equipes.js só roda depois da ciência
+    el.value = t.status;
+    confirmarRisco(t, novo).then(function (extra) {
+      if (extra === null) return;   // desistiu: fica como estava
+      var row = el.closest('tr'), inp = row && row.querySelector('input[data-k="m"]');
+      el.value = novo; if (inp) inp.value = juntarMotivo(inp.value, extra);
+      passe = true; try { el.dispatchEvent(new Event('change', { bubbles: true })); } finally { passe = false; }
+    });
+  }, true);
 
   /* ---------- 1) aviso na aba Vagas ---------- */
   var CSS = '#rdvtAviso{margin:0 0 10px;border:1px solid #f0b429;background:#fff8e6;border-radius:8px;padding:8px 12px;font-size:13px;color:#1E2B38}' +
@@ -96,7 +179,7 @@
       '<table><thead><tr><th>Mat.</th><th>Técnico</th><th>Status hoje</th><th>Novo status</th><th>Motivo</th><th></th></tr></thead><tbody>';
     L.forEach(function (s) {
       var t = ult.tec[String(s.mat)], m = String(s.mat);
-      h += '<tr data-rdvt="' + esc(m) + '"><td>' + esc(m) + '</td><td>' + esc(t.nome) + (t.aloc ? '<div class="rdvt-rdo">Ainda aparece no RDO: ' + esc(t.aloc) + '</div>' : '') + '</td><td>' + esc(t.status) + '</td>' +
+      h += '<tr data-rdvt="' + esc(m) + '"><td>' + esc(m) + '</td><td>' + esc(t.nome) + (function () { var P = projetosDo(t); return P.length ? '<div class="rdvt-rdo">Ainda aparece em: ' + esc(P.map(function (x) { return x.nome + ' (' + x.onde + ')'; }).join('; ')) + '</div>' : ''; })() + '</td><td>' + esc(t.status) + '</td>' +
         (ult.edita
           ? '<td><select data-k="s">' + opcoesHtml(ops, s.para) + '</select></td><td><input data-k="m" maxlength="200" value="' + esc('Deixou de ser titular (conferido em ' + hoje() + ')') + '"></td><td><button type="button" data-ap="' + esc(m) + '">Aplicar</button><div data-msg></div></td>'
           : '<td>' + esc(s.para) + '</td><td>' + esc(s.motivo || '') + '</td><td><small>Somente consulta</small></td>') + '</tr>';
@@ -107,13 +190,18 @@
       var b = e.target.closest ? e.target.closest('button[data-ap]') : null; if (!b) return;
       var tr = b.closest('tr'), msg = tr.querySelector('[data-msg]'), mat = b.getAttribute('data-ap');
       var st = tr.querySelector('select').value, mo = tr.querySelector('input').value;
-      b.disabled = true; msg.className = ''; msg.textContent = 'Salvando…';
-      salvarStatus(mat, st, mo).then(function (r) {
+      var t = ult.tec[mat]; b.disabled = true;
+      confirmarRisco(t, st).then(function (extra) {
+        if (extra === null) { b.disabled = false; return; }
+        msg.className = ''; msg.textContent = 'Salvando…';
+        return salvarStatus(mat, st, juntarMotivo(mo, extra)).then(aplicado);
+      }).catch(function (er) { b.disabled = false; msg.className = 'rdvt-err'; msg.textContent = 'Não salvou: ' + er.message; });
+      function aplicado(r) {
         msg.className = 'rdvt-ok'; msg.textContent = 'Salvo ✓';
         if (ult.tec[mat]) ult.tec[mat].status = r.status || st;
         var vt = document.querySelector('.rdoeq-vtab');
         setTimeout(function () { if (vt) vt.click(); else desenharAviso(); }, 900);   // recarrega a tabela e o aviso
-      }).catch(function (er) { b.disabled = false; msg.className = 'rdvt-err'; msg.textContent = 'Não salvou: ' + er.message; });
+      }
     };
   }
 
@@ -151,15 +239,19 @@
       b.onclick = function () {
         var st = div.querySelector('select').value;
         if (st === t.status) { msg.textContent = 'Status mantido: ' + st + '.'; return; }
-        b.disabled = true; msg.style.color = ''; msg.textContent = 'Salvando…';
-        salvarStatus(t.mat, st, div.querySelector('input').value).then(function (r) {
-          t.status = r.status || st; msg.style.color = '#1d6f42'; msg.textContent = 'Salvo ✓ ' + t.nome + ' agora está como "' + t.status + '".';
+        b.disabled = true;
+        confirmarRisco(t, st, projeto).then(function (extra) {   // o projeto de onde ele acabou de sair não conta
+          if (extra === null) { b.disabled = false; return; }
+          msg.style.color = ''; msg.textContent = 'Salvando…';
+          return salvarStatus(t.mat, st, juntarMotivo(div.querySelector('input').value, extra)).then(function (r) {
+            t.status = r.status || st; msg.style.color = '#1d6f42'; msg.textContent = 'Salvo ✓ ' + t.nome + ' agora está como "' + t.status + '".';
+          });
         }).catch(function (er) { b.disabled = false; msg.style.color = '#b42318'; msg.textContent = 'Não salvou: ' + er.message + '. Dá para ajustar na aba Vagas.'; });
       };
     }).catch(function () { div.innerHTML = 'Não consegui conferir o status agora. Ajuste na aba Vagas.'; });
   }
 
-  window.RDVagasStatus = { perguntar: perguntar, versao: 1 };
+  window.RDVagasStatus = { perguntar: perguntar, projetos: projetosDo, versao: 2 };
 
   /* o EWAuth pode chegar depois: tenta por até 15 s */
   var n = 0; (function tentar() { if (embrulhar() || ++n > 30) return; setTimeout(tentar, 500); })();

@@ -15,6 +15,12 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.29.0 — 29/12/2026
+- **Vagas: aviso antes de mudar o status de técnico que está em projeto** (`www/rdo-vagas-titular.js`). Se ele é titular ou backup num card dos Blocos 1, 2 ou 3, a tela mostra onde ele está
+  e só salva com "Estou ciente … e assumo a responsabilidade" marcado. O motivo recebe "[ciente: estava em PROJETO]" e o servidor já guarda quem mudou e quando.
+  Não avisa quando o status novo combina com o lugar (Ativo no Bloco 1; Aguardando convocação nos Blocos 2/3). Vale na tabela, no botão "Aplicar" do aviso e na pergunta do Substituir.
+  A lista do aviso "deixou de ser titular" também mostra em que card a pessoa ainda aparece (ex.: backup).
+
 ### v1.28.0 — 29/12/2026
 - **Vagas: a troca manual de status voltou a funcionar** (`www/rdo-equipes.js` + ajuste no `tools/espelho_front.py`). Desde 11/12 a caixa "Perfil" (`rdo-perfil.js`) fica antes da caixa de status na linha do técnico,
   e o salvamento lia "a primeira caixa da linha": mandava o perfil (ex.: AJUDANTE) como status e o servidor recusava. Agora lê a caixa de status pelo nome. O ajuste está também no espelho do Dropbox, senão a cópia de lá apagaria a correção.
