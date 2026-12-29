@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mob e Desmob de Técnicos</title>
+<script src="ew-tema.js"></script>
 <link rel="icon" type="image/png" href="assets/icone-helice-color.png">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -88,6 +89,26 @@ main{padding:14px 12px}
 .plc.on{background:#016596;border-color:#016596;color:#fff}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:700px){.g2{grid-template-columns:1fr}}
+
+/* TEMA (padrao do portal, ew-tema.js): modo noturno e o padrao; diurno = body.light-mode (visual anterior) */
+.vz{background:#fdecea;color:#b3261e}.ag{color:#8a5a00;font-weight:600}
+body:not(.light-mode){background:#1E2B38;color:#E1EEF6}
+body:not(.light-mode) h2,body:not(.light-mode) .proj-h h3,body:not(.light-mode) .card h3{color:#fff}
+body:not(.light-mode) .fab,body:not(.light-mode) .card label{color:#9CC7E8}
+body:not(.light-mode) .bar input{background:#03456F;color:#E1EEF6;border-color:#055384}
+body:not(.light-mode) .chip{background:#03456F;color:#E1EEF6;border-color:#055384}
+body:not(.light-mode) .chip.on{background:#016596;border-color:#3477C3;color:#fff}
+body:not(.light-mode) .proj{background:#03456F;border-color:#055384}
+body:not(.light-mode) .proj-h{background:#055384}
+body:not(.light-mode) .tag{background:#03456F;border-color:#055384;color:#9CC7E8}
+body:not(.light-mode) .btn.sec{background:transparent;color:#E1EEF6;border-color:#3477C3}
+body:not(.light-mode) th{color:#9CC7E8;border-bottom-color:#055384}
+body:not(.light-mode) td{border-bottom-color:#055384}
+body:not(.light-mode) .mut,body:not(.light-mode) .vazio,body:not(.light-mode) .msg,body:not(.light-mode) .ender dt{color:#9CC7E8}
+body:not(.light-mode) .card{background:#03456F;color:#E1EEF6}
+body:not(.light-mode) .card input,body:not(.light-mode) .card select,body:not(.light-mode) .card textarea{background:#1E2B38;color:#E1EEF6;border-color:#055384}
+body:not(.light-mode) .vz{background:rgba(192,57,43,.30);color:#FFB4A8}
+body:not(.light-mode) .ag{color:#F2C46B}
 </style>
 </head>
 <body>
@@ -303,8 +324,8 @@ function espelhoDiario(mes){
     var tr=el('tr');
     for(var q=0;q<17;q++){
       var c=el('td',null,String(r[q]==null?'':r[q]));
-      if(q<16&&q!==5&&q!==14&&!String(r[q]||'').trim()){c.style.background='#fdecea';c.style.color='#b3261e';c.textContent='vazio'}
-      if(q===16&&r[q]!=='No Diário'){c.style.color='#8a5a00';c.style.fontWeight='600'}
+      if(q<16&&q!==5&&q!==14&&!String(r[q]||'').trim()){c.className='vz';c.textContent='vazio'}
+      if(q===16&&r[q]!=='No Diário'){c.className='ag'}
       tr.appendChild(c);
     }
     t.appendChild(tr);
