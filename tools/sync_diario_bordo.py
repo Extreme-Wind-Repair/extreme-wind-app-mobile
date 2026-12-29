@@ -57,7 +57,7 @@ def baixar(tok):
 
 
 def _portal(extra, timeout=90):
-    url, chave = os.environ.get("PORTAL_STATUS_URL", ""), os.environ.get("PORTAL_STATUS_KEY", "")
+    url, chave = (os.environ.get("PORTAL_MOB_URL") or "https://script.google.com/macros/s/AKfycbzj8uRAmDy80HNc7KJQcRRsakHfudCZayX26hlA13eV4Fhg8hpxB44Q8whtYIGjQGpdnA/exec"), os.environ.get("PORTAL_STATUS_KEY", "")
     if not (url and chave):
         raise RuntimeError("Faltam PORTAL_STATUS_URL e/ou PORTAL_STATUS_KEY.")
     corpo = {"action": "indicarEquipes", "chave": chave, "modo": "diarioMob"}
