@@ -283,14 +283,16 @@ function espelhoDiario(mes){
   var cols=['MAT','NOME','CLASSIFICAÇÃO','DATA','CHEGADA','TEMPO','MÊS','DESCRIÇÃO','ORIGEM','DESTINO','PARQUE','CLIENTE','MOTIVO','PLANO','OBSERVAÇÕES','SEMANA','Situação'];
   var rows=[];
   var vistos={};
-  for(var k=L.length-1;k>=0;k--){var r=L[k].slice(0,16);r.push('No Diário');vistos[String(r[0])+'|'+r[3]]=1;rows.push(r)}
+  for(var k=0;k<L.length;k++){var r=L[k].slice(0,16);r.push('No Diário');vistos[String(r[0])+'|'+r[3]]=1;rows.push(r)}
+  function chv(x){var m=String(x[3]||'').match(/(\d+)\/(\d+)\/(\d+)/);return m?m[3]+('0'+m[2]).slice(-2)+('0'+m[1]).slice(-2):''}
+  rows=rows.map(function(r,i){return {r:r,i:i}}).sort(function(x,y){var a=chv(x.r),b=chv(y.r);return a<b?-1:a>b?1:x.i-y.i}).map(function(o){return o.r});
   var pend=[];
   (D.eventos||[]).forEach(function(e){
     if((e.TIPO!=='MOB'&&e.TIPO!=='DESMOB')||e.STATUS_RH==='CANCELADO'||e.DIARIO_EM||mesChave(e.DATA)!==mes)return;
     var d=fdata(e.DATA);if(vistos[String(e.MAT)+'|'+d])return;
     pend.push([String(e.MAT||''),e.NOME||'','auto',d,e.CHEGADA?fdata(e.CHEGADA):'',e.TEMPO!=null?String(e.TEMPO):'',mesPt(e.DATA),e.TIPO==='MOB'?'MOBILIZAÇÃO':'DESMOBILIZAÇÃO',e.ORIGEM||'',e.DESTINO||'',e.PARQUE||'',e.CLIENTE||'',e.MOTIVO||'',e.PLANO||'',e.OBSERVACOES||'',e.SEMANA||'','Portal · aguardando Diário']);
   });
-  rows=pend.reverse().concat(rows);
+  pend.sort(function(x,y){var a=chv(x),b=chv(y);return a<b?-1:a>b?1:0});rows=rows.concat(pend);
   var vaz=0;rows.forEach(function(r){for(var q=0;q<16;q++){if(q!==5&&q!==14&&!String(r[q]||'').trim()){vaz++;break}}});
   if(!rows.length){box.appendChild(el('div','vazio',E.mes?'Nenhuma linha de '+mesRot(mes)+' no Diário de Bordo.':'Espelho do Diário ainda não publicado. Rode o workflow "Diario de Bordo (espelho)".'));return box}
   box.appendChild(el('div','mut',rows.length+' linha(s) · '+(vaz?vaz+' com campo vazio (em vermelho)':'nenhum campo vazio')+(E.em?' · Diário lido em '+E.em:'')+'. Colunas na ordem do Diário de Bordo; "Portal · aguardando" são eventos já registrados que ainda não entraram no arquivo.'));
