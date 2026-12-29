@@ -15,6 +15,10 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.29.2 — 29/12/2026
+- **Versão do Painel à vista**: selo azul no topo, ao lado de "Atualizado", e na tela de login (`login/tpl/overlay.html`).
+  O número fica num lugar só, no fim do `www/index.html` (`[data-versao]`). **Todo commit de versão troca esse número junto com o topo deste LEIA-ME.**
+
 ### v1.29.1 — 29/12/2026
 - **Reunião Diária: a aba não congela mais quando a lista de técnicos falha** (`www/rdo-equipes.js`, função `certsAuto`, + ajuste no `tools/espelho_front.py`).
   Com a falha, o freio do EWAuth respondia na hora e a função se chamava de novo sem parar. Agora ela só repete quando a lista chega; se não chegar, tenta na próxima atualização da tela.
