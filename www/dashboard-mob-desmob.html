@@ -326,7 +326,7 @@ function espelhoDiario(mes){
   (D.eventos||[]).forEach(function(e){
     if((e.TIPO!=='MOB'&&e.TIPO!=='DESMOB')||e.STATUS_RH==='CANCELADO'||e.DIARIO_EM||mesChave(e.DATA)!==mes)return;
     var d=fdata(e.DATA);if(vistos[String(e.MAT)+'|'+d])return;
-    pend.push([String(e.MAT||''),e.NOME||'','auto',d,e.CHEGADA?fdata(e.CHEGADA):'',e.TEMPO!=null?String(e.TEMPO):'',mesPt(e.DATA),e.TIPO==='MOB'?'MOBILIZAÇÃO':'DESMOBILIZAÇÃO',e.ORIGEM||'',e.DESTINO||'',e.PARQUE||'',e.CLIENTE||'',e.MOTIVO||'',e.PLANO||'',e.OBSERVACOES||'',e.SEMANA||'','Portal · aguardando Diário']);
+    pend.push([String(e.MAT||''),e.NOME||'',e.NIVEL||'',d,e.CHEGADA?fdata(e.CHEGADA):'',e.TEMPO!=null?String(e.TEMPO):'',mesPt(e.DATA),e.TIPO==='MOB'?'MOBILIZAÇÃO':'DESMOBILIZAÇÃO',e.ORIGEM||'',e.DESTINO||'',e.PARQUE||'',e.CLIENTE||'',e.MOTIVO||'',e.PLANO||'',e.OBSERVACOES||'',e.SEMANA||'','Portal · aguardando Diário']);
   });
   pend.sort(function(x,y){var a=chv(x),b=chv(y);return a<b?-1:a>b?1:0});rows=rows.concat(pend);
   var vaz=0;rows.forEach(function(r){for(var q=0;q<16;q++){if(q!==5&&q!==14&&!String(r[q]||'').trim()){vaz++;break}}});
