@@ -97,21 +97,24 @@ function listaSit(){
   if(!L.length)h+='<tr><td colspan="5">Ninguém nesta situação com o filtro atual.</td></tr>';
   L.forEach(function(r){h+='<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2]||'-')+'</td><td>'+esc(NVL[r[3]]||r[3])+'</td><td>'+esc(r[4]||'-')+'</td></tr>'});
   e.innerHTML=h+'</tbody></table></div>'+(x.exemplo?'<div class="meta">Exemplo fictício: na página com link aparecem os nomes reais.</div>':'<div class="meta">Cidade: a base atual só traz a UF. Certificações: BST, ART e as globais cadastradas (BTT/BRT/BTT-E/LOTO).</div>')}
-var SP=(P.v==='semproj');
+var SPK=['Reservas','Aguardando Convocação','Contratando'],SPS={};SPK.forEach(function(k){SPS[k]=(P.v==='semproj')});
 function tabLista(x){var L=(x.lista||[]).filter(function(r){return okFilt(r[3])}).sort(function(a,b){return (a[3]+a[1]).localeCompare(b[3]+b[1])});
   var h='<h3>'+esc(String(x.k).split(' (')[0])+' sem projeto ativo e sem projeto futuro ('+L.length+')</h3><div class="ht"><table><thead><tr><th>Mat./ID</th><th>Nome</th><th>Cidade/UF</th><th>Nível IRATA</th><th>Certificações</th></tr></thead><tbody>';
   if(!L.length)h+='<tr><td colspan="5">Ninguém nesta situação com o filtro atual.</td></tr>';
   L.forEach(function(r){h+='<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2]||'-')+'</td><td>'+esc(NVL[r[3]]||r[3])+'</td><td>'+esc(r[4]||'-')+'</td></tr>'});
   return h+'</tbody></table></div>'}
-function semProj(){var e=document.getElementById('semProj'),b=document.getElementById('bSP');if(b)b.className=SP?'on':'';if(!e)return;if(!SP){e.innerHTML='';return}
-  var DP=(RES&&RES.dispProj)||[],h='<h3 style="margin-top:14px">Nomes sem projeto: Reservas, Aguardando Convocação e Contratando</h3>';
-  ['Reservas','Aguardando Convocação','Contratando'].forEach(function(k){DP.forEach(function(x){if(String(x.k).split(' (')[0]===k&&x.lista)h+=tabLista(x)})});
-  e.innerHTML=h+'<div class="meta">Contratando: candidatos em contratação sem equipe em projeto futuro (o número é o ID do portal). Reservas e Aguardando: matrícula.</div>'}
-function verSemProj(){SP=!SP;semProj();if(SP){var e=document.getElementById('semProj');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'start'})}}
+function semProj(){var e=document.getElementById('semProj');if(!e)return;var DP=(RES&&RES.dispProj)||[],h='<div class="fb">';
+  SPK.forEach(function(k){var x=null;DP.forEach(function(y){if(String(y.k).split(' (')[0]===k&&y.lista)x=y});var n=x?x.lista.filter(function(r){return okFilt(r[3])}).length:0;
+    h+='<button type="button" class="'+(SPS[k]?'on':'')+'" onclick="verSemProj(\''+k+'\')">'+(SPS[k]?'▼ ':'▶ ')+esc(k)+' sem projeto ('+n+')</button>'});
+  h+='</div>';
+  SPK.forEach(function(k){if(!SPS[k])return;DP.forEach(function(y){if(String(y.k).split(' (')[0]===k&&y.lista)h+=tabLista(y)})});
+  if(SPK.some(function(k){return SPS[k]}))h+='<div class="meta">Contratando: o número é o ID do portal. Reservas e Aguardando: matrícula.</div>';
+  e.innerHTML=h}
+function verSemProj(k){SPS[k]=!SPS[k];semProj()}
 window.verSemProj=verSemProj;
 function abrirLista(i){LST=(LST===i?-1:i);listaSit();if(LST>=0){var e=document.getElementById('listaSit');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'nearest'})}}
 window.abrirLista=abrirLista;window.setFilt=setFilt;
-function setFilt(k){FILT=k;var e=document.getElementById('dispTab');if(e&&RES)e.innerHTML=tabelaDisp(RES.dispProj||[]);listaSit();semProj();var b=document.querySelectorAll('.fb button:not(#bSP)');for(var i=0;i<b.length;i++)b[i].className=(b[i].getAttribute('data-k')===k?'on':'')}
+function setFilt(k){FILT=k;var e=document.getElementById('dispTab');if(e&&RES)e.innerHTML=tabelaDisp(RES.dispProj||[]);listaSit();semProj();var b=document.querySelectorAll('.fb button[data-k]');for(var i=0;i<b.length;i++)b[i].className=(b[i].getAttribute('data-k')===k?'on':'')}
 function botoesFilt(){var L=[['todos','Todos'],['n12','N1/N2'],['n3','N3'],['sem','Sem IRATA']];return '<div class="fb">'+L.map(function(x){return '<button type="button" data-k="'+x[0]+'" class="'+(FILT===x[0]?'on':'')+'" onclick="setFilt(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')+'</div>'}
 function tabelaDisp(DP){DP.forEach(function(x,i){x._i=i});
   var G=[{cls:'gv',nome:'Reservas + Aguardando + Ativos + Contratando',ks:['Reservas','Aguardando Convocação','Ativos','Contratando']},
@@ -140,7 +143,7 @@ function blocoResumo(){
   h+='<h3>Disponibilidade</h3>';
   var DP=RES.dispProj||[];
   if(!DP.length)h+='<div class="meta">Disponibilidade sem dados agora.</div>';
-  else{h+='<div class="fb"><button type="button" id="bSP" class="'+(SP?'on':'')+'" onclick="verSemProj()">Ver nomes sem projeto (Reservas · Aguardando · Contratando)</button></div><div id="semProj"></div>'+botoesFilt()+'<div class="ht" id="dispTab">'+tabelaDisp(DP)+'</div><div id="listaSit"></div>'}
+  else{h+=''+botoesFilt()+'<div class="ht" id="dispTab">'+tabelaDisp(DP)+'</div><div id="listaSit"></div><h3>Nomes sem projeto</h3><div id="semProj"></div>'}
   var d=RES.disp;
   if(d)h+='<div class="meta">Pesquisa do Chico: hoje '+nz(d.hoje)+' resposta(s) de '+nz(d.tecnicosHoje)+' técnico(s) · últimos '+nz(d.dias)+' dias: '+nz(d.reservas)+' viraram Reserva, '+nz(d.indisponiveis)+' Indisponível · '+nz(d.revisar)+' para revisar'+(d.ts?' · resumo guardado em '+esc(d.ts):'')+'</div>';
   return h+blocoHist()+'</div>'}
