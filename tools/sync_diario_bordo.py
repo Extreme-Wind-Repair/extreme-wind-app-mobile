@@ -397,10 +397,28 @@ def publicar_espelho(dados):
         except Exception:
             tempo = tx("G", r)
         linhas.append([re.sub(r"\.0$", "", tx("B", r)), tx("C", r), tx("D", r), dt("E", r), dt("F", r) if f else "", tempo, _mes_pt(e), tx("I", r), tx("J", r), tx("K", r), tx("L", r), tx("M", r), tx("N", r), tx("O", r), tx("P", r), tx("Q", r)])
-    d = _portal({"op": "espelhar", "mes": _mes_pt(ini), "linhas": linhas})
+    # 29/12/2026: quem esta MOBILIZADO no Diario (ultimo evento do ano = MOBILIZACAO) vai junto, para o portal listar quem nao esta em parque ativo
+    ult = {}
+    ano0 = (datetime.date(hoje.year, 1, 1) - base).days
+    for r in sorted({r for (c, r) in cel if r > rh}):
+        try:
+            e = int(float(tx("E", r)))
+        except Exception:
+            continue
+        m = re.sub(r"\.0$", "", tx("B", r))
+        if not m or e < ano0 or _norm(tx("I", r)).startswith("CANCEL"):
+            continue
+        if m not in ult or e >= ult[m][0]:
+            ult[m] = (e, r)
+    mobs = []
+    for m, (e, r) in ult.items():
+        if _norm(tx("I", r)).startswith("MOBILIZ"):
+            mobs.append([m, tx("C", r), dt("E", r), tx("K", r), tx("L", r)])
+    d = _portal({"op": "espelhar", "mes": _mes_pt(ini), "linhas": linhas, "mobilizados": mobs})
     if not d.get("ok"):
         raise RuntimeError("Portal recusou o espelho (%s)." % str(d.get("error") or d.get("motivo") or d.get("ok"))[:40])
     log("[espelho] mes %s: %d linhas do Diario publicadas no portal (%s)" % (_mes_pt(ini), len(linhas), d.get("linhas")))
+    log("[espelho] mobilizados no Diario publicados: %d" % len(mobs))
 
 
 def main():
