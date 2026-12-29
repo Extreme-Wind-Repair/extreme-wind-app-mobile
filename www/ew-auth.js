@@ -4,7 +4,7 @@
 (function () {
   var URL_BACKEND = 'https://script.google.com/macros/s/AKfycbxRBVgyZWN74VcswYUfMTfEXQEdz91Y0WFXfrZqFXeprtpjSugzVJ0dMbrNrd_JCTgjiw/exec';
   /* 28/12/2026: implantacao exclusiva do Mob/Desmob (so as acoes mob* vao para ela; protege o dashboard de deploys de outras frentes) */
-  var URL_MOB = 'https://script.google.com/macros/s/AKfycbzj8uRAmDy80HNc7KJQcRRsakHfudCZayX26hlA13eV4Fhg8hpxB44Q8whtYIGjQGpdnA/exec';
+  var URL_MOB = 'https://script.google.com/macros/s/AKfycbwx7cexptE0B861Ua0n6t2wQwn9PEgrM2bM2HBzzfdY8Hl0JP7G0KZ19lk2QGEL3xRA9w/exec';
   function urlPara(c) { return (URL_MOB && /^mob/.test(String((c && c.action) || ''))) ? URL_MOB : URL_BACKEND; }   // URL do aplicativo da Web (termina em /exec)
   var K_TOK = 'ew_tok', K_INFO = 'ew_info';
   /* Fila de chamadas (28/12/2026): no maximo 4 chamadas ao backend ao mesmo tempo (compartilhada entre os quadros da mesma aba). O Apps Script recusa rajadas (dezenas de chamadas simultaneas) e a recusa chega ao navegador como erro de rede. */
