@@ -57,7 +57,7 @@ def baixar(tok):
 
 
 def _portal(extra, timeout=90):
-    url, chave = (os.environ.get("PORTAL_MOB_URL") or "https://script.google.com/macros/s/AKfycbzj8uRAmDy80HNc7KJQcRRsakHfudCZayX26hlA13eV4Fhg8hpxB44Q8whtYIGjQGpdnA/exec"), os.environ.get("PORTAL_STATUS_KEY", "")
+    url, chave = (os.environ.get("PORTAL_MOB_URL") or "https://script.google.com/macros/s/AKfycbwx7cexptE0B861Ua0n6t2wQwn9PEgrM2bM2HBzzfdY8Hl0JP7G0KZ19lk2QGEL3xRA9w/exec"), os.environ.get("PORTAL_STATUS_KEY", "")
     if not (url and chave):
         raise RuntimeError("Faltam PORTAL_STATUS_URL e/ou PORTAL_STATUS_KEY.")
     corpo = {"action": "indicarEquipes", "chave": chave, "modo": "diarioMob"}
@@ -277,7 +277,7 @@ def preparar(dados, evs):
             continue
         ja.add((mat, str(E)))
         n += 1
-        v = {"B": int(mat), "C": e.get("nome"), "D": ultD.get(mat), "E": E, "F": F, "G": F - E, "H": _mes_pt(E),
+        v = {"B": int(mat), "C": e.get("nome"), "D": (e.get("nivel") or ultD.get(mat)), "E": E, "F": F, "G": F - E, "H": _mes_pt(E),
              "I": mapI.get(e.get("tipo")), "J": e.get("origem"), "K": e.get("destino"), "L": e.get("parque"), "M": e.get("cliente"),
              "N": e.get("motivo"), "O": e.get("plano"), "P": e.get("obs"), "Q": e.get("semana")}
         novas.append((n, e, v))
