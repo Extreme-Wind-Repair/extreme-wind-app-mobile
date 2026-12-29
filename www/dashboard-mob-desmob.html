@@ -208,7 +208,7 @@ function blocoProjeto(p,ativo){
     var ac=el('td');ac.style.whiteSpace='nowrap';
     if(x.mat){
       var e=el('button','btn sec','Endereço');e.addEventListener('click',function(){modalEndereco(x)});ac.appendChild(e);ac.appendChild(document.createTextNode(' '));
-      if(ativo){var s=el('button','btn sec','Substituto');s.addEventListener('click',function(){modalEvento('MOB',p,[],x)});ac.appendChild(s)}
+      if(ativo){var s=el('button','btn sec','Substituto');s.addEventListener('click',function(){modalEvento('MOB',p,[],x)});ac.appendChild(s);if(x.mat){var d1=el('button','btn bad','Desmobilizar');d1.addEventListener('click',function(){modalEvento('DESMOB',p,[x.mat],null)});ac.appendChild(document.createTextNode(' '));ac.appendChild(d1)}}
     }
     tr.appendChild(ac);t.appendChild(tr);
   });
@@ -507,12 +507,12 @@ function linhaTec(nome,t,des,getSaida){
 }
 function modalEvento(tipo,p,mats,sai){
   var c=document.getElementById('mdlCard');c.textContent='';c.className='card wide';
-  var des=tipo==='DESMOB',escopo=sai?'INDIVIDUAL':'EQUIPE';
-  c.appendChild(el('h3',null,(des?'Desmobilizar equipe':(sai?'Mobilizar substituto':'Mobilizar equipe'))+' · '+p.nome));
+  var des=tipo==='DESMOB',escopo=(sai||(mats&&mats.length===1&&p.tecnicos.length>1))?'INDIVIDUAL':'EQUIPE';
+  c.appendChild(el('h3',null,(des?(escopo==='INDIVIDUAL'?'Desmobilizar técnico':'Desmobilizar equipe'):(sai?'Mobilizar substituto':'Mobilizar equipe'))+' · '+p.nome));
   var inM=null,tecs=[];
   if(sai){c.appendChild(el('div','mut','Substitui: '+sai.nome+'. A troca de nome na equipe continua sendo feita na Reunião Diária.'));
     c.appendChild(el('label',null,'Matrícula do substituto'));inM=el('input');inM.inputMode='numeric';inM.maxLength=5;c.appendChild(inM)}
-  else{tecs=p.tecnicos.filter(function(t){return t.mat});
+  else{tecs=p.tecnicos.filter(function(t){return t.mat&&(!mats||!mats.length||mats.indexOf(t.mat)>=0)});
     c.appendChild(el('div','mut',tecs.length+' técnico(s). A data de saída é a mesma para todos; a chegada e o plano são de cada um.'))}
   c.appendChild(el('label',null,des?'Data de saída da equipe':'Data de saída'));
   var inD=el('input');inD.type='date';inD.value=brParaIso(hoje());c.appendChild(inD);
