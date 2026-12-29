@@ -249,16 +249,16 @@ function tabelaEventos(){
   function isoBr(x){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(x||''));return m?m[3]+'/'+m[2]+'/'+m[1]:String(x||'')}
   function pendConf(e){return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&!prog(e)&&!e.CONFIRMADO_EM&&!e.DIARIO_EM&&!e.STATUS_RH}
   var hj=new Date();hj.setHours(0,0,0,0);
-  var rem=[];todos.forEach(function(e){if(e.TIPO==='DESMOB'&&String(e.REMOB||'').toUpperCase()==='MESMO'){var rb=isoBr(e.REMOB_RETORNO),dr=dtBr(rb);if(dr&&dr>hj)rem.push({TIPO:'MOB',DATA:rb,MAT:e.MAT,PROJETO:e.REMOB_PROJETO||e.PROJETO,MOTIVO:'Retorno programado (remobilização)',CHEGADA:'',_orig:e})}});
+  var rem=[];todos.forEach(function(e){if(e.TIPO==='DESMOB'&&String(e.REMOB||'').toUpperCase()==='MESMO'){var rb=isoBr(e.REMOB_RETORNO),dr=dtBr(rb);if(dr&&dr>hj)rem.push({TIPO:'MOB',DATA:rb,MAT:e.MAT,NOME:e.NOME,PROJETO:e.REMOB_PROJETO||e.PROJETO,MOTIVO:'Retorno programado (remobilização)',CHEGADA:'',_orig:e})}});
   var pc=todos.filter(pendConf).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
   var pg=todos.filter(prog).concat(rem).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
   var ev=pc.concat(pg).slice(0,80);
   if(!ev.length)return el('div','vazio','Nenhum evento programado nem aguardando confirmação.');
-  var t=el('table','ev'),th=el('tr');['Data','Tipo','Matrícula','Projeto','Motivo','Chegada','Situação','Fluxo RH',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
+  var t=el('table','ev'),th=el('tr');['Data','Tipo','Matrícula','Técnico','Projeto','Motivo','Chegada','Situação','Fluxo RH',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
   ev.forEach(function(e){
     var tr=el('tr');tr.appendChild(el('td',null,e.DATA));
     var td=el('td'),s=el('span','tp '+e.TIPO,e.TIPO);td.appendChild(s);tr.appendChild(td);
-    tr.appendChild(el('td',null,e.MAT));tr.appendChild(el('td',null,e.PROJETO));tr.appendChild(el('td','mut',e.MOTIVO||''));
+    tr.appendChild(el('td',null,e.MAT));tr.appendChild(el('td',null,e.NOME||nomeDe(e.MAT)||''));tr.appendChild(el('td',null,e.PROJETO));tr.appendChild(el('td','mut',e.MOTIVO||''));
     tr.appendChild(el('td',null,e.CHEGADA?('chega '+fdata(e.CHEGADA)):''));
     var ts=el('td');
     if(e.TIPO==='CANCEL')ts.appendChild(el('span','mut','Cancelado'));
