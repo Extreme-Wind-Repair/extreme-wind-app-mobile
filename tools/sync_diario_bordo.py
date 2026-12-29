@@ -318,6 +318,10 @@ def montar(p):
             b = z.read(nm)
             if nm == p["cam"]:
                 b = x.encode("utf-8")
+            elif nm == "xl/sharedStrings.xml":
+                # 29/12/2026: unifica o parque VILA ACRE (VSM) com VSM (padrao unico VSM/RN)
+                b, nun = re.subn(rb"(<t(?: [^>]*)?>)VILA ACRE \(VSM\)/RN(</t>)", rb"\1VSM/RN\2", b)
+                log("[diario] parques unificados VILA ACRE (VSM) -> VSM/RN: %d" % nun)
             elif nm == "[Content_Types].xml":
                 b = re.sub(rb'<Override [^>]*calcChain[^>]*/>', b"", b)
             elif nm == "xl/_rels/workbook.xml.rels":
