@@ -154,7 +154,7 @@ function passa(p){
 function desenhar(){
   var c=document.getElementById('conteudo');c.textContent='';
   c.appendChild(secaoDiario());
-  c.appendChild(el('h2',null,'Últimos eventos registrados'));
+  c.appendChild(el('h2',null,'Programados e a confirmar'));
   var te=tabelaEventos();te.style.marginBottom='24px';c.appendChild(te);
   var b1=D.parques.filter(function(p){return p.bloco==='b1'}), pr=D.parques.filter(function(p){return p.bloco!=='b1'&&p.tecnicos.length});
   var tec=0,semTel=0;b1.forEach(function(p){p.tecnicos.forEach(function(t){tec++;if(!t.tel)semTel++})});
@@ -246,10 +246,13 @@ function painelConfirma(){
   box.appendChild(msg);return box}
 function tabelaEventos(){
   var todos=(D.eventos||[]).slice();
-  var pg=todos.filter(prog).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
-  var rest=todos.filter(function(e){return !prog(e)}).reverse();
-  var ev=pg.concat(rest).slice(0,60);
-  if(!ev.length)return el('div','vazio','Nenhum evento registrado ainda.');
+  function pendConf(e){return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&!prog(e)&&!e.CONFIRMADO_EM&&!e.DIARIO_EM&&!e.STATUS_RH}
+  var hj=new Date();hj.setHours(0,0,0,0);
+  var rem=[];todos.forEach(function(e){if(e.TIPO==='DESMOB'&&String(e.REMOB||'').toUpperCase()==='MESMO'){var dr=dtBr(e.REMOB_RETORNO);if(dr&&dr>hj)rem.push({TIPO:'MOB',DATA:e.REMOB_RETORNO,MAT:e.MAT,PROJETO:e.REMOB_PROJETO||e.PROJETO,MOTIVO:'Retorno programado (remobilização)',CHEGADA:'',_orig:e})}});
+  var pc=todos.filter(pendConf).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
+  var pg=todos.filter(prog).concat(rem).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
+  var ev=pc.concat(pg).slice(0,80);
+  if(!ev.length)return el('div','vazio','Nenhum evento programado nem aguardando confirmação.');
   var t=el('table','ev'),th=el('tr');['Data','Tipo','Matrícula','Projeto','Motivo','Chegada','Situação','Fluxo RH',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
   ev.forEach(function(e){
     var tr=el('tr');tr.appendChild(el('td',null,e.DATA));
@@ -259,10 +262,11 @@ function tabelaEventos(){
     var ts=el('td');
     if(e.TIPO==='CANCEL')ts.appendChild(el('span','mut','Cancelado'));
     else if(prog(e))ts.appendChild(el('span','tp PROG','Programado'));
-    else ts.appendChild(el('span','mut','Realizado'));
+    else ts.appendChild(el('span',pendConf(e)?'ag':'mut',pendConf(e)?'Realizado · confirmar':'Realizado'));
     tr.appendChild(ts);tr.appendChild(el('td','mut',fluxoRH(e)));
     var ta=el('td');
-    if(e.TIPO!=='CANCEL'&&e.ID_EVENTO&&e.STATUS_RH!=='ENVIADO'){var bt=el('button','btn sec','Editar');bt.addEventListener('click',function(){modalEditar(e)});ta.appendChild(bt)}
+    var src=e._orig||e;if(src.TIPO!=='CANCEL'&&src.ID_EVENTO&&src.STATUS_RH!=='ENVIADO'){var bt=el('button','btn sec','Editar');bt.addEventListener('click',function(){modalEditar(src)});ta.appendChild(bt)}
+    if(pendConf(e)&&D.podeConfirmar){var bc=el('button','btn','Confirmar');bc.style.marginLeft='6px';bc.addEventListener('click',function(){bc.disabled=true;bc.textContent='Confirmando...';EWAuth.post({action:'mobConfirmar',id:e.ID_EVENTO,real:true}).then(function(r){if(r&&r.ok){carregar();return}bc.disabled=false;bc.textContent='Confirmar';var mm={NEGADO:'Só Robson, João Diniz ou Sandoval confirmam.',AINDA_NAO:'Ainda não chegou a data do evento.',STATUS:'O status mudou. Atualize a página.',NAO_ENCONTRADO:'Registro não encontrado.',SESSAO:'Sessão expirada.'};bc.title=mm[r&&r.motivo]||'Não foi possível confirmar.';bc.textContent='Tentar de novo'})});ta.appendChild(bc)}
     tr.appendChild(ta);t.appendChild(tr);
   });
   return t;
