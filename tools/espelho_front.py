@@ -60,6 +60,9 @@ AJUSTES = {
          "var s = row.querySelector('select[data-k=\"s\"]').value, m = row.querySelector('input[data-k=\"m\"]').value,"),
         ("row.querySelector('select').value = t.status; row.querySelector('input').value = t.motivo;",
          "row.querySelector('select[data-k=\"s\"]').value = t.status; row.querySelector('input[data-k=\"m\"]').value = t.motivo;"),
+        # 29/12/2026 (v1.29.1): se a lista de tecnicos falhava, o freio do EWAuth respondia na hora e certsAuto se chamava sem parar -> a aba congelava.
+        ("if (tecPedido) tecPedido.then(certsAuto); return; }",
+         "if (tecPedido) tecPedido.then(function () { if (TEC) certsAuto(); }); return; }"),
     ],
 }
 

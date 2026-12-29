@@ -507,7 +507,7 @@
      Só exibição: nada é gravado na planilha; texto digitado à mão continua mandando. */
   function certsAuto() {
     var tb = document.querySelectorAll('#b3 td.cert-td'); if (!tb.length) return;   /* só Bloco 3 (Robson, 26/10/2026) */
-    if (!TEC) { carregarTecnicos(); if (tecPedido) tecPedido.then(certsAuto); return; }
+    if (!TEC) { carregarTecnicos(); if (tecPedido) tecPedido.then(function () { if (TEC) certsAuto(); }); return; }
     Array.prototype.forEach.call(tb, function (td) {
       var tr = td.closest('tr[data-row]'); if (!tr || td.isContentEditable || td.dataset.valHtml || String(td.dataset.raw || '').trim()) return;   /* 04/12/2026: célula já desenhada com as validades da Segurança */
       var n = tr.querySelector('td[data-field="Val1"]'); if (!n) return;

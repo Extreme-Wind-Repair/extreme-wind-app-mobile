@@ -15,6 +15,10 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.29.1 — 29/12/2026
+- **Reunião Diária: a aba não congela mais quando a lista de técnicos falha** (`www/rdo-equipes.js`, função `certsAuto`, + ajuste no `tools/espelho_front.py`).
+  Com a falha, o freio do EWAuth respondia na hora e a função se chamava de novo sem parar. Agora ela só repete quando a lista chega; se não chegar, tenta na próxima atualização da tela.
+
 ### v1.29.0 — 29/12/2026
 - **Vagas: aviso antes de mudar o status de técnico que está em projeto** (`www/rdo-vagas-titular.js`). Se ele é titular ou backup num card dos Blocos 1, 2 ou 3, a tela mostra onde ele está
   e só salva com "Estou ciente … e assumo a responsabilidade" marcado. O motivo recebe "[ciente: estava em PROJETO]" e o servidor já guarda quem mudou e quando.
