@@ -400,14 +400,14 @@ function indicados(v){if(!v)return{fal:0,emProc:0,alvo:0,need:0,rec:[],pool:[],e
  L.sort((a,b)=>(b.c.espera?1:0)-(a.c.espera?1:0)||(b.sc?b.sc.s:0)-(a.sc?a.sc.s:0)||tier(b.c)-tier(a.c)||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp||((b.c.marc||[]).includes(v.id)?1:0)-((a.c.marc||[]).includes(v.id)?1:0)||(localMatch(b.c,v)?1:0)-(localMatch(a.c,v)?1:0)||b.c.exp-a.c.exp||a.c.dias-b.c.dias);
  const fal=Math.max(0,v.qtd-cnt(v.id,4)),emProc=CURR.filter(c=>c.v===v.id&&c.e>=0&&c.e<4&&!c.d).length,alvo=10*fal,
   /* 23/12/2026 (Robson): "aprovado em espera" NAO e indicado de novo para entrevista (ja entrevistou); so entra na lista "esp", usada por promoverEspera (vai direto para a diretoria). */
-  servePool=x=>x.sc&&(x.sc.s>=50||x.c.q)&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&(!vagaSemNivel(v)||evidTec(x.c))&&!x.c.ctInv&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id),
+  servePool=x=>x.sc&&(x.sc.s>=50||x.c.q)&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&(!vagaSemNivel(v)||evidTec(x.c))&&!x.c.ctInv&&!(x.c.desV&&x.c.desV[v.id])&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id),
   esp=L.filter(x=>x.c.espera&&!x.c.d&&x.c.e<0&&servePool(x)),
   /* 23/12/2026 (Robson): quem fez entrevista (RH ou tecnica) nos ultimos 30 dias nao e indicado de novo. */
   entRec=c=>c.ultEnt&&(Date.now()-c.ultEnt)<30*864e5,
   pool=L.filter(x=>x.c.e===-1&&!x.c.espera&&!entRec(x.c)&&!nomeSusp(x.c)&&servePool(x)),
   need=fal>0?pool.length:0,rec0=pool.slice(0,need),empates=rec0.length?pool.filter(x=>x.sc.s===rec0[0].sc.s).length:0;
  /* sem mais indicações novas: busca os reprovados em entrevista (2ª chance), do melhor para o pior */
- let rec=rec0;if(rec0.length<need){const L2=CURR.filter(c=>segCh(c)&&!nomeSusp(c)).map(c=>({c,sc:score(c,v),seg:true})).filter(x=>x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&(!vagaSemNivel(v)||evidTec(x.c))&&!x.c.ctInv&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)).sort((a,b)=>b.sc.s-a.sc.s||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp);rec=rec0.concat(L2.slice(0,need-rec0.length))}
+ let rec=rec0;if(rec0.length<need){const L2=CURR.filter(c=>segCh(c)&&!nomeSusp(c)).map(c=>({c,sc:score(c,v),seg:true})).filter(x=>x.sc&&x.sc.s>=50&&!x.sc.miss.some(m=>/^N[123]( ou N[123])?$/.test(m))&&(!vagaSemNivel(v)||evidTec(x.c))&&!x.c.ctInv&&!(x.c.desV&&x.c.desV[v.id])&&!(v.loc&&v.loc.m==='o'&&!localMatch(x.c,v))&&(x.c.v===null||x.c.v===v.id)).sort((a,b)=>b.sc.s-a.sc.s||(b.c.ind?1:0)-(a.c.ind?1:0)||b.c.exp-a.c.exp);rec=rec0.concat(L2.slice(0,need-rec0.length))}
  return{fal,emProc,alvo,need,rec,pool,empates,esp}}
 const FUNC=[['Reparador / Técnico de reparo',/reparador|reparo|blade repair/],['Auxiliar',/auxiliar|aux\./],['Supervisor / Líder',/supervisor|lider|encarregado/],['Alpinista / Acesso por cordas',/alpinista|cordas|escalador/],['Técnico em compósitos',/composit/],['Qualidade',/qualidade/],['Pintor',/pintor|pintura/],['Soldador / Montador / Eletricista',/soldador|montador|eletricista|mecanico/],['Operador de produção',/operador/]];
 const CERTS=[['BST',/(^|[^A-Z])BST([^A-Z]|$)/],['ART',/(^|[^A-Z])ART([^A-Z]|$)/],['BTT',/(^|[^A-Z])BTT/],['BR',/(^|[^A-Z])BR([^A-Z]|$)/],['SLU',/(^|[^A-Z])SLU([^A-Z]|$)/],['LIFT',/(^|[^A-Z])LIFT/],['Acesso por cordas',/ACESSO CORDAS/]];
@@ -1023,7 +1023,7 @@ function aplicarEventos(){
   else if(t==='REPROVADO'){p.d=true;p.lib=null;p.motivo='Reprovado na triagem'+q.x}
   else if(t==='DESISTIU'){p.d=true;p.lib=null;p.desDt=dtE(e.dh);p.motivo='Candidato desistiu (continua disponível)'+q.x}
   else if(t==='DESQUALIFICADO'){p.d=true;p.lib=null;p.dq=/^DEFINITIVO/.test(e.d||'');p.motivo=String(e.d||'').replace(/^DEFINITIVO\s*·\s*/,'');p.dqDt=dtE(e.dh);if(/desisti/i.test(p.motivo))p.desDt=p.dqDt;if(/^Diretoria/.test(p.motivo)&&!p.dq){p.rep={tp:'Diretoria',dt:dtE(e.dh),x:p.motivo.replace(/^Diretoria[^·]*·?\s*/,'')}}if(p.dq){p.v=null;p.e=-1}}
-  else if(t==='RETIRADO'){p.v=null;p.e=-1;p.contr=null;p.ct=false;p.ctInv=/^Contato inv/.test(e.d||'')?(dtE(e.dh)||'-'):null;if(/^DIRETORIA_ESPERA/.test(e.d||''))p.espera=true}
+  else if(t==='RETIRADO'){p.v=null;p.e=-1;p.contr=null;p.ct=false;p.ctInv=/^Contato inv/.test(e.d||'')?(dtE(e.dh)||'-'):null;if(/^Desistência do candidato|^Candidato desistiu/.test(e.d||'')&&e.v){p.desV=p.desV||{};p.desV[e.v]=dtE(e.dh)||'-'}if(/^DIRETORIA_ESPERA/.test(e.d||''))p.espera=true}
   else if(t==='RECONSIDERADO'){if(/^RETORNO_ETAPA/.test(e.d||'')){p.d=false;p.lib=null;p.motivo='';p.desDt=null}else if(/^RETORNO_BANCO/.test(e.d||'')){p.lib=e.d;p.v=null;p.e=-1;p.desDt=null}else p.lib=e.d}
   else if(t==='CONTRATACAO_FINALIZADA'){p.fin=true}});
  try{rebuild()}catch(_){}}
