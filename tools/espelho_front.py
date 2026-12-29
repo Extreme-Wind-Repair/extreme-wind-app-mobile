@@ -54,6 +54,12 @@ AJUSTES = {
          "vPage.querySelector('#rdoeqVFil').addEventListener('change', vagasTabela); vPage.querySelector('#rdoeqVNiv').addEventListener('change', vagasTabela);"),
         ("else if (fil && t.status !== fil) return false;\n      if (!tk.length) return true;",
          "else if (fil && t.status !== fil) return false;\n      var nv = vPage.querySelector('#rdoeqVNiv').value, nn = String(t.nivel || '').toUpperCase(); if (nv === '__sem') { if (nn) return false; } else if (nv === '__n12') { if (nn !== 'N1' && nn !== 'N2') return false; } else if (nv && nn !== nv) return false;\n      if (!tk.length) return true;"),
+        # 29/12/2026 (v1.28.0): desde 11/12 o rdo-perfil.js poe a caixa "Perfil" ANTES da caixa de status na linha do Vagas.
+        # O vagasSalvar pegava "o primeiro select da linha" e mandava o PERFIL (ex.: AJUDANTE) como status -> o servidor recusava toda troca manual.
+        ("var s = row.querySelector('select').value, m = row.querySelector('input').value,",
+         "var s = row.querySelector('select[data-k=\"s\"]').value, m = row.querySelector('input[data-k=\"m\"]').value,"),
+        ("row.querySelector('select').value = t.status; row.querySelector('input').value = t.motivo;",
+         "row.querySelector('select[data-k=\"s\"]').value = t.status; row.querySelector('input[data-k=\"m\"]').value = t.motivo;"),
     ],
 }
 

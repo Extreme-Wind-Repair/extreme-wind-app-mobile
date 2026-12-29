@@ -15,6 +15,13 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.28.0 — 29/12/2026
+- **Vagas: a troca manual de status voltou a funcionar** (`www/rdo-equipes.js` + ajuste no `tools/espelho_front.py`). Desde 11/12 a caixa "Perfil" (`rdo-perfil.js`) fica antes da caixa de status na linha do técnico,
+  e o salvamento lia "a primeira caixa da linha": mandava o perfil (ex.: AJUDANTE) como status e o servidor recusava. Agora lê a caixa de status pelo nome. O ajuste está também no espelho do Dropbox, senão a cópia de lá apagaria a correção.
+- **Vagas: aviso "deixou de ser titular"** (`www/rdo-vagas-titular.js`, arquivo novo). Mostra a lista que o servidor já calcula (titulares que saíram do projeto e continuam com o status antigo), com o status sugerido e um botão "Aplicar" por técnico. Nada muda sozinho; "Desligado" não aparece ali.
+- **Troca manual de status sem o freio do EWAuth** e com o motivo real da recusa na tela (ex.: "servidor ocupado") no lugar de "falha".
+- **Substituir técnico (Bloco 2/3): pergunta o novo status de quem sai** (`www/rdo-substituir.js`), sugerindo "Indisponível" quando o motivo é indisponibilidade. Desligamento continua só pela aba Vagas.
+
 ### v1.27.0 — 29/12/2026
 - **Reunião Diária: barra das abas e do cronômetro sobe e desce** (`www/dashboard-reuniao-diaria.html`, bloco `RD-ABAS`). A barra fica presa no topo e tapava os cards ao rolar.
   "▲ Recolher abas" deixa só uma faixa fina com o projeto da vez e o tempo (vermelha quando estoura); "▼ Mostrar abas" traz tudo de volta.

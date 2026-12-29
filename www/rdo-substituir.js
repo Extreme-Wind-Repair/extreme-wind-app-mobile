@@ -309,9 +309,11 @@
       if (e.target.id !== 'rdsOk') return;
       e.target.disabled = true; e.target.textContent = 'Aplicando…';
       (ST.p.Bloco === 'b1' ? aplicarB1(ST.p, ST.sai.i, ST.novo.nome) : window.RDCron.substituir(ST.p.ParkID, ST.sai.g, ST.sai.i, ST.mot, ST.novo.nome)).then(function (ok) {
-        bx.innerHTML = ok ? '<h3>Substituição feita</h3><div class="rds-msg"><b>' + esc(ST.novo.nome) + '</b> ' + (ST.p.Bloco === 'b1' ? 'foi indicado no lugar de ' : 'entrou no lugar de ') + esc(curto(ST.sai.n)) + ' em ' + esc(nomeParque(ST.p)) + '.' + (ST.p.Bloco === 'b1' ? ' A troca foi para a tramitação (Bloco 2 ou 3) e só vale quando o card chegar ao Bloco 1.' : ' O histórico guarda o motivo da saída.') + '</div><button class="rds-btn cn">Fechar</button>' :
+        bx.innerHTML = ok ? '<h3>Substituição feita</h3><div class="rds-msg"><b>' + esc(ST.novo.nome) + '</b> ' + (ST.p.Bloco === 'b1' ? 'foi indicado no lugar de ' : 'entrou no lugar de ') + esc(curto(ST.sai.n)) + ' em ' + esc(nomeParque(ST.p)) + '.' + (ST.p.Bloco === 'b1' ? ' A troca foi para a tramitação (Bloco 2 ou 3) e só vale quando o card chegar ao Bloco 1.' : ' O histórico guarda o motivo da saída.') + '</div><div id="rdsStatusSai"></div><button class="rds-btn cn">Fechar</button>' :
           '<h3>Não foi possível</h3><div class="rds-msg rds-err">Não consegui aplicar no card. Nada foi alterado.</div><button class="rds-btn cn">Fechar</button>';
         bx.onclick = fechar;
+        /* v1.28.0 (29/12/2026): quem sai de um card do Bloco 2/3 continuava "Aguardando convocação" para sempre. Pede o novo status dele (rdo-vagas-titular.js). */
+        if (ok && ST.p.Bloco !== 'b1' && window.RDVagasStatus) window.RDVagasStatus.perguntar(bx.querySelector('#rdsStatusSai'), ST.sai.n, ST.mot, nomeParque(ST.p));
       }).catch(function (er) { bx.innerHTML = '<h3>Erro</h3><div class="rds-msg rds-err">' + esc(er && er.message) + '. Confira o card antes de repetir.</div><button class="rds-btn cn">Fechar</button>'; bx.onclick = fechar; });
     };
   }
