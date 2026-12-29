@@ -17,6 +17,13 @@
     }).catch(function () { });
   }
   function achar(t) { var k = nomeCel(t); return lista().filter(function (x) { return norm(x[1]) === k; })[0]; }
+  /* nome curto ("FULANO SILVA N3") que aponta para UM unico tecnico */
+  function parcial(t) {
+    var ws = nomeCel(String(t || '').replace(/\(.*?\)/g, ' ').replace(/\bN ?[123]\b.*$/i, ' ')).split(' ').filter(Boolean);
+    if (ws.length < 2) return null;
+    var un = lista().filter(function (x) { var w = norm(x[1]).split(' '); return ws.every(function (p) { return w.some(function (q) { return q.indexOf(p) === 0; }); }); });
+    return un.length === 1 ? un[0] : null;
+  }
   function vazio(t) { t = String(t || '').trim(); return !t || t === '\u2014' || t === '-'; }
   function ehBackup(el) { return !!(el && el.matches && el.matches('.aprovados-box .ap-text')); }
   function aviso(msg) {
@@ -70,10 +77,10 @@
     if (!lista().length) return;
     document.querySelectorAll('.aprovados-box .ap-text').forEach(function (el) {
       if (el === document.activeElement) return;
-      var fora = !vazio(el.textContent) && !achar(el.textContent);
+      var fora = !vazio(el.textContent) && !achar(el.textContent) && !parcial(el.textContent);
       if (fora === el.classList.contains('ew-bkp-fora')) return;
       el.classList.toggle('ew-bkp-fora', fora);
-      el.title = fora ? 'Nome fora da VAGAS: apague e escolha da lista.' : '';
+      el.title = fora ? 'Nome fora da VAGAS ou incompleto: apague e escolha da lista.' : '';
     });
   }
   var st = document.createElement('style');
@@ -89,9 +96,8 @@
     if (vazio(t)) return;
     if (antes.has(el) && antes.get(el) === t) return; /* nada mudou */
     if (achar(t)) { antes.set(el, t); return; }
-    var ws = nomeCel(t).split(' ').filter(Boolean);
-    var un = ws.length >= 2 ? lista().filter(function (x) { var w = norm(x[1]).split(' '); return ws.every(function (p) { return w.some(function (q) { return q.indexOf(p) === 0; }); }); }) : [];
-    if (un.length === 1) { el.textContent = un[0][1]; antes.set(el, un[0][1]); return; }
+    var un = parcial(t);
+    if (un) { el.textContent = un[1]; antes.set(el, un[1]); return; }
     e.stopImmediatePropagation(); /* nao deixa a pagina gravar */
     el.textContent = antes.has(el) ? antes.get(el) : '';
     aviso(lista().length ? 'Backup s\u00f3 pode ser t\u00e9cnico da VAGAS: escolha um nome da lista.' : 'Lista da VAGAS ainda carregando. Tente de novo em alguns segundos.');
