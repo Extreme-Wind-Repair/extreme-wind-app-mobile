@@ -417,7 +417,7 @@ def publicar_espelho(dados):
     mobs = []
     for m, (e, r) in ult.items():
         if _norm(tx("I", r)).startswith("MOBILIZ"):
-            mobs.append([m, tx("C", r), dt("E", r), tx("K", r), tx("L", r)])
+            mobs.append([m, tx("C", r), dt("E", r), tx("K", r), tx("L", r), tx("M", r)])
     d = _portal({"op": "espelhar", "mes": _mes_pt(ini), "linhas": linhas, "mobilizados": mobs})
     if not d.get("ok"):
         raise RuntimeError("Portal recusou o espelho (%s)." % str(d.get("error") or d.get("motivo") or d.get("ok"))[:40])
