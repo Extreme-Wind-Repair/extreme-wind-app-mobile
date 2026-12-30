@@ -15,6 +15,10 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.35.0 — 30/12/2026
+- **Reunião Diária: a previsão de mobilização fica sempre antes do início** (`www/rdo-cronograma.js`). O limite é a véspera do "Início previsto" (ou da "Integração do técnico", na troca). Data digitada depois disso é recusada com aviso; se os prazos das etapas passarem do limite, o quadro mostra a véspera e informa a data que daria pelas etapas.
+- **Mesma posição em todos os cards:** a mobilização vem primeiro e o "Início previsto" fica ao lado, como nas trocas.
+
 ### v1.34.1 — 30/12/2026
 - **Reunião Diária: nos cards de troca, "Entrada do técnico" virou "Integração do técnico"** e trocou de lugar com a "Previsão de mobilização", que agora vem primeiro (`www/rdo-cronograma.js`). Só texto e posição: continua gravando na coluna Data. Os projetos comuns não mudam.
 

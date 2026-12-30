@@ -280,15 +280,18 @@ function conclusaoDoProjeto(p){
   if(!gancho()){const iv=setInterval(()=>{if(gancho())clearInterval(iv);},500);setTimeout(()=>clearInterval(iv),20000);}
 })();
 /* 30/12/2026: previsão de mobilização. Vem calculada (prazo da etapa "Mobilização" do último titular); a data digitada
-   na reunião vale no lugar, e apagá-la volta para o cálculo. */
+   na reunião vale no lugar, e apagá-la volta para o cálculo.
+   Nunca passa da véspera do início previsto (ou da integração do técnico, na troca): a equipe mobiliza antes. */
+function limiteMobilizacao(p){const ini=parseBR(p.Data);return ini?adda(ini,-1):'';}
 function previsaoMobilizacao(S,ativos,faltam){
   const et=[...ativos,...(S.virt||[])].map(t=>[...t.et].reverse().find(e=>e.k===6&&e.st!=='rep'));
   const datas=et.map(e=>e&&dtOf(e));
   const calc=et.length&&datas.every(Boolean)?datas.reduce((a,b)=>ms(b)>ms(a)?b:a):'';
   if(calc&&faltam<=0&&et.every(e=>e.feito))return {t:'Mobilização concluída',d:calc,s:'todos os titulares mobilizados'};
-  const d=S.mob||calc;
+  const pedida=S.mob||calc,lim=limiteMobilizacao(S.p),passou=!!(pedida&&lim&&ms(pedida)>ms(lim)),d=passou?lim:pedida;
   if(!d)return {d:'',s:'defina a data ou os prazos das etapas'};
   if(ms(d)<ms(hojeISO()))return {d,pz:true,s:'data já passou · informe a nova previsão'};
+  if(passou)return {d,s:'véspera da data ao lado · '+(S.mob?'a digitada era ':'pelas etapas seria ')+fmt(pedida)};
   return {d,s:S.mob?'definida na reunião':'calculada pelos prazos das etapas'};
 }
 function html(S){
@@ -327,9 +330,9 @@ function html(S){
   const logos=G('LOGOS')||{},logo=logos[p.Fabricante]||'';
   const cf=(String(p.Cliente||'').trim()&&norm(p.Cliente)!==norm(p.Fabricante))?String(p.Cliente).trim():'';
   const cintos=String(p.Cintos||'').split('\n')[0].trim();
-  const kini='<div class="kpi kini'+(troca?' klado':'')+'"><small>'+(TR1?'Integração do técnico':troca?'Integração dos técnicos':'Início previsto')+'</small><input class="dt" type="date" value="'+esc(ini)+'" data-c="Data" title="'+(troca?TR1?'Data prevista de integração do técnico':'Data prevista de integração dos técnicos':'Data prevista de início do projeto')+' (clique para alterar)">'+'<div class="ks">'+(troca?(termino?'conclusão do projeto mantida: '+fmt(termino):'projeto não encontrado: clique em Indicar troca'):termino?'término previsto '+fmt(termino):'data prevista de início do projeto')+'</div>'+'</div>';
-  /* na troca, a mobilização vem primeiro e a integração do técnico fica ao lado */
-  const kmob='<div class="kpi kini kmob'+(troca?'':' klado')+(mob.pz?' pz':'')+'"><small>'+(mob.t||'Previsão de mobilização')+'</small><input class="dt" type="date" value="'+esc(mob.d)+'" data-mob="1" title="Clique para alterar. Apague a data para voltar à calculada."><div class="ks">'+mob.s+'</div></div>';
+  const kini='<div class="kpi kini klado"><small>'+(TR1?'Integração do técnico':troca?'Integração dos técnicos':'Início previsto')+'</small><input class="dt" type="date" value="'+esc(ini)+'" data-c="Data" title="'+(troca?TR1?'Data prevista de integração do técnico':'Data prevista de integração dos técnicos':'Data prevista de início do projeto')+' (clique para alterar)">'+'<div class="ks">'+(troca?(termino?'conclusão do projeto mantida: '+fmt(termino):'projeto não encontrado: clique em Indicar troca'):termino?'término previsto '+fmt(termino):'data prevista de início do projeto')+'</div>'+'</div>';
+  /* a mobilização vem primeiro; o início previsto (ou a integração do técnico, na troca) fica ao lado */
+  const kmob='<div class="kpi kini kmob'+(mob.pz?' pz':'')+'"><small>'+(mob.t||'Previsão de mobilização')+'</small><input class="dt" type="date" value="'+esc(mob.d)+'" data-mob="1" max="'+limiteMobilizacao(p)+'" title="Sempre antes do início. Clique para alterar. Apague a data para voltar à calculada."><div class="ks">'+mob.s+'</div></div>';
   const kpiab='<label class="abx">Abertura do card<input class="dt" type="date" value="'+esc(S.semAbertura?'':S.abertura)+'" data-a="1"></label>';
   const daTroca=troca?projetoDaTroca(p):null;
   const btTroca=TR1?'':'<button type="button" class="btr'+(troca?' on':'')+'" data-a2="troca" title="Diga se este card é uma troca de técnicos e de qual projeto">⇄ '+(troca?'Troca de '+esc(daTroca?daTroca.NomeParque:'projeto não encontrado')+' · alterar':'Indicar troca')+'</button>';
@@ -348,7 +351,7 @@ function html(S){
    +'<div class="cm cmt"><b>Titulares:</b> '+tnames+'</div>'
    +'<div class="obs in"><b>Obs.</b><textarea rows="2" data-obs="1" maxlength="2000" placeholder="Observações do projeto (digite aqui; salva automaticamente)">'+esc(S.obs||'')+'</textarea></div>'
    +'<div class="abertura">'+(S.semAbertura?'Abertura do card: <b>não registrada</b>':'Abertura do card: <b>'+fmt(S.abertura)+'</b> · criado no Bloco '+(p.Bloco==='b2'?'2':'3'))+'</div>'+btTroca+camp+'</div>'
-   +'<div class="resumo"><div class="kcol">'+(troca?kmob+kini:kini+kmob)+'<div class="kpi'+(pz?' pz':'')+'"><small>'+esc(kT)+'</small><b>'+esc(kV)+'</b>'+(kS?'<div class="ks">'+esc(kS)+'</div>':'')+'</div></div>';
+   +'<div class="resumo"><div class="kcol">'+kmob+kini+'<div class="kpi'+(pz?' pz':'')+'"><small>'+esc(kT)+'</small><b>'+esc(kV)+'</b>'+(kS?'<div class="ks">'+esc(kS)+'</div>':'')+'</div></div>';
   h+=nPend?'<div class="alerta at"><b><span class="sino">!</span>Etapa atrasada</b><ul>'+atrasos.slice(0,6).map(a=>'<li>'+(a.b?'Backup ':'')+esc(curto(a.t.nome))+' · '+a.e.id+' '+a.e.t+' — '+a.d+' d</li>').join('')+(atrasos.length>6?'<li>+ '+(atrasos.length-6)+' outras</li>':'')+'</ul></div>':'<div class="alerta ok"><b>Sem atrasos</b>Todas as etapas dentro do prazo.</div>';
   h+='<button class="sec old" data-a2="old" title="Mostrar os campos e a tabela de equipe do layout atual" style="align-self:flex-start">Ver layout atual</button></div>'+'<div class="obs dir"><b>Obs.</b><textarea rows="2" data-obs="1" maxlength="2000" placeholder="Observações do projeto (digite aqui; salva automaticamente)">'+esc(S.obs||'')+'</textarea></div>'+'<div class="stcol">'+STSPAN+kpiab+kpi2+'</div></div>';
   if(S.imp&&S.imp.length)h+='<div class="imp">Datas importadas do texto de RH: '+S.imp.map(esc).join(' · ')+'. Confira e ajuste se necessário.</div>';
@@ -495,7 +498,9 @@ function ligar(S){
     if(el.dataset.vis){S.vis=+el.value;S._rolar=true;render(S);return;}
     if(el.dataset.a){S.abertura=el.value||S.abertura;S.semAbertura=!el.value&&S.semAbertura;render(S);salvar(S);return;}
     if(el.dataset.c){if(el.dataset.c==='Cidade'&&S.p.Estado)campo(S,'Estado','');campo(S,el.dataset.c,el.dataset.c==='Especialista'?el.value.trim().toUpperCase():el.value.trim());render(S);return;}
-    if(el.dataset.mob){S.mob=el.value||null;render(S);salvar(S);return;}
+    if(el.dataset.mob){const lim=limiteMobilizacao(S.p);
+      if(el.value&&lim&&ms(el.value)>ms(lim)){aviso('A mobilização tem que ser antes de '+fmt(adda(lim,1))+'. Escolha até '+fmt(lim)+'.');render(S);return;}
+      S.mob=el.value||null;render(S);salvar(S);return;}
     if(el.dataset.veic){S.veic=el.checked?{feito:hojeISO()}:null;render(S);salvar(S);return;}if(el.dataset.k===undefined)return;
     const t=arr(S,el.dataset.g)[+el.dataset.t],k=el.dataset.k;if(!t)return;
     if(k==='esc'){t.esc=el.value;}
