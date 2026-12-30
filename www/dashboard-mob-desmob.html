@@ -187,6 +187,7 @@ function redesenhaLista(){
   b1.forEach(function(p){var f=String(p.fabricante||'—').toUpperCase();if(f!==ult){l.appendChild(el('div','fab',f));ult=f}l.appendChild(blocoProjeto(p,true))});
 }
 
+function pendDes(x){return (D.eventos||[]).filter(function(ev){return String(ev.MAT)===String(x.mat)&&ev.TIPO==='DESMOB'&&!ev.DIARIO_EM})[0]||null}
 function blocoProjeto(p,ativo){
   var box=el('div','proj'),h=el('div','proj-h');
   h.appendChild(el('h3',null,p.nome||'(sem nome)'));
@@ -208,7 +209,7 @@ function blocoProjeto(p,ativo){
     var ac=el('td');ac.style.whiteSpace='nowrap';
     if(x.mat){
       var e=el('button','btn sec','Endereço');e.addEventListener('click',function(){modalEndereco(x)});ac.appendChild(e);ac.appendChild(document.createTextNode(' '));
-      if(ativo){var s=el('button','btn sec','Substituto');s.addEventListener('click',function(){modalEvento('MOB',p,[],x)});ac.appendChild(s);if(x.mat){var d1=el('button','btn bad','Desmobilizar');d1.addEventListener('click',function(){modalEvento('DESMOB',p,[x.mat],null)});ac.appendChild(document.createTextNode(' '));ac.appendChild(d1)}}
+      if(ativo&&pendDes(x)){var pe=pendDes(x);ac.appendChild(el('span','tag','Desmob. registrada · efeito '+(pe.DATA_EFEITO||'—')+' · '+(pe.STATUS_RH==='CONFIRMADO'?'confirmada, aguarda RH':'aguarda confirmação (painel no topo)')))}else if(ativo){var s=el('button','btn sec','Substituto');s.addEventListener('click',function(){modalEvento('MOB',p,[],x)});ac.appendChild(s);if(x.mat){var d1=el('button','btn bad','Desmobilizar');d1.addEventListener('click',function(){modalEvento('DESMOB',p,[x.mat],null)});ac.appendChild(document.createTextNode(' '));ac.appendChild(d1)}}
     }
     tr.appendChild(ac);t.appendChild(tr);
   });
