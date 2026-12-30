@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.30.0 — 30/12/2026
+- **Reunião Diária: faixa "Mobilização" nos cards dos Blocos 2 e 3** (`www/rdo-mobilizacao.js`, novo + 1 linha na `dashboard-reuniao-diaria.html`). Mostra as etapas concluídas na Mobilização de Equipes
+  do Portal, com a data, o que falta marcar por setor e o que foi pedido (REQ de material e troca de técnico). "NOVO" = desde o último dia útil. Só leitura, no máximo 1 consulta a cada 2 minutos e só com o Bloco 2 ou 3 aberto.
+  Lê `?acao=mobAndamento` do portal (v1.39.0). Sem resposta, o card fica como antes. Para desligar: tirar a linha do `<script>`.
+
 ### v1.29.2 — 29/12/2026
 - **Versão do Painel à vista**: selo azul no topo, ao lado de "Atualizado", e na tela de login (`login/tpl/overlay.html`).
   O número fica num lugar só, no fim do `www/index.html` (`[data-versao]`). **Todo commit de versão troca esse número junto com o topo deste LEIA-ME.**
