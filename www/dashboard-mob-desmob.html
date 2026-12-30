@@ -195,14 +195,15 @@ function blocoProjeto(p,ativo){
   h.appendChild(el('span','tag',ufTxt(p)));
   if(p.cliente)h.appendChild(el('span','tag',p.cliente));
   if(p.data)h.appendChild(el('span','tag',(ativo?'Previsão de término ':'Início previsto ')+p.data));
-  var mats=p.tecnicos.map(function(t){return t.mat}).filter(Boolean);
+  var tecs=ativo?p.tecnicos.filter(function(t){return !pendDes(t)}):p.tecnicos;var mats=tecs.map(function(t){return t.mat}).filter(Boolean);
   var b=el('button','btn'+(ativo?' bad':''),ativo?'Desmobilizar equipe':'Mobilizar equipe');
   b.disabled=!mats.length;
   b.addEventListener('click',function(){modalEvento(ativo?'DESMOB':'MOB',p,mats,null)});
   h.appendChild(b);box.appendChild(h);
   if(!p.tecnicos.length){box.appendChild(el('div','vazio','Sem técnicos definidos.'));return box}
+  if(!tecs.length){box.appendChild(el('div','vazio','Todos com desmobilização programada (ver Confirmações da logística, no topo).'));return box}
   var t=el('table'),th=el('tr');['Técnico','Mob','Município/UF','Telefone',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
-  p.tecnicos.forEach(function(x){
+  tecs.forEach(function(x){
     var tr=el('tr');tr.appendChild(el('td',null,(x.mat?x.mat+' · ':'')+x.nome));
     tr.appendChild(el('td','mut',x.mob||'—'));
     tr.appendChild(el('td',null,x.municipio?(x.municipio+(x.uf?'/'+x.uf:'')):'—'));
