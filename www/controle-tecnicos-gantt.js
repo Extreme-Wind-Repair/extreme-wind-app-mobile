@@ -86,7 +86,7 @@ function desenhar(){
   if(ufp&&!t.al.some(function(a){return a.uf===ufp;}))return false;
   if(pr&&!t.al.some(function(a){return a.nome===pr;}))return false;
   if(lv&&!(t.livre&&t.livre<=lv))return false;return true;});
- L.sort(function(a,b){return (a.livre?+a.livre:9e15)-(b.livre?+b.livre:9e15)||a.nome.localeCompare(b.nome,'pt-BR');});
+ L.sort(function(a,b){return (a.al.length?0:1)-(b.al.length?0:1)||(a.livre?+a.livre:9e15)-(b.livre?+b.livre:9e15)||a.nome.localeCompare(b.nome,'pt-BR');});
  function pct(x){return Math.max(0,Math.min(100,(x-de)/tot*100));}
  var meses='',m=new Date(de.getFullYear(),de.getMonth(),1);
  while(m<=ate){var p=new Date(m.getFullYear(),m.getMonth()+1,1),x=pct(m),w=pct(p)-x;if(w>0)meses+='<span style="position:absolute;left:'+x+'%;width:'+w+'%;overflow:hidden">'+('0'+(m.getMonth()+1)).slice(-2)+'/'+String(m.getFullYear()).slice(-2)+'</span>';m=p;}
