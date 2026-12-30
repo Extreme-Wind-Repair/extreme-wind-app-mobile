@@ -97,6 +97,10 @@ def _celulas(x, T):
     for m in re.finditer(r'<c r="([A-Z]+)(\d+)"([^>]*?)(?:/>|>(.*?)</c>)', x, flags=re.S):
         v = re.search(r"<v>(.*?)</v>", m.group(4) or "", flags=re.S)
         if not v:
+            iv = re.search(r"<is>(.*?)</is>", m.group(4) or "", flags=re.S)
+            if iv:
+                tv = "".join(re.findall(r"<t[^>]*>(.*?)</t>", iv.group(1), flags=re.S))
+                out[(m.group(1), int(m.group(2)))] = tv.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"').replace("&amp;", "&")
             continue
         out[(m.group(1), int(m.group(2)))] = T[int(v.group(1))] if 't="s"' in m.group(3) else v.group(1)
     return out
