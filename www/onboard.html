@@ -2064,12 +2064,29 @@ var CVC_MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agos
 function cvcExt(s){var m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s||'').trim()),d;if(m)d=new Date(+m[3],+m[2]-1,+m[1]);else d=new Date();return d.getDate()+' de '+CVC_MES[d.getMonth()]+' de '+d.getFullYear()}
 function cvcDmaIso(s){var m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s||''));return m?m[3]+'-'+m[2]+'-'+m[1]:''}
 function cvcIsoDma(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return m?m[3]+'/'+m[2]+'/'+m[1]:''}
+function cvcParque(p){return String(p||'').replace(/^DIARIO-/i,'').replace(/-[A-Z]{2}$/,'').replace(/-/g,' ').trim()}
+function cvcLocal(e){return cvcConv(e)?CVC.local:'Recife'}
+function cvcPaper(e,nome,emi,obs){
+ var c=cvcConv(e),bd='1px solid #3a4a5c',cpf='•••.•••.•••-••';
+ var corpo=cvcTexto(e,nome,emi,'').split('<br><br>')[0].replace('<i>(CPF do cadastro, inserido no envio)</i>',cpf);
+ return '<div style="font-family:Calibri,Arial,sans-serif;color:#1b2a3a;font-size:13px;line-height:1.55">'
+  +'<table style="width:100%;border-collapse:collapse;border:'+bd+'"><tr><td style="width:26%;padding:8px;border-right:'+bd+'"><b style="color:#3b5f8a;font-size:15px;line-height:1.1">EXTREME<br>WIND</b><br><small style="color:#6b7b8c">Blade Services</small></td>'
+  +'<td style="text-align:center;font-weight:bold;color:#12307a;padding:8px">COMUNICADO DE '+(c?'CONVOCAÇÃO':'DESCONVOCAÇÃO')+'</td>'
+  +'<td style="width:24%;padding:0;border-left:'+bd+'"><div style="padding:4px 8px;border-bottom:'+bd+';font-weight:bold;text-align:right">INF-0'+(c?'5':'6')+'-RH</div><div style="padding:6px 8px;font-weight:bold;text-align:right">'+(c?'16/01/2025':'01/02/2024')+'<br>Versão '+(c?'01':'00')+'</div></td></tr></table>'
+  +'<div style="padding:26px 6px 6px">'+corpo+(obs?'<br><br><i>Observação:</i> '+escH(obs):'')+'</div>'
+  +'<div style="text-align:right;padding:14px 6px 6px">'+escH(cvcLocal(e))+', '+escH(cvcExt(emi))+'.</div>'
+  +'<div style="padding:18px 6px 0">SIM afirmo está ciente e de acordo com a '+(c?'convocação':'desconvocação')+'</div>'
+  +'<div style="margin:6px 6px 0;height:54px;border-bottom:1px solid #1b2a3a;color:#8a99aa;font-size:11px;display:flex;align-items:flex-end;padding-bottom:2px">Assinatura do técnico (ZapSign)</div>'
+  +'<div style="padding:4px 6px"><b>'+escH(nome||e.nome)+'</b></div>'
+  +'<div style="margin:14px 6px 0;font-size:11px;color:#6b7b8c">Rodapé de controle do modelo (elaborado/revisado) segue o INF original no envio.</div></div>'}
+function cvcPv(){var b=document.getElementById('cvcPv'),bt=document.getElementById('cvcPvB');if(!b||!CVC.sel)return;
+ var ab=b.style.display==='none';b.style.display=ab?'block':'none';if(bt)bt.textContent=ab?'Ocultar pré-visualização':'Pré-visualizar documento';if(ab)cvcPrev()}
 function cvcTexto(e,nome,emi,obs){
- var n=escH(nome||e.nome),p=escH(e.parque),u=escH(e.uf||'—'),d=escH(e.data_efeito),cpf='<i>(CPF do cadastro, inserido no envio)</i>';
+ var n=escH(nome||e.nome),p=escH(cvcParque(e.parque)),u=escH(e.uf||'—'),d=escH(e.data_efeito),cpf='<i>(CPF do cadastro, inserido no envio)</i>';
  var t=cvcConv(e)
   ?'Comunicamos <b>'+n+'</b> inscrito no CPF: '+cpf+', que foi convocado para a realização do trabalho pela empresa Extreme Wind inscrita no CNPJ: 43.488.649/0001-06 iniciando a convocação no dia <b>'+d+'</b>, o serviço será realizado no parque <b>'+p+'</b> localizado no <b>'+u+'</b>, com carga horária de <b>'+CVC.carga+'</b> horas semanais, preferencialmente de segunda-feira a sábado, no período diurno, a depender da necessidade do contratante.'
   :'Comunicamos ao Sr. <b>'+n+'</b> inscrito no CPF: '+cpf+' estamos desconvocando, no parque <b>'+p+'</b> localizado no <b>'+u+'</b> a partir da data <b>'+d+'</b>.';
- t+='<br><br>'+escH(CVC.local)+', '+escH(cvcExt(emi));
+ t+='<br><br>'+escH(cvcLocal(e))+', '+escH(cvcExt(emi));
  if(obs)t+='<br><br><i>Observação:</i> '+escH(obs);
  return t+'<br><br>[ ] SIM afirmo estar ciente e de acordo com a '+(cvcConv(e)?'convocação':'desconvocação')}
 V.convoc=function(){setTimeout(cvcLista,0);
@@ -2094,18 +2111,20 @@ function cvcAbrir(i){var e=CVC.itens[i];if(!e)return;CVC.sel=e;
  var sem=!e.uf;
  modal('<div class="lab">Conferência do documento</div><h3 class="m" style="color:var(--noite);margin:4px 0 8px">'+(cvcConv(e)?'Convocação':'Desconvocação')+'</h3>'
   +(sem?'<div class="note" style="border-left:4px solid var(--alerta);margin:8px 0">UF vazia (parque no exterior?). Não dá para confirmar. Peça à logística para corrigir ou cancele com motivo.</div>':'')
-  +'<div id="cvcDoc" style="border:1px solid #cfdde8;border-radius:12px;background:#fff;padding:14px;font-size:14px;line-height:1.5"></div>'
-  +'<div class="note" style="margin:10px 0"><small>Data de efeito, parque, UF e per diem vêm da logística (não editáveis). Local de emissão: '+escH(CVC.local)+' · carga horária: '+CVC.carga+' h.</small></div>'
-  +'<div class="form" style="margin-top:6px"><div><label for="cvN">Nome no documento (grafia)</label><input id="cvN" autocomplete="off" maxlength="80"></div><div><label for="cvE">Data de emissão (vazio = hoje)</label><input id="cvE" type="date"></div></div>'
-  +'<div style="margin-top:8px"><label for="cvO">Observação (opcional)</label><input id="cvO" autocomplete="off" maxlength="300" style="width:100%"></div>'
+  +'<div id="cvcDoc" style="border:1px solid #cfdde8;border-radius:12px;background:#fff;color:#1b2a3a;padding:14px;font-size:14px;line-height:1.5"></div>'
+  +'<div id="cvcPv" style="display:none;border:1px solid #cfdde8;border-radius:12px;background:#fff;color:#1b2a3a;padding:16px;margin-top:10px;max-height:60vh;overflow:auto"></div>'
+  +'<div class="note" style="margin:10px 0"><small>'+(cvcConv(e)?'Data de início':'Data da desconvocação (chegada em casa)')+', parque, UF e per diem vêm da logística (não editáveis). Local de emissão: '+escH(cvcLocal(e))+(cvcConv(e)?' · carga horária: '+CVC.carga+' h':'')+'.</small></div>'
+  +'<div class="form" style="margin-top:6px"><div><label for="cvN">Nome no documento (grafia)</label><input id="cvN" autocomplete="off" maxlength="80"></div><div><label for="cvE">Data de emissão (vazio = data da confirmação)</label><input id="cvE" type="date"></div></div>'
+  +'<div class="form" style="margin-top:8px;grid-template-columns:1fr"><div><label for="cvO">Observação (opcional)</label><input id="cvO" autocomplete="off" maxlength="300"></div></div>'
   +'<div id="cvcMe" class="note" style="display:none;margin:10px 0"></div>'
   +'<div id="cvcCx" style="display:none;margin-top:10px"><label for="cvM">Motivo do cancelamento</label><input id="cvM" autocomplete="off" maxlength="200" style="width:100%"><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" onclick="document.getElementById(\'cvcCx\').style.display=\'none\'">Voltar</button><button class="btn" id="cvcCxB" onclick="cvcCancelar()">Cancelar este item</button></div></div>'
-  +'<div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px"><button class="btn sec" onclick="fecha()">Fechar</button><button class="btn sec" onclick="document.getElementById(\'cvcCx\').style.display=\'block\';document.getElementById(\'cvM\').focus()">Cancelar item…</button><button class="btn sec" id="cvcSv" onclick="cvcSalvar()">Salvar edição</button><button class="btn" id="cvcOk" onclick="cvcConfirmar()"'+(sem?' disabled':'')+'>Confirmar</button></div>');
+  +'<div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn sec" id="cvcPvB" onclick="cvcPv()">Pré-visualizar documento</button><button class="btn sec" onclick="fecha()">Fechar</button><button class="btn sec" onclick="document.getElementById(\'cvcCx\').style.display=\'block\';document.getElementById(\'cvM\').focus()">Cancelar item…</button><button class="btn sec" id="cvcSv" onclick="cvcSalvar()">Salvar edição</button><button class="btn" id="cvcOk" onclick="cvcConfirmar()"'+(sem?' disabled':'')+'>Confirmar</button></div>');
  var md=document.querySelector('#ov .mdl');if(md)md.style.maxWidth='760px';
  document.getElementById('cvN').value=e.nome_doc||e.nome||'';document.getElementById('cvE').value=cvcDmaIso(e.data_emissao);document.getElementById('cvO').value=e.obs||'';
  ['cvN','cvE','cvO'].forEach(function(id){document.getElementById(id).addEventListener('input',cvcPrev)});cvcPrev()}
 function cvcPrev(){var b=document.getElementById('cvcDoc');if(!b||!CVC.sel)return;
- b.innerHTML=cvcTexto(CVC.sel,document.getElementById('cvN').value.trim(),cvcIsoDma(document.getElementById('cvE').value),document.getElementById('cvO').value.trim())}
+ var N=document.getElementById('cvN').value.trim(),E=cvcIsoDma(document.getElementById('cvE').value),O=document.getElementById('cvO').value.trim();
+ b.innerHTML=cvcTexto(CVC.sel,N,E,O);var pv=document.getElementById('cvcPv');if(pv&&pv.style.display!=='none')pv.innerHTML=cvcPaper(CVC.sel,N,E,O)}
 function cvcErro(t){var e=document.getElementById('cvcMe');if(!e)return;e.textContent=t;e.style.display=t?'block':'none'}
 function cvcTrava(v){['cvcOk','cvcSv','cvcCxB'].forEach(function(id){var x=document.getElementById(id);if(x)x.disabled=v})}
 function cvcCampos(){var e=CVC.sel,n=document.getElementById('cvN').value.trim(),em=cvcIsoDma(document.getElementById('cvE').value),o=document.getElementById('cvO').value.trim();
