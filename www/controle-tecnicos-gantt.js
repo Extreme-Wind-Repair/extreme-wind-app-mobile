@@ -25,14 +25,35 @@ function montar(d,tecs){
  function achar(n){var k=nz(n);if(!k)return null;if(porNome[k])return porNome[k];var p=k.split(' ');if(p.length<2)return false;
   var c=lista.filter(function(t){var w=nz(t.nome).split(' ');return w[0]===p[0]&&p.every(function(x){return w.indexOf(x)>-1;});});return c.length===1?c[0]:false;}
  SEM=0;
+ var TR=/^\s*TROCA\s*[·:\-]\s*/i,base={},trocas=[];
  (d.parques||[]).forEach(function(p){
   if(p.Placeholder||!String(p.NomeParque||'').trim()||!/^b[123]$/.test(p.Bloco))return;
+  if(TR.test(p.NomeParque)){trocas.push(p);return;}
   var ini=null,fim=null,dt=data(p.Data);
   if(p.Bloco==='b3'){ini=dt;fim=somar(dt,p.Duracao);}else fim=dt;
-  var col=colNome(p),visto={};
+  var col=colNome(p),visto={},eq=base[nz(p.NomeParque)]={p:p,col:col,fim:fim,m:visto};
   (d.equipe||[]).forEach(function(r){if(String(r.ParkID)!==String(p.ParkID))return;var n=String(r[col]||'').trim();if(!n)return;var t=achar(n);
-   if(!t){SEM++;return;}if(visto[t.mat])return;visto[t.mat]=1;
+   if(!t){SEM++;return;}if(visto[t.mat])return;visto[t.mat]=t;
    t.al.push({b:p.Bloco,nome:String(p.NomeParque),uf:ufProj(p),ini:ini,fim:fim,vencido:p.Bloco!=='b3'&&fim&&fim<hoje(),cliente:String(p.Cliente||'')});});
+ });
+ /* Cards "TROCA · <equipe>": quem sai fica livre na data do card; quem entra assume a equipe nessa data até o término dela. */
+ trocas.forEach(function(p){
+  var nome=String(p.NomeParque).replace(TR,''),eq=base[nz(nome)],dt=data(p.Data),col=colNome(p);
+  (d.equipe||[]).forEach(function(r){if(String(r.ParkID)!==String(p.ParkID))return;var n=String(r[col]||'').trim();if(!n)return;var t=achar(n);
+   if(!t){SEM++;return;}
+   var obs=Object.keys(r).filter(function(k){return /^Val/.test(k);}).map(function(k){return String(r[k]||'');}).join(' | ');
+   var m=obs.match(/no lugar d[eoa]\s+([^(|]+)/i),sai=null;
+   if(m&&eq){var w=nz(m[1]).split(' ');var c=Object.keys(eq.m).map(function(k){return eq.m[k];}).filter(function(x){var z=nz(x.nome).split(' ');return x!==t&&w.every(function(y){return z.indexOf(y)>-1;});});if(c.length===1)sai=c[0];}
+   if(sai)sai.al.forEach(function(a,i){if(a.nome!==String(eq.p.NomeParque))return;
+     if(!dt){a.nota='troca sem data: entra '+t.nome;return;}
+     if(dt<=hoje()){sai.al.splice(i,1);return;}
+     a.fim=new Date(+dt-DIA+36e5);a.vencido=false;a.nota='sai em '+br(dt)+', entra '+t.nome;});
+   if(eq&&eq.m[t.mat])return;
+   var alvo=eq?eq.p:p;
+   t.al.push({b:'b3',nome:String(alvo.NomeParque),uf:ufProj(alvo),ini:dt,fim:eq?eq.fim:(dt?somar(dt,p.Duracao):null),vencido:false,cliente:String(alvo.Cliente||''),
+     nota:(sai?'entra no lugar de '+sai.nome:'entra pela troca')+(dt?' em '+br(dt):' (sem data)')});
+   if(eq)eq.m[t.mat]=t;
+  });
  });
  lista.forEach(function(t){
   t.al.sort(function(a,b){return (a.b==='b1'?0:1)-(b.b==='b1'?0:1)||((a.ini||a.fim||0)-(b.ini||b.fim||0));});
@@ -113,11 +134,11 @@ function desenhar(){
  $('gtHead').innerHTML='<tr><th class="gt-n">Técnico ('+L.length+')</th><th><div style="position:relative;height:14px">'+meses+'</div></th><th class="gt-l">Livre em</th></tr>';
  $('gtBody').innerHTML=L.map(function(t){
   var barras=t.al.map(function(a){var i=a.ini||(a.b==='b1'?de:h),f=a.vencido?h:(a.fim||somar(i,'2'));if(+f+DIA<=de||i>=fimJ)return '';var x=pct(i),w=pct(+f+DIA)-x;
-   return '<div class="gt-b'+(a.vencido?' venc':a.b==='b1'?'':' prev')+'" style="left:'+x+'%;width:'+w+'%" title="'+esc(a.nome+' | '+a.uf+' | '+br(a.ini)+' a '+br(a.fim))+'">'+esc(a.nome)+'</div>';}).join('');
+   return '<div class="gt-b'+(a.vencido?' venc':a.b==='b1'?'':' prev')+'" style="left:'+x+'%;width:'+w+'%" title="'+esc(a.nome+' | '+a.uf+' | '+br(a.ini)+' a '+br(a.fim)+(a.nota?' | '+a.nota:''))+'">'+esc(a.nome)+'</div>';}).join('');
   if(h>=de&&h<fimJ)barras+='<div class="gt-h" style="left:'+pct(h)+'%"></div>';
   var livre=t.sit==='ja'?'já livre':t.sit==='sem'?'sem término':t.sit==='venc'?'<span style="color:#C0392B">término vencido</span>':br(t.livre);
   var linha='<tr><td class="gt-n" data-m="'+esc(t.mat)+'"><b title="'+esc(t.nome)+'">'+esc(t.nome)+'</b><small>'+esc([t.uf,t.nivel,t.status].filter(Boolean).join(' · '))+'</small></td><td><div class="gt-t">'+barras+'</div></td><td class="gt-l">'+livre+'</td></tr>';
-  if(aberto[t.mat])linha+='<tr class="gt-d"><td colspan="3">'+(t.al.length?t.al.map(function(a){return '<div><b>'+(a.b==='b1'?'Atual':'Próximo (Bloco '+a.b.slice(1)+')')+':</b> '+esc(a.nome)+(a.uf?' · '+esc(a.uf):'')+' · início '+br(a.ini)+' · término previsto '+br(a.fim)+'</div>';}).join(''):'Sem projeto nos Blocos 1, 2 ou 3.')+'</td></tr>';
+  if(aberto[t.mat])linha+='<tr class="gt-d"><td colspan="3">'+(t.al.length?t.al.map(function(a){return '<div><b>'+(a.b==='b1'?'Atual':'Próximo (Bloco '+a.b.slice(1)+')')+':</b> '+esc(a.nome)+(a.uf?' · '+esc(a.uf):'')+' · início '+br(a.ini)+' · término previsto '+br(a.fim)+(a.nota?' · <b>'+esc(a.nota)+'</b>':'')+'</div>';}).join(''):'Sem projeto nos Blocos 1, 2 ou 3.')+'</td></tr>';
   return linha;}).join('')||'<tr><td colspan="3" style="padding:12px">Nenhum técnico com esses filtros.</td></tr>';
 }
 
@@ -129,7 +150,7 @@ function carregar(){
   montar(r[0],s.tecnicos);
   opcoes('gtUf',TEC.map(function(t){return t.uf;}));opcoes('gtSt',TEC.map(function(t){return t.status;}));opcoes('gtNv',TEC.map(function(t){return t.nivel;}));
   opcoes('gtUfP',todas('uf'));opcoes('gtPr',todas('nome'));
-  $('gtNota').textContent='Azul: projeto atual (Bloco 1). Azul claro: próximos (Blocos 2 e 3). Vermelho: término vencido. Sem outra equipe nos Blocos 2/3, o técnico fica livre no dia seguinte ao término. Clique no nome para ver o detalhe.'+(SEM?' Nomes em equipe não reconhecidos na lista: '+SEM+'.':'');
+  $('gtNota').textContent='Azul: projeto atual (Bloco 1). Azul claro: próximos (Blocos 2 e 3). Vermelho: término vencido. Sem outra equipe nos Blocos 2/3, o técnico fica livre no dia seguinte ao término. Trocas (cards TROCA): quem sai fica livre na data da troca; quem entra assume a partir dela. Clique no nome para ver o detalhe.'+(SEM?' Nomes em equipe não reconhecidos na lista: '+SEM+'.':'');
   marcar();desenhar();
  }).catch(function(){if($('gtNota'))$('gtNota').textContent='Não foi possível carregar. Recarregue a página.';});
 }
