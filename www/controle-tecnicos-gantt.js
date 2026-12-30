@@ -30,7 +30,7 @@ function montar(d,tecs){
   if(p.Placeholder||!String(p.NomeParque||'').trim()||!/^b[123]$/.test(p.Bloco))return;
   if(TR.test(p.NomeParque)){trocas.push(p);return;}
   var ini=null,fim=null,dt=data(p.Data);
-  if(p.Bloco==='b3'){ini=dt;fim=somar(dt,p.Duracao);}else fim=dt;
+  if(p.Bloco!=='b1'){ini=mobil(p)||dt;fim=somar(dt,p.Duracao);}else fim=dt;
   var col=colNome(p),visto={},eq=base[nz(p.NomeParque)]={p:p,col:col,fim:fim,m:visto};
   (d.equipe||[]).forEach(function(r){if(String(r.ParkID)!==String(p.ParkID))return;var n=String(r[col]||'').trim();if(!n)return;var t=achar(n);
    if(!t){SEM++;return;}if(visto[t.mat])return;visto[t.mat]=t;
@@ -51,7 +51,7 @@ function montar(d,tecs){
      a.fim=new Date(+dt-DIA+36e5);a.vencido=false;a.nota='sai em '+br(dt)+', entra '+t.nome;});
    if(eq&&eq.m[t.mat])return;
    var alvo=eq?eq.p:p;
-   t.al.push({b:'b3',nome:String(alvo.NomeParque),uf:ufProj(alvo),ini:dt,fim:eq?eq.fim:(dt?somar(dt,p.Duracao):null),vencido:false,cliente:String(alvo.Cliente||''),
+   t.al.push({b:'b3',nome:String(alvo.NomeParque),uf:ufProj(alvo),ini:mobil(p)||dt,fim:eq?eq.fim:(dt?somar(dt,p.Duracao):null),vencido:false,cliente:String(alvo.Cliente||''),
      nota:(sai?'entra no lugar de '+sai.nome:'entra pela troca')+(dt?' em '+br(dt):' (sem data)')});
    if(eq)eq.m[t.mat]=t;
   });
@@ -68,6 +68,8 @@ function montar(d,tecs){
  TEC=lista.filter(function(t){return t.al.length||(t.status!=='Indisponível'&&(t.saida||BASE.indexOf(t.status)>-1));});
 }
 
+/* Blocos 2 e 3 comecam na mobilizacao da Reuniao Diaria (mesma regra do Gantt de campo). */
+function mobil(p){var m=window.ewMob?window.ewMob(p):'';return m?new Date(+m.slice(0,4),+m.slice(5,7)-1,+m.slice(8,10)):null;}
 var CSS='#ganttTec{margin-bottom:20px;padding:16px 16px 12px;color:var(--text)}#ganttTec h2{margin:0 0 4px}#ganttTec .gt-nota{font-size:11.5px;color:var(--muted);margin-bottom:8px}'+
 '#ganttTec .gt-f{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}#ganttTec .gt-f label{font-size:10.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px}'+
 '#ganttTec input,#ganttTec select,#ganttTec button{font:12px inherit;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)}'+
@@ -192,7 +194,7 @@ function carregar(){
   montar(r[0],s.tecnicos);
   opcoes('gtUf',TEC.map(function(t){return t.uf;}));opcoes('gtSt',TEC.map(function(t){return t.status;}));opcoes('gtNv',TEC.map(function(t){return t.nivel;}));
   opcoes('gtUfP',todas('uf'));opcoes('gtPr',todas('nome'));
-  $('gtNota').textContent='Azul: projeto atual (Bloco 1). Azul claro: próximos (Blocos 2 e 3). Vermelho: término vencido. Sem outra equipe nos Blocos 2/3, o técnico fica livre no dia seguinte ao término. Trocas (cards TROCA): quem sai fica livre na data da troca; quem entra assume a partir dela. Clique no nome para ver o detalhe.'+(OCULTOS?' Indisponíveis fora do gráfico: '+OCULTOS+'.':'')+(SEM?' Nomes em equipe não reconhecidos na lista: '+SEM+'.':'');
+  $('gtNota').textContent='Azul: projeto atual (Bloco 1). Azul claro: próximos (Blocos 2 e 3), a partir da data de mobilização. Vermelho: término vencido. Sem outra equipe nos Blocos 2/3, o técnico fica livre no dia seguinte ao término. Trocas (cards TROCA): quem sai fica livre na data da troca; quem entra assume a partir dela. Clique no nome para ver o detalhe.'+(OCULTOS?' Indisponíveis fora do gráfico: '+OCULTOS+'.':'')+(SEM?' Nomes em equipe não reconhecidos na lista: '+SEM+'.':'');
   marcar();desenhar();
  }).catch(function(){if($('gtNota'))$('gtNota').textContent='Não foi possível carregar. Recarregue a página.';});
 }
