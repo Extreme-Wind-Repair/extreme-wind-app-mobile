@@ -532,7 +532,7 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
       var fab = gcFab(l), cor = GC_CORES[l.id] || GC_COR[fab] || '#8FA9C0';
       var etapa = l.etapa === 'mobilizacao' ? ['mobilizacao','Mobilização'] : l.etapa === 'documentacao' ? ['documentacao','Aprov. documentação']
                 : g === 0 ? ['ativo','Ativo'] : ['previsto','A iniciar'];
-      var datas = (l.inicio ? gcDd(gcData(l.inicio)) : 's/ início') + ' → ' + (l.fimPrevisto ? gcDd(gcData(l.fimPrevisto)) + (l.estimado ? ' (est.)' : '') : (g === 1 && l.inicio ? '+2 meses (est.)' : '—'));
+      var datas = (l.mob ? 'MOB ' : '') + (l.inicio ? gcDd(gcData(l.inicio)) : 's/ início') + ' → ' + (l.fimPrevisto ? gcDd(gcData(l.fimPrevisto)) + (l.estimado ? ' (est.)' : '') : (g === 1 && l.inicio ? '+2 meses (est.)' : '—'));
       h += '<tr><td class="gc-fixa"><div class="gc-nome" title="' + gcEsc(l.parque) + '">' + gcEsc(l.parque) + '</div>' +
            '<div class="gc-sub"><span class="gc-pill ' + etapa[0] + '">' + etapa[1] + '</span>' + gcEsc(fab) + ' · ' + datas + '</div></td>';
       var it = gcIntervalo(l, hojeSeg);
@@ -598,12 +598,35 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
     if (q && r.total) q.innerHTML = r.html;
   };
 
+  /* 30/12 (Robson): nos Blocos 2 e 3 a barra comeca na DATA DE MOBILIZACAO da Reuniao Diaria
+     (digitada no card; sem ela, o maior prazo da etapa Mobilizacao), sempre antes da integracao. */
+  var RD_URL = 'https://script.google.com/macros/s/AKfycbwIsF277Wg6QTnUDVU019h5QDzowR3ShJEdBVeNixVmWM8b_Wp-chTO0dNrcV3FVmY/exec';
+  window.ewMob = function(p){
+    var J = {}; try { J = JSON.parse(p.Cronograma || '{}') || {}; } catch(e){}
+    var m = J.mob || Object.keys(J.tec || {}).map(function(k){
+      var e = (J.tec[k].et || []).filter(function(x){ return x && x.k === 6 && x.st !== 'rep'; })[0];
+      return e ? String((e.feito && e.feito !== 'sd') ? e.feito : (e.prazo || '')) : '';
+    }).sort().pop() || '';
+    var d = String(p.Data || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+    if (m && d){ var v = new Date(Date.UTC(+d[3] < 100 ? 2000 + +d[3] : +d[3], +d[2]-1, +d[1]-1)).toISOString().slice(0,10); if (m > v) m = v; }
+    return m;
+  };
+  function gcChave(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/EQ\.?/g,'').replace(/[^A-Z0-9]+/g,' ').trim(); }
+  function gcAplicarMob(linhas, rd){
+    var m = {};
+    ((rd && rd.parques) || []).forEach(function(p){ if (p.Bloco !== 'b1' && !p.Placeholder && p.NomeParque){ var d = window.ewMob(p); if (d) m[gcChave(p.NomeParque)] = d; } });
+    linhas.forEach(function(l){ var d = m[gcChave(l.parque)]; if (d && l.etapa !== 'ativo'){ l.inicio = d; l.mob = true; } });
+  }
+
   function gcCarregar(){
     if (document.hidden) return;
-    fetch(GC_URL + '&_=' + Date.now(), { cache: 'no-store' })
-      .then(function(r){ return r.json(); })
-      .then(function(j){
+    Promise.all([
+      fetch(GC_URL + '&_=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }),
+      fetch(RD_URL + '?_=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }).catch(function(){ return null; })
+    ]).then(function(res){
+        var j = res[0];
         if (!j || !j.ok || !Array.isArray(j.linhas)) throw new Error('resposta inválida');
+        gcAplicarMob(j.linhas, res[1]);
         var assinatura = JSON.stringify(j.linhas);
         if (assinatura === gcUltimo) return;             // nada mudou: não mexe na rolagem
         gcUltimo = assinatura;
@@ -886,6 +909,6 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
 })();
 </script>
 <script src="controle-historico.js?v=20261219a"></script>
-<script src="controle-tecnicos-gantt.js?v=20261230f"></script>
+<script src="controle-tecnicos-gantt.js?v=20261230g"></script>
 </body>
 </html>
