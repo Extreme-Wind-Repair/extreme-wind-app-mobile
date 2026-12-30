@@ -469,7 +469,7 @@ else { if (n <= 0) return; et[id] = n - 1; ed[id].length = n - 1; }
 salva();
 });
 }
-function topoTec() { var eT = function (id) { id = String(id || ''); return id.indexOf('b3-tec-') === 0 || id.indexOf('b3-troca-') === 0; }; Array.prototype.forEach.call(document.querySelectorAll('.panel[data-parkid^="b3-tec-"], .panel[data-parkid^="b3-troca-"]'), function (el) { var par = el.parentElement; if (!par) return; var first = Array.prototype.filter.call(par.children, function (c) { return c.classList && c.classList.contains('panel') && c.dataset.parkid && !eT(c.dataset.parkid); })[0]; if (first && !(el.compareDocumentPosition(first) & 4)) par.insertBefore(el, first); }); }
+function topoTec() { var eT = function (id) { id = String(id || ''); return id.indexOf('b3-tec-') === 0 || id.indexOf('b3-troca-') === 0; }; Array.prototype.forEach.call(document.querySelectorAll('.panel[data-parkid^="b3-tec-"], .panel[data-parkid^="b3-troca-"]'), function (el) { var par = el.parentElement; if (!par || (par.id === 'b3' && window.ewB3PorCliente)) return; var first = Array.prototype.filter.call(par.children, function (c) { return c.classList && c.classList.contains('panel') && c.dataset.parkid && !eT(c.dataset.parkid); })[0]; if (first && !(el.compareDocumentPosition(first) & 4)) par.insertBefore(el, first); }); }
   function varrerTec() {
 topoTec();
 var D = G('DATA'); ((D && D.parques) || []).forEach(function (p) {

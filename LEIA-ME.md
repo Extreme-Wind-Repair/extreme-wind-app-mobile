@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.33.0 — 30/12/2026
+- **Reunião Diária: Bloco 3 em lista, agrupado por cliente** (`www/rdo-clientes-b3.js`, novo + 1 linha na `dashboard-reuniao-diaria.html`). Primeiro tudo da GE, depois Siemens, depois Nordex e os demais, com o logo, o nome e a quantidade no título de cada grupo. Usa o campo Fabricante do projeto.
+  Dentro do cliente, primeiro as trocas e depois os projetos, na ordem de sempre. Antes as trocas de todos os clientes ficavam juntas no topo. Técnico solto em mais de um cliente fica num grupo no fim.
+  O cronômetro segue a mesma ordem. `www/rdo-substituir.js`: o `topoTec` deixa de mexer no Bloco 3; nos outros blocos continua igual. Para desligar: tirar a linha do `<script>`.
+
 ### v1.32.0 — 30/12/2026
 - **Reunião Diária: mudou técnico, bloco ou projeto, a Mobilização do Portal é avisada** (`www/rdo-mobilizacao.js`). Depois de uma gravação que deu certo, espera 15 segundos (para juntar várias mudanças) e manda `mobAvisoRD` ao Portal, que relê a Reunião e iguala a equipe do card.
   O aviso não leva nome nem matrícula. Se falhar, tenta até 3 vezes, e o Portal lê a Reunião sozinho a cada 15 minutos. Precisa do Portal v1.41.0; a gravação da Reunião não depende do aviso.
