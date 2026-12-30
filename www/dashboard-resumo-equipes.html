@@ -259,6 +259,12 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
   #ganttCampo .gc-pdf:hover{background:#055384;}
   #ganttCampo .gc-cab-pdf{display:none;}
   #ganttCampo thead.gc-thead-min{display:none;}
+  /* 30/12 (Robson): rolagem propria, como no Gantt dos tecnicos, com meses/semanas parados no topo (so na tela). */
+  @media screen{
+    #ganttCampo .gc-quadro{max-height:560px; overflow:auto;}
+    #ganttCampo .gc-t1 thead th{position:relative; z-index:5;}
+  }
+  @media print{ #ganttCampo thead th{transform:none !important;} }
   @media screen{ #ganttCampo .gc-t1:has(+ .gc-t2) tbody tr:last-child td.gc-hoje{border-bottom-width:0 !important;} }
   /* Semana atual: borda grossa laranja de cima a baixo (tela e PDF) */
   #ganttCampo th.gc-hoje, #ganttCampo td.gc-hoje{border-left:3px solid #F28C28 !important; border-right:3px solid #F28C28 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
@@ -617,6 +623,14 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
     ((rd && rd.parques) || []).forEach(function(p){ if (p.Bloco !== 'b1' && !p.Placeholder && p.NomeParque){ var d = window.ewMob(p); if (d) m[gcChave(p.NomeParque)] = d; } });
     linhas.forEach(function(l){ var d = m[gcChave(l.parque)]; if (d && l.etapa !== 'ativo'){ l.inicio = d; l.mob = true; } });
   }
+
+  /* O Gantt tem duas tabelas (ativos e previstos, por causa do PDF): o cabecalho acompanha a rolagem por deslocamento. */
+  (function(){
+    var q = document.getElementById('ganttCampoQuadro'); if (!q) return;
+    function fixar(){ var y = q.scrollTop; Array.prototype.forEach.call(q.querySelectorAll('.gc-t1 thead th'), function(th){ th.style.transform = y ? 'translateY(' + y + 'px)' : ''; }); }
+    q.addEventListener('scroll', fixar, { passive: true });
+    if (window.MutationObserver) new MutationObserver(fixar).observe(q, { childList: true });
+  })();
 
   function gcCarregar(){
     if (document.hidden) return;
