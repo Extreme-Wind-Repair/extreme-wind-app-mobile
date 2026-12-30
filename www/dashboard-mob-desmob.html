@@ -229,6 +229,7 @@ function painelConfirma(){
   function vence(e){var d=dtBr(e.DATA_EFEITO);return !!d&&d<=new Date()}
   ev.sort(function(a,b){return (dtBr(a.DATA_EFEITO)||0)-(dtBr(b.DATA_EFEITO)||0)});
   var nDue=ev.filter(function(e){return e.STATUS_RH==='AGUARDANDO'&&vence(e)}).length;
+  if(!nDue)return null;
   var box=el('div');box.style.cssText='background:#E1EEF6;border:1px solid #9CC7E8;border-radius:10px;padding:14px;margin-bottom:14px';box.className='pc';
   box.appendChild(el('h3',null,'Confirmações da logística'));
   var sub=el('div','mut',nDue?(nDue+' para confirmar hoje ou em atraso. Um de Robson, João Diniz ou Sandoval confirma e o item segue para o RH.'):'Nada para confirmar hoje. Itens programados aparecem na data de efeito.');
@@ -251,21 +252,23 @@ function tabelaEventos(){
   var todos=(D.eventos||[]).slice();
   function isoBr(x){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(x||''));return m?m[3]+'/'+m[2]+'/'+m[1]:String(x||'')}
   function pendConf(e){return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&!prog(e)&&!e.CONFIRMADO_EM&&!e.DIARIO_EM&&!e.STATUS_RH}
+  function rhPend(e){return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&(e.STATUS_RH==='AGUARDANDO'||e.STATUS_RH==='CONFIRMADO')&&!e.DIARIO_EM}
   var hj=new Date();hj.setHours(0,0,0,0);
   var rem=[];todos.forEach(function(e){if(e.TIPO==='DESMOB'&&String(e.REMOB||'').toUpperCase()==='MESMO'){var rb=isoBr(e.REMOB_RETORNO),dr=dtBr(rb);if(dr&&dr>hj)rem.push({TIPO:'MOB',DATA:rb,MAT:e.MAT,NOME:e.NOME,PROJETO:e.REMOB_PROJETO||e.PROJETO,MOTIVO:'Retorno programado (remobilização)',CHEGADA:'',_orig:e})}});
-  var pc=todos.filter(pendConf).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
+  var pc=todos.filter(function(e){return pendConf(e)||rhPend(e)}).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
   var pg=todos.filter(prog).concat(rem).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
   var ev=pc.concat(pg).slice(0,80);
   if(!ev.length)return el('div','vazio','Nenhum evento programado nem aguardando confirmação.');
   var t=el('table','ev'),th=el('tr');['Data','Tipo','Matrícula','Técnico','Projeto','Motivo','Chegada','Situação','Fluxo RH',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
   ev.forEach(function(e){
-    var tr=el('tr');tr.appendChild(el('td',null,e.DATA));
+    var tr=el('tr');tr.appendChild(el('td',null,(rhPend(e)&&e.DATA_EFEITO)?e.DATA_EFEITO:e.DATA));
     var td=el('td'),s=el('span','tp '+e.TIPO,e.TIPO);td.appendChild(s);tr.appendChild(td);
     tr.appendChild(el('td',null,e.MAT));tr.appendChild(el('td',null,e.NOME||nomeDe(e.MAT)||''));tr.appendChild(el('td',null,e.PROJETO));tr.appendChild(el('td','mut',e.MOTIVO||''));
     tr.appendChild(el('td',null,e.CHEGADA?('chega '+fdata(e.CHEGADA)):''));
     var ts=el('td');
     if(e.TIPO==='CANCEL')ts.appendChild(el('span','mut','Cancelado'));
     else if(prog(e))ts.appendChild(el('span','tp PROG','Programado'));
+    else if(rhPend(e)){var de=dtBr(e.DATA_EFEITO);ts.appendChild(el('span','tp PROG',(de&&de>hj)?'Programado':'A confirmar'))}
     else ts.appendChild(el('span',pendConf(e)?'ag':'mut',pendConf(e)?'Realizado · confirmar':'Realizado'));
     tr.appendChild(ts);tr.appendChild(el('td','mut',fluxoRH(e)));
     var ta=el('td');
