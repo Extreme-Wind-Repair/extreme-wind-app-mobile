@@ -15,6 +15,10 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.32.0 — 30/12/2026
+- **Reunião Diária: mudou técnico, bloco ou projeto, a Mobilização do Portal é avisada** (`www/rdo-mobilizacao.js`). Depois de uma gravação que deu certo, espera 15 segundos (para juntar várias mudanças) e manda `mobAvisoRD` ao Portal, que relê a Reunião e iguala a equipe do card.
+  O aviso não leva nome nem matrícula. Se falhar, tenta até 3 vezes, e o Portal lê a Reunião sozinho a cada 15 minutos. Precisa do Portal v1.41.0; a gravação da Reunião não depende do aviso.
+
 ### v1.31.0 — 30/12/2026
 - **Reunião Diária: no Bloco 2, a faixa "Mobilização" mostra as demais partes, item a item** (`www/rdo-mobilizacao.js`): Integração, Almoxarifado, Logística e Mobilizado, com o que já está pronto e o que falta. Na Integração aparece a data marcada pelo parque.
   No Bloco 3 ela mostra só as etapas até a Documentação/EHS. O botão "Abrir na Mobilização" leva ao card no Portal, onde cada setor marca o que é dele.

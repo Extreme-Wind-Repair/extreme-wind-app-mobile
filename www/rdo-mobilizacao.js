@@ -2,16 +2,17 @@
  * v1.31.0: o projeto passa sozinho do Bloco 3 para o 2 quando sai da Documentação/EHS na Mobilização (quem move é o
  * portal). No Bloco 3 a faixa mostra as etapas até ali; no Bloco 2, as demais partes, item a item, e o botão que abre o card.
  * Mostra o que a Mobilização de Equipes (Portal Administrativo) já concluiu, o que falta por setor e o que foi
- * pedido (REQ de material e troca de técnico). Só leitura: nada é gravado na planilha da Reunião.
+ * pedido (REQ de material e troca de técnico). A faixa é só leitura: nada é gravado na planilha da Reunião.
+ * v1.32.0: mudou a equipe ou os projetos aqui, avisa o portal, que lê a Reunião e atualiza a Mobilização em cerca de 1 minuto.
  * Fonte: GET ?acao=mobAndamento do /exec do portal (sem nomes nem matrículas). Casa pelo ParkID do projeto.
  * NOVO = concluído ou pedido desde o último dia útil. Portal sem resposta: fica a última leitura, ou o card como antes.
  * Para desligar: remova o <script src="rdo-mobilizacao.js"> da página. */
 (function () {
   'use strict';
   if (window.__rdoMob) return; window.__rdoMob = true;
-  var URL_PORTAL = 'https://script.google.com/macros/s/AKfycbyIT6qWi8CXQog8eQ6EHg65_CDVc1JPevbCGUj9wziNuhHDhyWXmOXvk-9shPrNwuxe/exec?acao=mobAndamento';
+  var URL_PORTAL = 'https://script.google.com/macros/s/AKfycbyIT6qWi8CXQog8eQ6EHg65_CDVc1JPevbCGUj9wziNuhHDhyWXmOXvk-9shPrNwuxe/exec';
   var URL_CARD = 'https://extremewind-ferramentas-de-campo.github.io/administrativo/modulos/mobilizacao.html#mob-';
-  var INTERVALO = 120000;
+  var INTERVALO = 120000, ESPERA_AVISO = 15000;
   var blocos = ['b2', 'b3'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
   var etapas = [], porta = 0, porParque = {}, gerado = '', lidoEm = 0, agendado = 0;
 
@@ -108,7 +109,7 @@
     if (document.hidden || Date.now() - lidoEm < INTERVALO || !blocos.some(function (b) { return b.offsetParent; })) return;
     lidoEm = Date.now();
     try {
-      var j = await (await fetch(URL_PORTAL, { cache: 'no-store' })).json();
+      var j = await (await fetch(URL_PORTAL + '?acao=mobAndamento', { cache: 'no-store' })).json();
       if (!j || !j.ok || !Array.isArray(j.projetos)) throw new Error('resposta sem projetos');
       etapas = j.etapas; porta = Number(j.porta) || 0; gerado = String(j.gerado || '');
       var mapa = {};
@@ -120,7 +121,35 @@
     }
   }
 
+  /* Junta as mudanças seguidas num aviso só. O portal ocupado, ou que acabou de ler, recebe outro aviso depois.
+     Se tudo falhar, a leitura automática do portal (15 min) resolve. */
+  var avisoEm = 0;
+  function avisarPortal(tentativas) {
+    clearTimeout(avisoEm);
+    avisoEm = setTimeout(async function () {
+      var j = null;
+      try { j = await (await fetch(URL_PORTAL, { method: 'POST', body: JSON.stringify({ acao: 'mobAvisoRD' }) })).json(); }
+      catch (err) { console.error('Falha ao avisar a Mobilização (portal):', err); }
+      if (tentativas > 1 && (!j || !j.ok || j.pulou || j.ocupado)) avisarPortal(tentativas - 1);
+      else lidoEm = 0;                                  /* a faixa busca o resultado */
+    }, ESPERA_AVISO);
+  }
+  function mudaEquipe(p) {
+    return p && ((p.action === 'updateCell' && ((p.sheet === 'RD_Equipe' && p.field === 'Val1') || (p.sheet === 'RD_Parques' && p.field === 'Bloco'))) ||
+      (p.action === 'addRow' && (p.sheet === 'RD_Equipe' || p.sheet === 'RD_Parques')) || p.action === 'deletePark');
+  }
+  function vigiarGravacoes() {
+    var orig = window.apiPost;
+    if (typeof orig !== 'function') return;
+    window.apiPost = function (payload) {
+      var pr = orig.apply(this, arguments);
+      if (mudaEquipe(payload)) Promise.resolve(pr).then(function (r) { if (r && r.ok !== false) avisarPortal(3); }, function () { /* quem gravou trata o erro */ });
+      return pr;
+    };
+  }
+
   css();
+  vigiarGravacoes();
   blocos.forEach(function (b) { new MutationObserver(agendar).observe(b, { childList: true, subtree: true }); });
   carregar();
   setInterval(carregar, 3000);   /* só pede ao portal com o Bloco 2 ou 3 na tela, e no máximo a cada 2 minutos */
