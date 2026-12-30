@@ -173,9 +173,18 @@ function desenhar(){
   return linha;}).join('')||'<tr><td colspan="4" style="padding:12px">Nenhum técnico com esses filtros.</td></tr>';
 }
 
+var ultima=0;
+/* Datas vêm sempre dos cards dos Blocos 1, 2 e 3: relê a cada 2 min, no botão Atualizar e ao voltar para a tela. */
+function reler(forcar){if(document.hidden||(!forcar&&Date.now()-ultima<30000))return;carregar();}
+function gatilhos(c){
+ document.addEventListener('visibilitychange',function(){reler();});
+ window.addEventListener('focus',function(){reler();});
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(b&&b.textContent.trim()==='Atualizar')reler(true);},true);
+ if(window.IntersectionObserver)new IntersectionObserver(function(l){if(l[l.length-1].isIntersecting)reler();}).observe(c);
+}
 function carregar(){
  var A=window.EWAuth;if(!A||!A.post){setTimeout(carregar,1200);return;}
- caixa();
+ var novo=!$('ganttTec'),c=caixa();ultima=Date.now();if(novo)gatilhos(c);
  Promise.all([fetch(API+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}),A.post({action:'indicarEquipes',modo:'statusListar'})]).then(function(r){
   var s=r[1];if(!s||!s.ok){$('gtNota').textContent='Sem acesso aos dados dos técnicos com este login.';return;}
   montar(r[0],s.tecnicos);
@@ -185,5 +194,5 @@ function carregar(){
   marcar();desenhar();
  }).catch(function(){if($('gtNota'))$('gtNota').textContent='Não foi possível carregar. Recarregue a página.';});
 }
-carregar();setInterval(carregar,10*60*1000);
+carregar();setInterval(function(){reler();},2*60*1000);
 })();
