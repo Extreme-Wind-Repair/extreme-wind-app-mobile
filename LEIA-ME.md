@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.31.0 — 30/12/2026
+- **Reunião Diária: no Bloco 2, a faixa "Mobilização" mostra as demais partes, item a item** (`www/rdo-mobilizacao.js`): Integração, Almoxarifado, Logística e Mobilizado, com o que já está pronto e o que falta. Na Integração aparece a data marcada pelo parque.
+  No Bloco 3 ela mostra só as etapas até a Documentação/EHS. O botão "Abrir na Mobilização" leva ao card no Portal, onde cada setor marca o que é dele.
+  Quem passa o projeto do Bloco 3 para o 2 é o Portal (v1.40.0), quando o card sai da Documentação/EHS. Com o Portal antigo, a faixa fica como na v1.30.0.
+
 ### v1.30.0 — 30/12/2026
 - **Reunião Diária: faixa "Mobilização" nos cards dos Blocos 2 e 3** (`www/rdo-mobilizacao.js`, novo + 1 linha na `dashboard-reuniao-diaria.html`). Mostra as etapas concluídas na Mobilização de Equipes
   do Portal, com a data, o que falta marcar por setor e o que foi pedido (REQ de material e troca de técnico). "NOVO" = desde o último dia útil. Só leitura, no máximo 1 consulta a cada 2 minutos e só com o Bloco 2 ou 3 aberto.
