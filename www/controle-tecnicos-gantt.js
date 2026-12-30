@@ -63,8 +63,9 @@ function montar(d,tecs){
   if(t.al.some(function(a){return a.vencido;})){t.livre=null;t.sit='venc';return;}
   var max=Math.max.apply(null,t.al.map(function(a){return +a.fim;}));t.livre=new Date(max+DIA+36e5);t.sit='data';
  });
- OCULTOS=lista.filter(function(t){return t.status==='Indisponível'&&(t.al.length||t.saida);}).length;
- TEC=lista.filter(function(t){return t.status!=='Indisponível'&&(t.al.length||t.saida||BASE.indexOf(t.status)>-1);});
+ /* Indisponível que ainda consta em equipe (o substituto não assumiu) fica no final, em vermelho; sem equipe, sai. */
+ OCULTOS=lista.filter(function(t){return t.status==='Indisponível'&&!t.al.length;}).length;
+ TEC=lista.filter(function(t){return t.al.length||(t.status!=='Indisponível'&&(t.saida||BASE.indexOf(t.status)>-1));});
 }
 
 var CSS='#ganttTec{margin-bottom:20px;padding:16px 16px 12px;color:var(--text)}#ganttTec h2{margin:0 0 4px}#ganttTec .gt-nota{font-size:11.5px;color:var(--muted);margin-bottom:8px}'+
@@ -73,7 +74,7 @@ var CSS='#ganttTec{margin-bottom:20px;padding:16px 16px 12px;color:var(--text)}#
 '#ganttTec .gt-q{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:8px}#ganttTec table{border-collapse:separate;border-spacing:0;width:100%;min-width:900px;table-layout:fixed;font-size:11.5px}'+
 '#ganttTec th,#ganttTec td{border-bottom:1px solid var(--line);padding:0;background:var(--card)}#ganttTec thead th{position:sticky;top:0;z-index:3;padding:6px 2px;font-size:10.5px;color:var(--muted)}'+
 '#ganttTec .gt-n{width:250px;position:sticky;left:0;z-index:2;text-align:left;padding:4px 8px;border-right:1px solid var(--line);cursor:pointer}#ganttTec thead .gt-n{z-index:4;cursor:default}'+
-'#ganttTec .gt-n b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ganttTec .gt-n small{color:var(--muted)}#ganttTec .gt-l{width:84px;text-align:center;font-weight:700}#ganttTec .gt-i{width:150px;text-align:center;font-size:11px;padding:3px}'+
+'#ganttTec .gt-n b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ganttTec .gt-n small{color:var(--muted)}#ganttTec .gt-l{width:84px;text-align:center;font-weight:700}#ganttTec .gt-off .gt-n b,#ganttTec .gt-off small,#ganttTec .gt-x{color:#FF6B5E}#ganttTec .gt-off .gt-b{background:#C0392B;color:#fff}#ganttTec .gt-i{width:150px;text-align:center;font-size:11px;padding:3px}'+
 '#ganttTec .gt-t{position:relative;height:34px}#ganttTec .gt-b{position:absolute;top:7px;height:20px;border-radius:4px;overflow:hidden;white-space:nowrap;font-size:10px;font-weight:700;line-height:20px;padding:0 4px;box-sizing:border-box;background:#1C8CE8;color:#fff}'+
 '#ganttTec .gt-b.prev{background:#9CC7E8;color:#0B1A26}#ganttTec .gt-b.venc{background:#C0392B;color:#fff}#ganttTec .gt-h{position:absolute;top:0;bottom:0;width:2px;background:#F28C28}#ganttTec .gt-d td{padding:8px 10px;font-size:12px}'+
 '#ganttTec .gt-g{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px}#ganttTec .gt-g>span{font-size:10.5px;color:var(--muted);width:112px}'+
@@ -122,6 +123,7 @@ function marcar(){
 function chave(t){return 'gtNao:'+t.mat+':'+(t.saida&&t.saida.data?iso(t.saida.data):'sd');}
 function respondeuNao(t){try{return localStorage.getItem(chave(t))==='1';}catch(e){return false;}}
 function celulaInd(t){
+ if(t.status==='Indisponível')return '<b class="gt-x">Indisponível</b>';
  if(!t.saida)return '';
  var m=esc(t.mat),p=pergunta[t.mat];
  function b(a,txt){return '<button type="button" data-ind="'+a+'" data-m="'+m+'">'+txt+'</button>';}
@@ -142,7 +144,7 @@ function responder(mat,a){
  if(window.EWAuth._bloq)delete window.EWAuth._bloq['indicarEquipes|statusSalvar'];
  window.EWAuth.post({action:'indicarEquipes',modo:'statusSalvar',mat:String(mat),status:'Indisponível',motivo:motivo}).then(function(r){
   if(!r||r.ok!==true)throw new Error(r&&r.motivo==='NEGADO'?'sem permissão':(r&&(r.error||r.motivo))||'sem resposta');
-  delete pergunta[mat];TEC=TEC.filter(function(x){return x.mat!==mat;});OCULTOS++;desenhar();
+  delete pergunta[mat];t.status='Indisponível';if(!t.al.length){TEC=TEC.filter(function(x){return x.mat!==mat;});OCULTOS++;}desenhar();
   $('gtMsg').textContent=t.nome+' marcado como Indisponível. A VAGAS é atualizada na próxima sincronização.';
  }).catch(function(e){pergunta[mat]='Não salvou: '+(e&&e.message);desenhar();});
 }
@@ -158,7 +160,7 @@ function desenhar(){
   if(nomes.length&&!nomes.some(function(n){return nz(t.nome).indexOf(n)>-1;}))return false;
   if(!sel('gtUf',t.uf)||!sel('gtSt',t.status)||!sel('gtNv',t.nivel)||!alg('gtUfP','uf',t)||!alg('gtPr','nome',t))return false;
   if(lv&&!(t.livre&&t.livre<=lv))return false;return true;});
- L.sort(function(a,b){return (a.al.length?0:1)-(b.al.length?0:1)||(a.livre?+a.livre:9e15)-(b.livre?+b.livre:9e15)||a.nome.localeCompare(b.nome,'pt-BR');});
+ L.sort(function(a,b){return (a.status==='Indisponível'?1:0)-(b.status==='Indisponível'?1:0)||(a.al.length?0:1)-(b.al.length?0:1)||(a.livre?+a.livre:9e15)-(b.livre?+b.livre:9e15)||a.nome.localeCompare(b.nome,'pt-BR');});
  function pct(x){return Math.max(0,Math.min(100,(x-de)/tot*100));}
  var meses='',m=new Date(de.getFullYear(),de.getMonth(),1);
  while(m<=ate){var p=new Date(m.getFullYear(),m.getMonth()+1,1),x=pct(m),w=pct(p)-x;if(w>0)meses+='<span style="position:absolute;left:'+x+'%;width:'+w+'%;overflow:hidden">'+('0'+(m.getMonth()+1)).slice(-2)+'/'+String(m.getFullYear()).slice(-2)+'</span>';m=p;}
@@ -168,7 +170,7 @@ function desenhar(){
    return '<div class="gt-b'+(a.vencido?' venc':a.b==='b1'?'':' prev')+'" style="left:'+x+'%;width:'+w+'%" title="'+esc(a.nome+' | '+a.uf+' | '+br(a.ini)+' a '+br(a.fim)+(a.nota?' | '+a.nota:''))+'">'+esc(a.nome)+'</div>';}).join('');
   if(h>=de&&h<fimJ)barras+='<div class="gt-h" style="left:'+pct(h)+'%"></div>';
   var livre=t.sit==='ja'?'já livre':t.sit==='sem'?'sem término':t.sit==='venc'?'<span style="color:#C0392B">término vencido</span>':br(t.livre);
-  var linha='<tr><td class="gt-n" data-m="'+esc(t.mat)+'"><b title="'+esc(t.nome)+'">'+esc(t.nome)+'</b><small>'+esc([t.uf,t.nivel,t.status].filter(Boolean).join(' · '))+'</small></td><td><div class="gt-t">'+barras+'</div></td><td class="gt-l">'+livre+'</td><td class="gt-i">'+celulaInd(t)+'</td></tr>';
+  var linha='<tr'+(t.status==='Indisponível'?' class="gt-off"':'')+'><td class="gt-n" data-m="'+esc(t.mat)+'"><b title="'+esc(t.nome)+'">'+esc(t.nome)+'</b><small>'+esc([t.uf,t.nivel,t.status].filter(Boolean).join(' · '))+'</small></td><td><div class="gt-t">'+barras+'</div></td><td class="gt-l">'+livre+'</td><td class="gt-i">'+celulaInd(t)+'</td></tr>';
   if(aberto[t.mat])linha+='<tr class="gt-d"><td colspan="4">'+(t.al.length?t.al.map(function(a){return '<div><b>'+(a.b==='b1'?'Atual':'Próximo (Bloco '+a.b.slice(1)+')')+':</b> '+esc(a.nome)+(a.uf?' · '+esc(a.uf):'')+' · início '+br(a.ini)+' · término previsto '+br(a.fim)+(a.nota?' · <b>'+esc(a.nota)+'</b>':'')+'</div>';}).join(''):'Sem projeto nos Blocos 1, 2 ou 3.')+'</td></tr>';
   return linha;}).join('')||'<tr><td colspan="4" style="padding:12px">Nenhum técnico com esses filtros.</td></tr>';
 }
