@@ -15,6 +15,11 @@ Regra (02/12/2026): todo commit feito pelo Claude registra aqui o que mudou, e a
 Versão no formato `MAJOR.MINOR.PATCH`: funcionalidade nova sobe o número do meio; correção sobe o último.
 Os commits automáticos dos workflows (Dropbox → GitHub) não mudam a versão.
 
+### v1.34.0 — 30/12/2026
+- **Reunião Diária: troca de técnico mantém o prazo do projeto** (`www/rdo-cronograma.js`). O card de troca mostra "Entrada do técnico" e "Conclusão do projeto (mantida)", lida do projeto original, no lugar do tempo previsto. Ao ir para Parques Ativos, a troca criada em "Novo projeto" recebe essa mesma data, e não hoje + 2 meses.
+- **Botão "Indicar troca"** no "Novo projeto" e dentro do card: a pessoa escolhe o projeto que recebe os técnicos. Fica no JSON do Cronograma (`troca` = ParkID do original; vazio = não é troca) e vale mais que o nome do card. As trocas do "Substituir técnico" já nascem ligadas. Na `dashboard-reuniao-diaria.html` mudaram o nome final e a gravação do projeto novo.
+- **Quadro "Previsão de mobilização"** nos cards dos Blocos 2 e 3: vem do prazo da etapa Mobilização do último titular; a data digitada vale no lugar (`mob` no Cronograma) e apagá-la volta para o cálculo. Data vencida fica laranja. Nenhuma coluna nova na planilha.
+
 ### v1.33.0 — 30/12/2026
 - **Reunião Diária: Bloco 3 em lista, agrupado por cliente** (`www/rdo-clientes-b3.js`, novo + 1 linha na `dashboard-reuniao-diaria.html`). Primeiro tudo da GE, depois Siemens, depois Nordex e os demais, com o logo, o nome e a quantidade no título de cada grupo. Usa o campo Fabricante do projeto.
   Dentro do cliente, primeiro as trocas e depois os projetos, na ordem de sempre. Antes as trocas de todos os clientes ficavam juntas no topo. Técnico solto em mais de um cliente fica num grupo no fim.

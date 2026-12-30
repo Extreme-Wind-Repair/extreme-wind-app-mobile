@@ -3300,6 +3300,9 @@ function backupAlocadoEm(nome, parkId){
   function npNomeFinal(){
     var inp = document.getElementById('npProjeto'), chk = document.getElementById('npNovoChk');
     var v = inp.value.trim(); window.__npMsg = '';
+    /* 30/12/2026: botão "Indicar troca" (rdo-cronograma.js): o nome vem do projeto escolhido */
+    var tr = window.ewNovaTroca && window.ewNovaTroca();
+    if (tr){ window.__npMsg = tr.erro || ''; window.__npFab = tr.fab || ''; return tr.nome || ''; }
     if (!v){ window.__npMsg = 'Preencha o nome do projeto.'; return ''; }
     var e = npEntradaDe(v);
     if (chk.checked){
@@ -3331,7 +3334,7 @@ function backupAlocadoEm(nome, parkId){
     document.getElementById('novoProjetoOverlay').hidden = true;
   }
   async function acrescentarNovoProjeto(){
-    const nomeProjeto = npNomeFinal();
+    const nomeProjeto = npNomeFinal(), trocaNP = window.ewNovaTroca && window.ewNovaTroca();
     const erroEl = document.getElementById('npErro');
     if (!nomeProjeto){
       erroEl.textContent = window.__npMsg || 'Preencha o nome do projeto.';
@@ -3369,6 +3372,10 @@ function backupAlocadoEm(nome, parkId){
         throw new Error(resp && resp.error ? resp.error : 'erro desconhecido ao gravar o projeto');
       }
       p._row = resp.result ? resp.result.newRow : null;
+      if (trocaNP && trocaNP.id){ /* liga o card ao projeto original */
+        p.Cronograma = JSON.stringify({ v:1, troca: trocaNP.id });
+        await apiPost({ action:'updateCell', sheet:'RD_Parques', row:p._row, field:'Cronograma', value:p.Cronograma });
+      }
       for (let i = 1; i <= 3; i++){
         const respEq = await apiPost({ action:'addRow', sheet:'RD_Equipe', template:{ ParkID:p.ParkID, Ordem:i, Val1: tecnicos[i-1] || '', Val2:'', Val3:'' } });
         const respAp = await apiPost({ action:'addRow', sheet:'RD_Aprovados', template:{ ParkID:p.ParkID, Ordem:i, Nome:'', Placeholder:true } });
@@ -6399,7 +6406,7 @@ function backupAlocadoEm(nome, parkId){
 })();</script>
 <!-- RD-ABAS:FIM -->
 <!-- RD-CRONOGRAMA (03/12/2026, Robson): novo layout dos Blocos 2 e 3. Para desligar, remova esta linha. -->
-<script src="rdo-cronograma.js?v=20261218a"></script>
+<script src="rdo-cronograma.js?v=20261230a"></script>
 <script src="rdo-vagas-titular.js?v=20261229b"></script>
 <script src="rdo-trava-backup.js?v=20261229b"></script>
 <script src="rdo-substituir.js?v=20261230a"></script>
