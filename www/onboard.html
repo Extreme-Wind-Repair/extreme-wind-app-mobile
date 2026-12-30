@@ -755,7 +755,7 @@ function dirInfo(c){var m=mediaGeral(c.id),h='<div style="margin-top:6px;font-si
  if(m.g===null){var f=[];if(m.a===null)f.push('do RH');if(m.b===null)f.push('da técnica');h+='<span class="chip rs" style="white-space:normal">Sem média geral: falta a nota '+f.join(' e ')+'. Edite a entrevista para liberar o envio ao diretor.</span>'}
  else{h+='<b>Média geral '+nF(m.g)+'</b> (RH '+nF(m.a)+' · Técnica '+nF(m.b)+')';
   if(m.g<DIR_MIN)h+='<br><span class="chip rs" style="white-space:normal">Abaixo de 6,0: não vai para o diretor</span>';
-  else h+=c.dirEnv?'<br><span class="chip ok" style="white-space:normal">Resumo enviado ao diretor (WhatsApp) · '+String(c.dirEnv).slice(0,10)+'</span>':'<br><span class="chip at" style="white-space:normal">Aguardando envio do resumo ao diretor (WhatsApp)</span>'}
+  else h+=c.dirEnv?'<br><span class="chip ok" style="white-space:normal">Resumo enviado ao diretor (WhatsApp) · '+String(c.dirEnv).slice(0,10)+'</span>':'<br><span class="chip at" style="white-space:normal">Na lista do Resumo do Igor</span>'}
  return h+'</div>'}
 function notaMedia(n){var a=Object.keys(n).map(function(k){return n[k]});return a.length?Math.round(a.reduce(function(s,x){return s+x},0)/a.length*10)/10:null}
 function entAttr(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
