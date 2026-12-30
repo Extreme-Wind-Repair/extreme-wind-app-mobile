@@ -623,6 +623,12 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
   gcCarregar();
   setInterval(gcCarregar, GC_ATUALIZAR_MS);
   document.addEventListener('visibilitychange', gcCarregar);
+  /* 30/12: rele tambem no botao Atualizar, no foco e quando o quadro volta a tela (troca de aba dentro do portal). */
+  window.addEventListener('focus', gcCarregar);
+  (function(){ var b = document.getElementById('btnAtualizar'), c = document.getElementById('ganttCampo');
+    if (b) b.addEventListener('click', gcCarregar);
+    if (c && window.IntersectionObserver) new IntersectionObserver(function(l){ if (l[l.length-1].isIntersecting) gcCarregar(); }).observe(c);
+  })();
 })();
 </script>
 </div><!-- /GANTT_CAMPO -->
