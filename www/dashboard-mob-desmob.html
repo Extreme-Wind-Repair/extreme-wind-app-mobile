@@ -239,7 +239,7 @@ function painelConfirma(){
   ev.slice(0,40).forEach(function(e){
     var row=el('div');row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #9CC7E8';
     var nm=nomeDe(e.MAT)||('mat. '+e.MAT);
-    var tx=el('div',null,(e.TIPO_RH||'')+' · '+nm+' ('+e.MAT+') · '+(e.PROJETO||'')+(e.UF?' · '+e.UF:'')+' · '+(e.DATA_EFEITO||'')+(e.PERDIEM_EXTRA?' · per diem +'+e.PERDIEM_EXTRA+'%':''));tx.style.flex='1';row.appendChild(tx);
+    var tx=el('div',null,(e.TIPO_RH||'')+' · '+nm+' ('+e.MAT+') · '+(e.PROJETO||'')+(e.UF?' · '+e.UF:'')+' · efeito '+(e.DATA_EFEITO||'')+(e.CHEGADA?' · chegada em casa '+e.CHEGADA:'')+(e.PERDIEM_EXTRA?' · per diem +'+e.PERDIEM_EXTRA+'%':''));tx.style.flex='1';row.appendChild(tx);
     if(e.STATUS_RH==='CONFIRMADO'){row.appendChild(el('span','mut','Confirmado por '+(e.CONFIRMADO_POR||'')+' em '+(e.CONFIRMADO_EM||'')+' · aguarda RH'))}
     else if(vence(e)){
       if(D.podeConfirmar){var bt=el('button','btn','Confirmar');bt.addEventListener('click',function(){bt.disabled=true;EWAuth.post({action:'mobConfirmar',id:e.ID_EVENTO}).then(function(r){if(r&&r.ok){carregar();return}bt.disabled=false;var mm={NEGADO:'Só Robson, João Diniz ou Sandoval confirmam.',AINDA_NAO:'Ainda não chegou a data de efeito.',STATUS:'O status mudou. Atualize a página.',NAO_ENCONTRADO:'Registro não encontrado.',SESSAO:'Sessão expirada.'};msg.textContent=mm[r&&r.motivo]||'Não foi possível confirmar agora.'}).catch(function(){bt.disabled=false;msg.textContent='Não foi possível confirmar agora.'})});row.appendChild(bt)}
@@ -562,7 +562,7 @@ function modalEvento(tipo,p,mats,sai){
         if(!rr.remob)erro='Responda se '+nm+' será remobilizado.';
         else if(rr.remob==='MESMO'){if(!qi[0]||!qi[1])erro='Informe a saída de casa e a chegada no projeto de '+nm+'.';else if(qi[0]<=ch)erro='A saída de casa de '+nm+' precisa ser depois da chegada em casa.';else if(qi[1]<qi[0])erro='A chegada no projeto de '+nm+' não pode ser antes da saída de casa.'}
         else if(rr.remob==='NOVO'&&!rr.remobProj)erro='Escolha o projeto novo de '+nm+' (Bloco 3).';}
-      (x.out?itensOut:itens).push(Object.assign(x.it.remob(),{perdiem:x.it.perdiem(),convoca:cvv,mat:mat,plano:pl,chegada:isoParaBr(ch),origem:des?cidP:cd,destino:des?cd:cidP}));
+      (x.out?itensOut:itens).push(Object.assign(x.it.remob(),{perdiem:x.it.perdiem(),convoca:cvv,mat:mat,nome:(nomeDe(mat)||''),plano:pl,chegada:isoParaBr(ch),origem:des?cidP:cd,destino:des?cd:cidP}));
     });
     if(erro){res.textContent=erro;if(/data de saída/.test(erro)){inD.scrollIntoView({block:'center'});inD.focus()}return}
     var obs=inOb.value.trim();
@@ -573,7 +573,7 @@ function modalEvento(tipo,p,mats,sai){
       ok.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.',OBS_OBRIGATORIA:'Escreva a observação.',PROJETO:'Projeto não informado.'};
-        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',PARQUE:'parque não informado',CLIENTE:'cliente não informado',ORIGEM:'cidade de origem não informada',DESTINO:'cidade de destino não informada',MOTIVO:'motivo não informado',ENVIADO:'já enviado pelo RH',DIARIO:'evento no Diário há mais de 7 dias (cancelar não é permitido depois do Diário)',FECHADO:'mês já validado e fechado',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',REMOB:'remobilização inválida (confira as datas ou o projeto)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
+        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',PARQUE:'parque não informado',CLIENTE:'cliente não informado',NOME:'nome do técnico não encontrado (não está na lista de equipes)',ORIGEM:'cidade de origem não informada',DESTINO:'cidade de destino não informada',MOTIVO:'motivo não informado',ENVIADO:'já enviado pelo RH',DIARIO:'evento no Diário há mais de 7 dias (cancelar não é permitido depois do Diário)',FECHADO:'mês já validado e fechado',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',REMOB:'remobilização inválida (confira as datas ou o projeto)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
         res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
       res.textContent=r.simulacao?('Simulação: '+r.previa+' registro(s) validado(s), nada foi gravado.'):(r.gravados+' registro(s) gravado(s).');
       if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
