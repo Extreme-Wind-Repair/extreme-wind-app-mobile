@@ -2054,7 +2054,8 @@ EWAuth.validar().then(r=>{if(r)carregarOnb();else mostrarGate()});
    Contrato com o servidor: convocLista, convocEditar, convocConfirmar, convocCancelar (via EWAuth.post).
    Nenhuma regra, matrícula autorizada, token ou CPF fica aqui. Data de efeito, parque, UF e per diem vêm da logística e NÃO são editáveis. */
 var CVC={itens:[],rec:[],sel:null,carga:42,local:'Olinda'};
-var CVC_ESTL={PENDENTE_RH:'Aguardando você',CONFIRMADO_RH:'Confirmado · aguardando envio',CANCELADO:'Cancelado'};
+var CVC_ESTL={PENDENTE_RH:'Aguardando você',CONFIRMADO_RH:'Confirmado · aguardando envio',CANCELADO:'Cancelado',ENVIANDO:'Enviando…',ENVIADO_ZAPSIGN:'Enviando…',LINK_ENVIADO:'Link enviado · aguardando abrir',VISUALIZADO:'Abriu o link · aguardando assinar',ASSINADO:'Assinado',ERRO_WHATSAPP:'WhatsApp não enviado',ERRO_ENVIO:'Erro no envio'};
+var CVC_ESTC={ENVIANDO:'at',ENVIADO_ZAPSIGN:'at',LINK_ENVIADO:'at',VISUALIZADO:'at',ASSINADO:'ok',ERRO_WHATSAPP:'rs',ERRO_ENVIO:'rs'};
 var CVC_ERR={NEGADO:'Você não tem permissão para esta tela.',CAMPO_TRAVADO:'Esse campo vem da logística e não pode ser editado aqui. Cancele com motivo e peça a correção na Mob/Desmob.',UF_VAZIA:'UF vazia (parque no exterior?). Peça à logística para corrigir ou cancele com motivo.',DADOS_INCOMPLETOS:'Faltam dados da logística (parque, data ou matrícula).',NOME_INVALIDO:'Nome inválido. Use só letras, espaço, ponto, apóstrofo ou hífen (3 a 80).',DATA_INVALIDA:'Data de emissão inválida.',MOTIVO:'Informe o motivo do cancelamento (mínimo 5 letras).',ESTADO:'Este item já mudou de etapa. A lista foi atualizada.',NAO_ENCONTRADO:'Item não encontrado. A lista foi atualizada.',ERRO:'Erro no servidor. Tente de novo em instantes.',SEM_REDE:'Sem conexão com o servidor.',SESSAO:'Sessão vencida. Entre de novo.'};
 function cvcMsg(r){return CVC_ERR[r&&r.motivo]||'Não foi possível concluir. Tente de novo.'}
 function cvcPost(acao,d){return EWAuth.post(Object.assign({action:acao},d||{}))}
@@ -2095,17 +2096,18 @@ function cvcTexto(e,nome,emi,obs){
   :'Comunicamos ao Sr. <b>'+n+'</b> inscrito no CPF: '+cpf+' estamos desconvocando, no parque <b>'+p+'</b> localizado no <b>'+u+'</b> a partir da data <b>'+d+'</b>.';
  t+='<br><br>'+escH(cvcLocal(e))+', '+escH(cvcExt(emi));
  if(obs)t+='<br><br><i>Observação:</i> '+escH(obs);
- return t+'<br><br>[ ] SIM afirmo estar ciente e de acordo com a '+(cvcConv(e)?'convocação':'desconvocação')}
+ return t+'<br><br>[ ] SIM afirmo está ciente e de acordo com a '+(cvcConv(e)?'convocação':'desconvocação')}
 V.convoc=function(){setTimeout(cvcLista,0);
  return head('2 · Contratação','Convocação e desconvocação','Itens confirmados pela logística na Mob/Desmob. Confira o documento e confirme; depois o Chico envia à assinatura. Data, parque, UF e per diem vêm da logística.')
  +'<div id="cvcTop"></div><div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px"><div class="card"><div class="lab" id="cvcTC">Convocações pendentes</div><div id="cvcLC" style="margin-top:8px"><span style="color:var(--cinza);font-size:13px">Carregando…</span></div></div><div class="card"><div class="lab" id="cvcTD">Desconvocações pendentes</div><div id="cvcLD" style="margin-top:8px"><span style="color:var(--cinza);font-size:13px">Carregando…</span></div></div></div>'
+ +'<div class="card" style="margin-top:14px"><div class="lab" id="cvcTE">Enviados à assinatura</div><div id="cvcLE" style="margin-top:8px;overflow-x:auto"></div><small style="color:var(--cinza)">Atualiza sozinho a cada minuto. Situação vem do ZapSign: link enviado, abriu o link, assinado.</small></div>'
  +'<div class="card" style="margin-top:14px"><div class="lab">Cancelados recentemente</div><div id="cvcLR" style="margin-top:8px;overflow-x:auto"></div></div>'};
 function cvcVazio(t){return '<div style="border:2px dashed var(--borda,#cfd8e3);border-radius:12px;padding:20px;text-align:center;color:var(--cinza)">'+t+'</div>'}
 function cvcCard(e,i){
  return '<div style="border:1px solid #cfdde8;border-radius:12px;padding:12px;margin-bottom:10px"><div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start"><div><b>'+escH(e.nome_doc||e.nome)+'</b> <span style="color:var(--cinza)">· mat. '+escH(e.mat)+'</span><br><small>'+escH(e.parque)+' / '+escH(e.uf||'sem UF')+' · '+(cvcConv(e)?'início ':'fim ')+escH(e.data_efeito)+'</small>'+(cvcConv(e)?'<br><small>Per diem extra: <b>'+escH(cvcPerd(e))+'</b></small>':'')+'<br><small style="color:var(--cinza)">Logística: '+escH(e.confirmado_por||'—')+' · '+escH(e.confirmado_em||'')+'</small></div><div style="text-align:right"><span class="chip '+(e.estado==='CONFIRMADO_RH'?'ok':'at')+'">'+escH(CVC_ESTL[e.estado]||e.estado)+'</span><br><button class="btn" style="margin-top:8px" onclick="cvcAbrir('+i+')">Conferir</button></div></div></div>'}
 function cvcPostR(a,d){return cvcPost(a,d).then(function(r){if(r&&r.motivo==='SEM_REDE')return new Promise(function(ok){setTimeout(function(){ok(cvcPost(a,d))},2500)});return r})}
-function cvcLista(){var a=document.getElementById('cvcLC');if(!a)return;
- cvcPostR('convocSync',{}).then(function(s){CVC.syncErro=!(s&&s.ok&&s.sync&&!s.sync.erro);return cvcPostR('convocLista',{})}).then(function(r){a=document.getElementById('cvcLC');if(!a)return;
+function cvcLista(soLista){var a=document.getElementById('cvcLC');if(!a)return;
+ (soLista?Promise.resolve({ok:true,sync:{}}):cvcPostR('convocSync',{})).then(function(s){CVC.syncErro=!(s&&s.ok&&s.sync&&!s.sync.erro);return cvcPostR('convocLista',{})}).then(function(r){a=document.getElementById('cvcLC');if(!a)return;
   var d=document.getElementById('cvcLD'),rc=document.getElementById('cvcLR'),tp=document.getElementById('cvcTop');
   if(tp)tp.innerHTML=CVC.syncErro?'<div class="note" style="border-left:4px solid var(--alerta);margin-bottom:12px">Não consegui atualizar a partir da Mob/Desmob agora. Mostrando o último estado salvo; tento de novo em instantes.</div>':'';
   if(!r||!r.ok){var m=cvcMsg(r);a.textContent=m;d.textContent=m;return}
@@ -2113,7 +2115,10 @@ function cvcLista(){var a=document.getElementById('cvcLC');if(!a)return;
   var c='',x='',nc=0,nd=0;CVC.itens.forEach(function(e,i){if(cvcConv(e)){c+=cvcCard(e,i);nc++}else{x+=cvcCard(e,i);nd++}});
   a.innerHTML=c||cvcVazio('Nenhuma convocação pendente.');d.innerHTML=x||cvcVazio('Nenhuma desconvocação pendente.');
   document.getElementById('cvcTC').textContent='Convocações pendentes ('+nc+')';document.getElementById('cvcTD').textContent='Desconvocações pendentes ('+nd+')';
-  rc.innerHTML=CVC.rec.length?'<table><tr><th>Tipo</th><th>Técnico</th><th>Parque</th><th>Data</th><th>Motivo</th></tr>'+CVC.rec.map(function(e){return '<tr><td>'+(cvcConv(e)?'Convocação':'Desconvocação')+'</td><td>'+escH(e.nome)+'</td><td>'+escH(e.parque)+'</td><td>'+escH(e.data_efeito)+'</td><td>'+escH(e.motivo_cancel)+'</td></tr>'}).join('')+'</table>':cvcVazio('Nenhum cancelamento recente.')})}
+  rc.innerHTML=CVC.rec.length?'<table><tr><th>Tipo</th><th>Técnico</th><th>Parque</th><th>Data</th><th>Motivo</th></tr>'+CVC.rec.map(function(e){return '<tr><td>'+(cvcConv(e)?'Convocação':'Desconvocação')+'</td><td>'+escH(e.nome)+'</td><td>'+escH(e.parque)+'</td><td>'+escH(e.data_efeito)+'</td><td>'+escH(e.motivo_cancel)+'</td></tr>'}).join('')+'</table>':cvcVazio('Nenhum cancelamento recente.');
+  var ee=document.getElementById('cvcLE'),en=r.enviados||[];
+  if(ee)ee.innerHTML=en.length?'<table><tr><th>Tipo</th><th>Técnico</th><th>Parque</th><th>Data</th><th>Situação</th><th>Atualizado</th></tr>'+en.slice().reverse().map(function(e){return '<tr><td>'+(cvcConv(e)?'Convocação':'Desconvocação')+'</td><td>'+escH(e.nome_doc||e.nome)+'</td><td>'+escH(cvcParque(e.parque))+'</td><td>'+escH(e.data_efeito)+'</td><td><span class="chip '+(CVC_ESTC[e.estado]||'at')+'">'+escH(CVC_ESTL[e.estado]||e.estado)+'</span></td><td>'+escH(e.atualizado_em||'')+'</td></tr>'}).join('')+'</table>':cvcVazio('Nada enviado ainda.');
+  if(!CVC.tm){CVC.tm=setInterval(function(){if(!document.getElementById('cvcLE')){clearInterval(CVC.tm);CVC.tm=0;return}cvcLista(true)},60000)}})}
 function cvcAbrir(i){var e=CVC.itens[i];if(!e)return;CVC.sel=e;
  var sem=!e.uf;
  modal('<div class="lab">Conferência do documento</div><h3 class="m" style="color:var(--noite);margin:4px 0 8px">'+(cvcConv(e)?'Convocação':'Desconvocação')+'</h3>'
