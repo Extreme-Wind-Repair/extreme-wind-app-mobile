@@ -259,6 +259,8 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
   #ganttCampo .gc-pdf:hover{background:#055384;}
   #ganttCampo .gc-cab-pdf{display:none;}
   #ganttCampo thead.gc-thead-min{display:none;}
+  /* 31/12 (Robson): linha na virada de cada mes, do cabecalho ao rodape. */
+  #ganttCampo .gc-mi{border-left:2px solid #7FB2DA !important; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
   /* 30/12 (Robson): coluna mesclada por cliente/fabricante a esquerda, cada um com sua cor. */
   #ganttCampo td.gc-cli{padding:0; text-align:center; vertical-align:middle; overflow:hidden; border-right:1px solid var(--line); border-bottom:2px solid #06121d; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
   #ganttCampo td.gc-cli span{display:inline-block; writing-mode:vertical-rl; transform:rotate(180deg); font-size:10px; font-weight:800; line-height:1; white-space:nowrap;}
@@ -450,9 +452,12 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
     var fimMax = gcMaisSem(hojeSeg, 4);
     linhas.forEach(function(l){ var it0 = gcIntervalo(l, hojeSeg); if (it0 && it0.fim > fimMax) fimMax = it0.fim; });
     var semanas = [];
-    for (var i = -GC_SEMANAS_ANTES; gcMaisSem(hojeSeg, i) <= fimMax; i++) semanas.push(gcMaisSem(hojeSeg, i));
+    /* 31/12 (Robson): sempre pelo menos 6 meses na horizontal (mes atual + 5); mes da semana = mes da quinta-feira. */
+    var mesQui = function(seg){ var q = new Date(seg); q.setDate(q.getDate() + 3); return q.getFullYear() * 12 + q.getMonth(); };
+    var mesLim = mesQui(hojeSeg) + 5;
+    for (var i = -GC_SEMANAS_ANTES; gcMaisSem(hojeSeg, i) <= fimMax || mesQui(gcMaisSem(hojeSeg, i)) <= mesLim; i++) semanas.push(gcMaisSem(hojeSeg, i));
     var gcBox = document.getElementById('ganttCampo');
-    if (gcBox) gcBox.classList.toggle('gc-compacto', semanas.length > 20);
+    if (gcBox) gcBox.classList.toggle('gc-compacto', semanas.length > 34);
     linhas = linhas.slice().sort(gcOrdem);
     var GC_CORES = gcCores(linhas, hojeSeg);
 
@@ -484,14 +489,24 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
     /* mês da semana atual vira até 3 células (antes | semana atual | depois) para a borda passar sem cortar o número */
     var celMes = function(g, ini, cls, txt){
       var j = kHoje - ini;
-      if (kHoje < 0 || j < 0 || j >= g.n) return '<td class="' + cls + '" colspan="' + g.n + '">' + txt + '</td>';
+      var marca = function(h){ return ini > 0 ? h.replace('class="', 'class="gc-mi ') : h; };
+      if (kHoje < 0 || j < 0 || j >= g.n) return marca('<td class="' + cls + '" colspan="' + g.n + '">' + txt + '</td>');
       var antes = j, depois = g.n - j - 1, out = '';   // mês atual: a média do mês aparece nas semanas antes, na atual (borda laranja) e depois
       if (antes) out += '<td class="' + cls + '" colspan="' + antes + '">' + txt + '</td>';
       out += '<td class="' + cls + ' gc-hoje">' + txt + '</td>';
       if (depois) out += '<td class="' + cls + '" colspan="' + depois + '" style="border-left:0">' + txt + '</td>';
-      return out;
+      return marca(out);
     };
+    var vira = semanas.map(function(s, i){ return i > 0 && mesQui(s) !== mesQui(semanas[i-1]); });
     var faixaLinha = kHoje < 0 ? '' : faixa('calc(var(--gcfx) + ' + kHoje + ' * (100% - var(--gcfx)) / ' + semanas.length + ')', 'calc(var(--gcfx) + ' + (kHoje + 1) + ' * (100% - var(--gcfx)) / ' + semanas.length + ')');
+    (function(){
+      var pos = function(k){ return 'calc(var(--gcfx) + ' + k + ' * (100% - var(--gcfx)) / ' + semanas.length + ')'; };
+      var camadas = [];
+      vira.forEach(function(v, k){ if (v){ var a = pos(k); camadas.push('linear-gradient(90deg,transparent ' + a + ',#7FB2DA ' + a + ',#7FB2DA calc(' + a + ' + 2px),transparent calc(' + a + ' + 2px))'); } });
+      if (!camadas.length) return;
+      var extra = camadas.join(',');
+      faixaLinha = faixaLinha ? faixaLinha.replace('background-image:', 'background-image:' + extra + ',') : ' style="background-image:' + extra + ' !important;-webkit-print-color-adjust:exact;print-color-adjust:exact"';
+    })();
     var iniG = []; (function(){ var acc = 0; grupos.forEach(function(g){ iniG.push(acc); acc += g.n; }); })();
     var mediaMes = function(m, tipo){
       var y = Math.floor(m / 12), mo = m % 12, seg = gcSegunda(new Date(y, mo, 1)), vals = [];
@@ -506,20 +521,20 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
     /* colgroup: mesma largura de colunas nas duas tabelas (ativos | previstos) */
     var colg = '<colgroup><col style="width:28px"><col style="width:calc(var(--gcfx) - 28px)">' + semanas.map(function(){ return '<col>'; }).join('') + '</colgroup>';
     var h = '<table>' + colg + '<thead><tr class="gc-mesl"><th class="gc-fixa gc-mes" colspan="2" rowspan="2">Parque</th>';
-    grupos.forEach(function(g){ h += '<th class="gc-mes" colspan="' + g.n + '">' + MESES[g.m % 12] + '/' + String(Math.floor(g.m / 12)).slice(-2) + '</th>'; });
+    grupos.forEach(function(g, gi){ h += '<th class="gc-mes' + (gi ? ' gc-mi' : '') + '" colspan="' + g.n + '">' + MESES[g.m % 12] + '/' + String(Math.floor(g.m / 12)).slice(-2) + '</th>'; });
     h += '</tr><tr>';
-    semanas.forEach(function(s){
+    semanas.forEach(function(s, i){
       var hj = s.getTime() === hojeSeg.getTime();
-      h += '<th class="' + (hj ? 'gc-hoje' : '') + (s > hojeSeg ? '' : '') + '">W' + gcNumSem(s) + '<br>' + gcDd(s) + '</th>';
+      h += '<th class="' + (vira[i] ? 'gc-mi ' : '') + (hj ? 'gc-hoje' : '') + (s > hojeSeg ? '' : '') + '">W' + gcNumSem(s) + '<br>' + gcDd(s) + '</th>';
     });
     h += '</tr>';
     var cabMin = h.slice(h.indexOf('<thead>') + 7);   // só meses + semanas (cabeçalho da folha 2 do PDF, sem o painel)
     h += '<tr class="gc-ind"><td class="gc-fixa gc-indl" colspan="2">Total de equipes planejadas<small>frentes no plano na semana</small></td>';
-    semanas.forEach(function(s){ var hj = s.getTime() === hojeSeg.getTime(); h += '<td class="gc-indv' + (hj ? ' gc-hoje' : '') + '">' + plan(s).length + '</td>'; });
+    semanas.forEach(function(s, i){ var hj = s.getTime() === hojeSeg.getTime(); h += '<td class="' + (vira[i] ? 'gc-mi ' : '') + 'gc-indv' + (hj ? ' gc-hoje' : '') + '">' + plan(s).length + '</td>'; });
     h += '</tr><tr class="gc-ind"><td class="gc-fixa gc-indl" colspan="2">Total de equipes em andamento<small>planejadas sem Stop Work (fração dos dias)</small></td>';
-    semanas.forEach(function(s){
+    semanas.forEach(function(s, i){
       var hj = s.getTime() === hojeSeg.getTime(), rv = real(s), pv = plan(s).length;
-      h += '<td class="gc-indv' + (hj ? ' gc-hoje' : '') + (rv !== null && rv < pv - 0.001 ? ' gc-baixo' : '') + '">' + (s > hojeSeg ? '—' : (PAR ? fmt(rv) : '…')) + '</td>';
+      h += '<td class="' + (vira[i] ? 'gc-mi ' : '') + 'gc-indv' + (hj ? ' gc-hoje' : '') + (rv !== null && rv < pv - 0.001 ? ' gc-baixo' : '') + '">' + (s > hojeSeg ? '—' : (PAR ? fmt(rv) : '…')) + '</td>';
     });
     h += '</tr><tr class="gc-ind gc-med"><td class="gc-fixa gc-indl" colspan="2">Média do mês (planejado)<small>todas as semanas do mês</small></td>';
     grupos.forEach(function(g, gi){ h += celMes(g, iniG[gi], 'gc-indv', fmt(mediaMes(g.m, 'p'))); });
@@ -553,9 +568,9 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
       h += '<tr>' + cli + '<td class="gc-fixa"><div class="gc-nome" title="' + gcEsc(l.parque) + '">' + gcEsc(l.parque) + '</div>' +
            '<div class="gc-sub"><span class="gc-pill ' + etapa[0] + '">' + etapa[1] + '</span>' + gcEsc(fab) + ' · ' + datas + '</div></td>';
       var it = gcIntervalo(l, hojeSeg);
-      semanas.forEach(function(s){
-        var hj = s.getTime() === hojeSeg.getTime();
-        if (!it || s < it.ini || s > it.fim){ h += '<td class="gc-sem' + (hj ? ' gc-hoje' : '') + '"></td>'; return; }
+      semanas.forEach(function(s, i){
+        var hj = s.getTime() === hojeSeg.getTime(), mi = vira[i] ? 'gc-mi ' : '';
+        if (!it || s < it.ini || s > it.fim){ h += '<td class="' + mi + 'gc-sem' + (hj ? ' gc-hoje' : '') + '"></td>'; return; }
         var atual = gcEquipeEm(l, s), ant = gcEquipeEm(l, gcMaisSem(s, -1));
         var prox = gcMaisSem(s, 1) <= it.fim ? gcEquipeEm(l, gcMaisSem(s, 1)) : atual;
         var primeira = s.getTime() === it.ini.getTime(), ultima = s.getTime() === it.fim.getTime();
@@ -567,7 +582,7 @@ html.ew-dark #ganttCampo .gc-barra.prev{color:#0B1A26 !important}
         var dica = 'W' + gcNumSem(s) + ' — ' + atual.map(function(t){ return t.nome + (t.matricula ? ' (' + t.matricula + ')' : ''); }).join(', ');
         var prev = g === 1, fut = g === 0 && s > hojeSeg;
         var nmIni = atual.length && (primeira || s.getTime() === semanas[0].getTime() || !gcMesma(atual, ant));   // início de cada formação: no PDF o nome aparece só aqui e corre pelas semanas seguintes
-        h += '<td class="gc-sem' + (hj ? ' gc-hoje' : '') + '" title="' + gcEsc(dica) + '"><div class="gc-barra' + (primeira ? ' ini' : '') + (ultima ? ' fim' : '') + (nmIni ? ' gc-nm-ini' : '') +
+        h += '<td class="' + mi + 'gc-sem' + (hj ? ' gc-hoje' : '') + '" title="' + gcEsc(dica) + '"><div class="gc-barra' + (primeira ? ' ini' : '') + (ultima ? ' fim' : '') + (nmIni ? ' gc-nm-ini' : '') +
              (prev ? ' prev' : '') + (fut ? ' fut' : '') + '" style="--gc-cor:' + cor + '">' + nomes + '</div></td>';
       });
       h += '</tr>';
