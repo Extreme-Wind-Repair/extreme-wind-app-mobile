@@ -2077,12 +2077,12 @@ function cvcPaper(e,nome,emi,obs){
   +'<div style="text-align:right;padding:14px 6px 6px">'+escH(cvcLocal(e))+', '+escH(cvcExt(emi))+'.</div>'
   +'<div style="padding:18px 6px 0">SIM afirmo está ciente e de acordo com a '+(c?'convocação':'desconvocação')+'</div>'
   +'<div style="margin:6px 6px 0;height:54px;border-bottom:1px solid #1b2a3a;color:#8a99aa;font-size:11px;display:flex;align-items:flex-end;padding-bottom:2px">Assinatura do técnico (ZapSign)</div>'
-  +'<div style="padding:4px 6px"><b>'+escH(nome||e.nome)+'</b></div>'
+  +'<div style="padding:4px 6px"><b>'+((nome||e.nome)?escH(nome||e.nome):'<span style="color:#b3261e">[informe o nome abaixo]</span>')+'</b></div>'
   +'<div style="margin:14px 6px 0;font-size:11px;color:#6b7b8c">Rodapé de controle do modelo (elaborado/revisado) segue o INF original no envio.</div></div>'}
 function cvcPv(){var b=document.getElementById('cvcPv'),bt=document.getElementById('cvcPvB');if(!b||!CVC.sel)return;
- var ab=b.style.display==='none';b.style.display=ab?'block':'none';if(bt)bt.textContent=ab?'Ocultar pré-visualização':'Pré-visualizar documento';if(ab)cvcPrev()}
+ var ab=b.style.display==='none',t=document.getElementById('cvcDoc');b.style.display=ab?'block':'none';if(t)t.style.display=ab?'none':'block';if(bt)bt.textContent=ab?'Voltar ao texto':'Pré-visualizar documento';if(ab)cvcPrev()}
 function cvcTexto(e,nome,emi,obs){
- var n=escH(nome||e.nome),p=escH(cvcParque(e.parque)),u=escH(e.uf||'—'),d=escH(e.data_efeito),cpf='<i>(CPF do cadastro, inserido no envio)</i>';
+ var nm=nome||e.nome,n=nm?escH(nm):'<span style="color:#b3261e">[informe o nome abaixo]</span>',p=escH(cvcParque(e.parque)),u=escH(e.uf||'—'),d=escH(e.data_efeito),cpf='<i>(CPF do cadastro, inserido no envio)</i>';
  var t=cvcConv(e)
   ?'Comunicamos <b>'+n+'</b> inscrito no CPF: '+cpf+', que foi convocado para a realização do trabalho pela empresa Extreme Wind inscrita no CNPJ: 43.488.649/0001-06 iniciando a convocação no dia <b>'+d+'</b>, o serviço será realizado no parque <b>'+p+'</b> localizado no <b>'+u+'</b>, com carga horária de <b>'+CVC.carga+'</b> horas semanais, preferencialmente de segunda-feira a sábado, no período diurno, a depender da necessidade do contratante.'
   :'Comunicamos ao Sr. <b>'+n+'</b> inscrito no CPF: '+cpf+' estamos desconvocando, no parque <b>'+p+'</b> localizado no <b>'+u+'</b> a partir da data <b>'+d+'</b>.';
@@ -2112,10 +2112,11 @@ function cvcAbrir(i){var e=CVC.itens[i];if(!e)return;CVC.sel=e;
  modal('<div class="lab">Conferência do documento</div><h3 class="m" style="color:var(--noite);margin:4px 0 8px">'+(cvcConv(e)?'Convocação':'Desconvocação')+'</h3>'
   +(sem?'<div class="note" style="border-left:4px solid var(--alerta);margin:8px 0">UF vazia (parque no exterior?). Não dá para confirmar. Peça à logística para corrigir ou cancele com motivo.</div>':'')
   +'<div id="cvcDoc" style="border:1px solid #cfdde8;border-radius:12px;background:#fff;color:#1b2a3a;padding:14px;font-size:14px;line-height:1.5"></div>'
-  +'<div id="cvcPv" style="display:none;border:1px solid #cfdde8;border-radius:12px;background:#fff;color:#1b2a3a;padding:16px;margin-top:10px;max-height:60vh;overflow:auto"></div>'
+  +'<div id="cvcPv" style="display:none;border:1px solid #cfdde8;border-radius:12px;background:#fff;color:#1b2a3a;padding:16px"></div>'
   +'<div class="note" style="margin:10px 0"><small>'+(cvcConv(e)?'Data de início':'Data da desconvocação (chegada em casa)')+', parque, UF e per diem vêm da logística (não editáveis). Local de emissão: '+escH(cvcLocal(e))+(cvcConv(e)?' · carga horária: '+CVC.carga+' h':'')+'.</small></div>'
+  +'<details id="cvcAj" style="margin-top:8px"'+((e.nome_doc||e.nome)?'':' open')+'><summary style="cursor:pointer;font-size:13px;opacity:.85">Ajustar nome, data ou observação (opcional)</summary>'
   +'<div class="form" style="margin-top:6px"><div><label for="cvN">Nome no documento (grafia)</label><input id="cvN" autocomplete="off" maxlength="80"></div><div><label for="cvE">Data de emissão (vazio = data da confirmação)</label><input id="cvE" type="date"></div></div>'
-  +'<div class="form" style="margin-top:8px;grid-template-columns:1fr"><div><label for="cvO">Observação (opcional)</label><input id="cvO" autocomplete="off" maxlength="300"></div></div>'
+  +'<div class="form" style="margin-top:8px;grid-template-columns:1fr"><div><label for="cvO">Observação (opcional)</label><input id="cvO" autocomplete="off" maxlength="300"></div></div></details>'
   +'<div id="cvcMe" class="note" style="display:none;margin:10px 0"></div>'
   +'<div id="cvcCx" style="display:none;margin-top:10px"><label for="cvM">Motivo do cancelamento</label><input id="cvM" autocomplete="off" maxlength="200" style="width:100%"><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" onclick="document.getElementById(\'cvcCx\').style.display=\'none\'">Voltar</button><button class="btn" id="cvcCxB" onclick="cvcCancelar()">Cancelar este item</button></div></div>'
   +'<div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn sec" id="cvcPvB" onclick="cvcPv()">Pré-visualizar documento</button><button class="btn sec" onclick="fecha()">Fechar</button><button class="btn sec" onclick="document.getElementById(\'cvcCx\').style.display=\'block\';document.getElementById(\'cvM\').focus()">Cancelar item…</button><button class="btn sec" id="cvcSv" onclick="cvcSalvar()">Salvar edição</button><button class="btn" id="cvcOk" onclick="cvcConfirmar()"'+(sem?' disabled':'')+'>Confirmar</button></div>');
@@ -2134,6 +2135,7 @@ function cvcSalvar(depois){if(!CVC.sel)return;cvcErro('');cvcTrava(true);
   if(!r||!r.ok){cvcErro(cvcMsg(r));if(r&&(r.motivo==='ESTADO'||r.motivo==='NAO_ENCONTRADO')){fecha();cvcLista()}return}
   CVC.sel=r.item;if(typeof depois==='function')depois();else{fecha();aviso('Edição salva.');cvcLista()}})}
 function cvcConfirmar(){if(!CVC.sel)return;
+ if(document.getElementById('cvN').value.trim().length<3){cvcErro('Informe o nome completo no campo "Nome no documento" antes de confirmar.');return}
  cvcSalvar(function(){cvcTrava(true);cvcPost('convocConfirmar',{id:CVC.sel.id}).then(function(r){cvcTrava(false);
   if(!r||!r.ok){cvcErro(cvcMsg(r));return}
   fecha();aviso('Confirmado. O Chico envia à assinatura.');cvcLista()})})}
