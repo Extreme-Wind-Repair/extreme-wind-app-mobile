@@ -190,6 +190,7 @@ function redesenhaLista(){
 
 function pendDes(x){return (D.eventos||[]).filter(function(ev){return String(ev.MAT)===String(x.mat)&&ev.TIPO==='DESMOB'&&!ev.DIARIO_EM})[0]||null}
 function blocoProjeto(p,ativo){
+  if(ativo&&p.tecnicos.length&&p.tecnicos.every(function(t){return pendDes(t)})){var oc=el('div');oc.style.display='none';return oc}
   var box=el('div','proj'),h=el('div','proj-h');
   h.appendChild(el('h3',null,p.nome||'(sem nome)'));
   h.appendChild(el('span','tag',ufTxt(p)));
@@ -223,13 +224,12 @@ function prog(e){if(e.TIPO==='CANCEL')return false;var d=dtBr(e.DATA),h=new Date
 function nomeDe(mat){var n='';D.parques.forEach(function(p){p.tecnicos.forEach(function(t){if(String(t.mat)===String(mat))n=(t.mat?t.mat+' · ':'')+t.nome})});return n}
 function fluxoRH(e){var s=String(e.STATUS_RH||'');if(e.TIPO==='CANCEL'||s==='CANCELADO')return 'Cancelado';if(s==='AGUARDANDO')return 'Aguarda logística';if(s==='CONFIRMADO')return 'Confirmado'+(e.CONFIRMADO_POR?' ('+e.CONFIRMADO_POR+')':'')+' · aguarda RH';if(s==='ENVIADO')return 'Enviado pelo RH';return '—'}
 function painelConfirma(){
-  var ev=(D.eventos||[]).filter(function(e){return e.TIPO!=='CANCEL'&&(e.STATUS_RH==='AGUARDANDO'||e.STATUS_RH==='CONFIRMADO')});
+  var ev=(D.eventos||[]).filter(function(e){if(e.TIPO==='CANCEL')return false;if(e.STATUS_RH==='CONFIRMADO')return true;var d=dtBr(e.DATA_EFEITO);return e.STATUS_RH==='AGUARDANDO'&&!!d&&d<new Date()});
   if(!ev.length)return null;
   var h0=new Date();h0.setHours(0,0,0,0);
   function vence(e){var d=dtBr(e.DATA_EFEITO);return !!d&&d<=new Date()}
   ev.sort(function(a,b){return (dtBr(a.DATA_EFEITO)||0)-(dtBr(b.DATA_EFEITO)||0)});
   var nDue=ev.filter(function(e){return e.STATUS_RH==='AGUARDANDO'&&vence(e)}).length;
-  if(!nDue)return null;
   var box=el('div');box.style.cssText='background:#E1EEF6;border:1px solid #9CC7E8;border-radius:10px;padding:14px;margin-bottom:14px';box.className='pc';
   box.appendChild(el('h3',null,'Confirmações da logística'));
   var sub=el('div','mut',nDue?(nDue+' para confirmar hoje ou em atraso. Um de Robson, João Diniz ou Sandoval confirma e o item segue para o RH.'):'Nada para confirmar hoje. Itens programados aparecem na data de efeito.');
@@ -252,7 +252,7 @@ function tabelaEventos(){
   var todos=(D.eventos||[]).slice();
   function isoBr(x){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(x||''));return m?m[3]+'/'+m[2]+'/'+m[1]:String(x||'')}
   function pendConf(e){return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&!prog(e)&&!e.CONFIRMADO_EM&&!e.DIARIO_EM&&!e.STATUS_RH}
-  function rhPend(e){return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&(e.STATUS_RH==='AGUARDANDO'||e.STATUS_RH==='CONFIRMADO')&&!e.DIARIO_EM}
+  function rhPend(e){var d=dtBr(e.DATA_EFEITO);return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&e.STATUS_RH==='AGUARDANDO'&&!e.DIARIO_EM&&!!d&&d>=new Date(new Date().setHours(24,0,0,0))}
   var hj=new Date();hj.setHours(0,0,0,0);
   var rem=[];todos.forEach(function(e){if(e.TIPO==='DESMOB'&&String(e.REMOB||'').toUpperCase()==='MESMO'){var rb=isoBr(e.REMOB_RETORNO),dr=dtBr(rb);if(dr&&dr>hj)rem.push({TIPO:'MOB',DATA:rb,MAT:e.MAT,NOME:e.NOME,PROJETO:e.REMOB_PROJETO||e.PROJETO,MOTIVO:'Retorno programado (remobilização)',CHEGADA:'',_orig:e})}});
   var pc=todos.filter(function(e){return pendConf(e)||rhPend(e)}).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
