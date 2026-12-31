@@ -80,7 +80,7 @@ var CSS='#ganttTec{margin-bottom:20px;padding:16px 16px 12px;color:var(--text)}#
 '#ganttTec .gt-t{position:relative;height:34px}#ganttTec .gt-b{position:absolute;top:7px;height:20px;border-radius:4px;overflow:hidden;white-space:nowrap;font-size:10px;font-weight:700;line-height:20px;padding:0 4px;box-sizing:border-box;background:#1C8CE8;color:#fff}'+
 '#ganttTec .gt-b.prev{background:#9CC7E8;color:#0B1A26}#ganttTec .gt-b.venc{background:#C0392B;color:#fff}#ganttTec .gt-h{position:absolute;top:0;bottom:0;width:2px;background:#F28C28}#ganttTec .gt-d td{padding:8px 10px;font-size:12px}'+
 '#ganttTec .gt-g{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px}#ganttTec .gt-g>span{font-size:10.5px;color:var(--muted);width:112px}'+
-'#ganttTec button{cursor:pointer;border-radius:16px;padding:4px 11px;font-size:11.5px}#ganttTec button.on{background:#F28C28;border-color:#F28C28;color:#fff;font-weight:700}';
+'#ganttTec button{cursor:pointer;border-radius:16px;padding:4px 11px;font-size:11.5px}#ganttTec button.on{background:#F28C28 !important;border-color:#F28C28 !important;color:#fff !important;font-weight:700}';
 
 function caixa(){
  var c=$('ganttTec');if(c)return c;
