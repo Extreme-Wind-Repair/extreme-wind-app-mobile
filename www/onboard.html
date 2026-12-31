@@ -2054,14 +2054,18 @@ EWAuth.validar().then(r=>{if(r)carregarOnb();else mostrarGate()});
    Contrato com o servidor: convocLista, convocEditar, convocConfirmar, convocCancelar (via EWAuth.post).
    Nenhuma regra, matrícula autorizada, token ou CPF fica aqui. Data de efeito, parque, UF e per diem vêm da logística e NÃO são editáveis. */
 var CVC={itens:[],rec:[],sel:null,carga:42,local:'Olinda'};
-var CVC_ESTL={PENDENTE_RH:'Aguardando você',CONFIRMADO_RH:'Confirmado · aguardando envio',CANCELADO:'Cancelado',ENVIANDO:'Enviando…',ENVIADO_ZAPSIGN:'Enviando…',LINK_ENVIADO:'Link enviado · aguardando abrir',VISUALIZADO:'Abriu o link · aguardando assinar',ASSINADO:'Assinado',ERRO_WHATSAPP:'WhatsApp não enviado',ERRO_ENVIO:'Erro no envio'};
-var CVC_ESTC={ENVIANDO:'at',ENVIADO_ZAPSIGN:'at',LINK_ENVIADO:'at',VISUALIZADO:'at',ASSINADO:'ok',ERRO_WHATSAPP:'rs',ERRO_ENVIO:'rs'};
+var CVC_ESTL={PENDENTE_RH:'Aguardando você',CONFIRMADO_RH:'Confirmado · aguardando envio',CANCELADO:'Cancelado',ENVIANDO:'Enviando…',ENVIADO_ZAPSIGN:'Enviando…',LINK_ENVIADO:'Link enviado · aguardando abrir',VISUALIZADO:'Abriu o link · aguardando assinar',ASSINADO:'Assinado · salvando…',SALVO_DROPBOX:'Concluído · salvo no Dropbox',SALVO_DROPBOX_SEMPASTA:'Salvo no Dropbox · fora da pasta do ZapSign',ERRO_DROPBOX:'Erro ao salvar no Dropbox',ERRO_WHATSAPP:'WhatsApp não enviado',ERRO_ENVIO:'Erro no envio'};
+var CVC_ESTC={ENVIANDO:'at',ENVIADO_ZAPSIGN:'at',LINK_ENVIADO:'at',VISUALIZADO:'at',ASSINADO:'at',SALVO_DROPBOX:'ok',SALVO_DROPBOX_SEMPASTA:'ok',ERRO_DROPBOX:'rs',ERRO_WHATSAPP:'rs',ERRO_ENVIO:'rs'};
 /* Etapas do envio: Confirmado > Enviado ao WhatsApp > Abriu o link > Assinado. Concluída = verde, em andamento = amarelo, a fazer = cinza, erro = vermelho. */
-function cvcEtapas(e){var s=e.estado,n=({ENVIANDO:1,ENVIADO_ZAPSIGN:1,LINK_ENVIADO:2,VISUALIZADO:3,ASSINADO:4})[s],er=/^ERRO/.test(s),L=['Confirmado','Enviado ao WhatsApp','Abriu o link','Assinado'],h='';
- if(er)n=1;if(n==null)n=1;
- L.forEach(function(t,i){var c,m;if(i<n){c='ok';m='✓ '}else if(i===n){c=er?'rs':'at';m=er?'✕ ':'… '}else{c='lk';m=''}
+function cvcEtapas(e){var s=e.estado,N=({ENVIANDO:1,ENVIADO_ZAPSIGN:1,LINK_ENVIADO:2,VISUALIZADO:3,ASSINADO:4})[s],L=['Confirmado','Enviado ao WhatsApp','Abriu o link','Assinado','Pasta no ZapSign','Salvo no Dropbox'],C,msg='',h='';
+ if(s==='SALVO_DROPBOX')C=['ok','ok','ok','ok','ok','ok'];
+ else if(s==='SALVO_DROPBOX_SEMPASTA'){C=['ok','ok','ok','ok','rs','ok'];msg='Salvo no Dropbox, mas o documento ficou fora da pasta do ZapSign.'}
+ else if(s==='ERRO_DROPBOX'){C=['ok','ok','ok','ok','lk','rs'];msg='Não foi possível salvar no Dropbox (tenta de novo sozinho a cada minuto).'}
+ else if(/^ERRO/.test(s)){C=['ok','rs','lk','lk','lk','lk'];msg=CVC_ESTL[s]||s}
+ else{var n=N==null?1:N;C=L.map(function(t,i){return i<n?'ok':(i===n?'at':'lk')})}
+ L.forEach(function(t,i){var c=C[i],m=c==='ok'?'✓ ':c==='rs'?'✕ ':c==='at'?'… ':'';
   h+=(i?'<span style="opacity:.5;margin:0 3px">›</span>':'')+'<span class="chip '+c+'" style="white-space:nowrap;padding:5px 10px;font-weight:700">'+m+escH(t)+'</span>'});
- if(er)h+='<div style="flex-basis:100%;font-size:12px;margin-top:4px;color:#ff8a80">'+escH(CVC_ESTL[s]||s)+'</div>';
+ if(msg)h+='<div style="flex-basis:100%;font-size:12px;margin-top:4px;color:#ff8a80">'+escH(msg)+'</div>';
  return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px">'+h+'</div>'}
 var CVC_ERR={NEGADO:'Você não tem permissão para esta tela.',CAMPO_TRAVADO:'Esse campo vem da logística e não pode ser editado aqui. Cancele com motivo e peça a correção na Mob/Desmob.',UF_VAZIA:'UF vazia (parque no exterior?). Peça à logística para corrigir ou cancele com motivo.',DADOS_INCOMPLETOS:'Faltam dados da logística (parque, data ou matrícula).',NOME_INVALIDO:'Nome inválido. Use só letras, espaço, ponto, apóstrofo ou hífen (3 a 80).',DATA_INVALIDA:'Data de emissão inválida.',MOTIVO:'Informe o motivo do cancelamento (mínimo 5 letras).',ESTADO:'Este item já mudou de etapa. A lista foi atualizada.',NAO_ENCONTRADO:'Item não encontrado. A lista foi atualizada.',ERRO:'Erro no servidor. Tente de novo em instantes.',SEM_REDE:'Sem conexão com o servidor.',SESSAO:'Sessão vencida. Entre de novo.'};
 function cvcMsg(r){return CVC_ERR[r&&r.motivo]||'Não foi possível concluir. Tente de novo.'}
