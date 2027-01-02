@@ -513,7 +513,7 @@ function linhaTec(nome,t,des,getSaida){
   }
   function temDom(){var a=getSaida(),b=inCh.value;if(!a||!b||b<a)return false;var x=new Date(a+'T00:00:00'),y=new Date(b+'T00:00:00');for(;x<=y;x.setDate(x.getDate()+1))if(x.getDay()===0)return true;return false}
   function pdAtualiza(){if(des||ind)return;pdb.style.display=(cvSel==='SIM')?'block':'none';var dom=temDom();if(pdSel==='100'&&!dom)pdSel='';Object.keys(pdBt).forEach(function(k){pdBt[k].classList.toggle('on',k===pdSel)});if(pdBt['100'])pdBt['100'].style.opacity=dom?'1':'.45'}
-  var rmSel=String((t&&t.remob)||''),rmb=el('div'),rmBt={},rmMsg=el('div','mut',''),rmIn=el('div'),inRs=el('input'),inRr=el('input'),selRp=el('select');
+  var rmSel=String((t&&t.remob)||''),rmb=el('div'),rmBt={},rmMsg=el('div','mut',''),rmIn=el('div'),inRs=el('input'),inRr=el('input'),selRp=el('select'),rmPl={},inRd=el('input');
   rmb.style.display='none';
   if(des){
     rmb.appendChild(el('label',null,'Será remobilizado?'));
@@ -523,21 +523,26 @@ function linhaTec(nome,t,des,getSaida){
     inRs.type='date';inRr.type='date';inRs.value=(t&&t.remobSaida)||'';inRr.value=(t&&t.remobRetorno)||'';
     rmIn.appendChild(el('label',null,'Saída de casa (programada)'));rmIn.appendChild(inRs);
     rmIn.appendChild(el('label',null,'Chegada no projeto (programada)'));rmIn.appendChild(inRr);
+    rmIn.appendChild(el('label',null,'Plano de viagem de ida (pode marcar mais de um)'));
+    var rmPr=el('div','plcs');PLANOS.forEach(function(pl){var b=el('button','plc',pl);b.type='button';b.addEventListener('click',function(){if(rmPl[pl]){delete rmPl[pl];b.classList.remove('on')}else{rmPl[pl]=1;b.classList.add('on')}});rmPr.appendChild(b)});rmIn.appendChild(rmPr);
+    rmIn.appendChild(el('label',null,'Destino da viagem (cidade do projeto)'));inRd.type='text';inRd.placeholder='Ex.: CIDADE/UF';inRd.value=(t&&t.remobDestino)||'';rmIn.appendChild(inRd);
     rmIn.appendChild(el('div','mut','O BDH conta só os dias úteis em casa: termina no dia útil anterior à saída. Os dias de viagem não contam.'));
     rmb.appendChild(rmIn);
-    selRp.appendChild(new Option('Escolha o projeto (Bloco 3)',''));
-    D.parques.filter(function(q){return q.bloco==='b3'}).forEach(function(q){selRp.appendChild(new Option(q.nome,q.nome))});
-    selRp.value=(t&&t.remobProj)||'';rmb.appendChild(selRp);
+    selRp.appendChild(new Option('Escolha o projeto',''));
+    [['b1','Bloco 1 · em atividade'],['b2','Bloco 2 · próximos'],['b3','Bloco 3 · previstos']].forEach(function(g){var ls=D.parques.filter(function(q){return q.bloco===g[0]});if(!ls.length)return;var og=document.createElement('optgroup');og.label=g[1];ls.forEach(function(q){og.appendChild(new Option(q.nome,q.nome))});selRp.appendChild(og)});
+    selRp.value=(t&&t.remobProj)||'';rmb.insertBefore(selRp,rmIn);
+    selRp.addEventListener('change',function(){var q=D.parques.filter(function(x){return x.nome===selRp.value})[0];if(q)inRd.value=cid(q.cidade,q.estado)});
+    if(!inRd.value&&window.__remobCid)inRd.value=window.__remobCid;
   }
-  function rmAtualiza(){if(!des)return;var seg=(ind||cvSel==='NAO'||cvSel==='AUTO');rmb.style.display=seg?'block':'none';if(!seg)rmSel='';Object.keys(rmBt).forEach(function(k){rmBt[k].classList.toggle('on',k===rmSel)});rmIn.style.display=rmSel==='MESMO'?'block':'none';selRp.style.display=rmSel==='NOVO'?'block':'none'}
+  function rmAtualiza(){if(!des)return;var seg=(ind||cvSel==='NAO'||cvSel==='AUTO');rmb.style.display=seg?'block':'none';if(!seg)rmSel='';Object.keys(rmBt).forEach(function(k){rmBt[k].classList.toggle('on',k===rmSel)});rmIn.style.display=(rmSel==='MESMO'||rmSel==='NOVO')?'block':'none';selRp.style.display=rmSel==='NOVO'?'block':'none'}
   box.appendChild(cvb);box.appendChild(pdb);pdAtualiza();box.appendChild(rmb);rmAtualiza();
   function tempo(){var n=difDias(getSaida(),inCh.value);lt.textContent=n===null?'':(n<0?'chegada antes da saída':(n===0?'mesmo dia':n+' dia(s) de viagem'))}
   inCh.addEventListener('change',function(){tempo();pdAtualiza()});
-  return {ind:ind,contato:function(){var o={};if(semTel&&inTel.value.trim())o.telefone=inTel.value.trim();if(semEnd&&inRua.value.trim()){o.endereco=inRua.value.trim();o.bairro=inBai.value.trim();o.cep=inCep.value.trim();o.municipio=inCid.value.trim()}return o},convoca:function(){return ind?'':cvSel},box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:function(){tempo();pdAtualiza()},perdiem:function(){return (cvSel==='SIM'&&!ind&&!des)?pdSel:''},remob:function(){return des?{remob:rmSel,remobSaida:inRs.value?isoParaBr(inRs.value):'',remobRetorno:inRr.value?isoParaBr(inRr.value):'',remobProj:selRp.value}:{}},remobIso:function(){return [inRs.value,inRr.value]},
+  return {ind:ind,contato:function(){var o={};if(semTel&&inTel.value.trim())o.telefone=inTel.value.trim();if(semEnd&&inRua.value.trim()){o.endereco=inRua.value.trim();o.bairro=inBai.value.trim();o.cep=inCep.value.trim();o.municipio=inCid.value.trim()}return o},convoca:function(){return ind?'':cvSel},box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:function(){tempo();pdAtualiza()},perdiem:function(){return (cvSel==='SIM'&&!ind&&!des)?pdSel:''},remob:function(){return des?{remob:rmSel,remobSaida:inRs.value?isoParaBr(inRs.value):'',remobRetorno:inRr.value?isoParaBr(inRr.value):'',remobProj:selRp.value,remobPlano:PLANOS.filter(function(x){return rmPl[x]}).join(' + ').toUpperCase(),remobDestino:inRd.value.trim()}:{}},remobIso:function(){return [inRs.value,inRr.value]},
     plano:function(){return PLANOS.filter(function(x){return sel[x]}).join(' + ').toUpperCase()},
     setPlano:function(o){Object.keys(sel).forEach(function(k){delete sel[k]});plcs.querySelectorAll('.plc').forEach(function(x){var on=!!o[x.textContent];x.classList.toggle('on',on);if(on)sel[x.textContent]=1})}};
 }
-function modalEvento(tipo,p,mats,sai){
+function modalEvento(tipo,p,mats,sai){window.__remobCid=cid(p.cidade,p.estado);
   var c=document.getElementById('mdlCard');c.textContent='';c.className='card wide';
   var des=tipo==='DESMOB',escopo=(sai||(mats&&mats.length===1&&p.tecnicos.length>1))?'INDIVIDUAL':'EQUIPE';
   c.appendChild(el('h3',null,(des?(escopo==='INDIVIDUAL'?'Desmobilizar técnico':'Desmobilizar equipe'):(sai?'Mobilizar substituto':'Mobilizar equipe'))+' · '+p.nome));
@@ -587,12 +592,13 @@ function modalEvento(tipo,p,mats,sai){
       if(!x.it.ind&&!cvv&&!erro)erro='Responda se vai '+(des?'desconvocar':'convocar')+' '+nm+'.';
       if(des&&!erro&&(x.it.ind||cvv==='NAO')){var rr=x.it.remob(),qi=x.it.remobIso();
         if(!rr.remob)erro='Responda se '+nm+' será remobilizado.';
-        else if(rr.remob==='MESMO'){if(!qi[0]||!qi[1])erro='Informe a saída de casa e a chegada no projeto de '+nm+'.';else if(qi[0]<=ch)erro='A saída de casa de '+nm+' precisa ser depois da chegada em casa.';else if(qi[1]<qi[0])erro='A chegada no projeto de '+nm+' não pode ser antes da saída de casa.'}
-        else if(rr.remob==='NOVO'&&!rr.remobProj)erro='Escolha o projeto novo de '+nm+' (Bloco 3).';}
+        else if(rr.remob==='NOVO'&&!rr.remobProj)erro='Escolha o projeto novo de '+nm+'.';
+        else if(rr.remob==='MESMO'||rr.remob==='NOVO'){if(!qi[0]||!qi[1])erro='Informe a saída de casa e a chegada no projeto de '+nm+'.';else if(qi[0]<=ch)erro='A saída de casa de '+nm+' precisa ser depois da chegada em casa.';else if(qi[1]<qi[0])erro='A chegada no projeto de '+nm+' não pode ser antes da saída de casa.';else if(!rr.remobPlano)erro='Falta o plano de viagem de ida de '+nm+'.';else if(!rr.remobDestino)erro='Falta o destino da viagem de '+nm+'.'}}
       (x.out?itensOut:itens).push(Object.assign(x.it.remob(),x.it.contato(),{perdiem:x.it.perdiem(),convoca:cvv,mat:mat,nome:(nomeDe(mat)||''),plano:pl,chegada:isoParaBr(ch),data:((x.sd&&x.sd.value&&x.sd.value!==inD.value)?isoParaBr(x.sd.value):''),origem:des?cidP:cd,destino:des?cd:cidP}));
     });
     if(erro){res.textContent=erro;if(/data de saída/.test(erro)){inD.scrollIntoView({block:'center'});inD.focus()}return}
     var obs=inOb.value.trim();
+    if(tipo==='DESMOB'){var vg=itens.concat(itensOut).filter(function(i){return i.remob==='MESMO'||i.remob==='NOVO'}).map(function(i){return 'Viagem programada de ida ('+(i.nome||i.mat)+'): saída de casa '+i.remobSaida+', chegada no projeto '+i.remobRetorno+(i.remob==='NOVO'?' ('+i.remobProj+')':'')+', '+i.remobPlano+', '+(i.destino||'')+' → '+i.remobDestino+'.'});if(vg.length)obs=(obs?obs+' ':'')+vg.join(' ')}
     if(sai)obs='Substitui mat. '+sai.mat+'. '+obs;
     ok.disabled=true;res.textContent='Enviando…';
     var envia=function(o){if(!sai)return EWAuth.post(o);var sub=String(inM.value||'').replace(/\D/g,'');var out=Object.assign({},o,{tipo:'DESMOB',itens:itensOut,escopo:'INDIVIDUAL',obs:'Saída por substituição (substituto mat. '+sub+'). '+inOb.value.trim()});return EWAuth.post(out).then(function(r0){if(!r0||!r0.ok||r0.simulacao)return r0;return EWAuth.post(o).then(function(r1){if(r1&&r1.ok&&!r1.simulacao)r1.gravados=(r1.gravados||0)+(r0.gravados||0);return r1})})};
