@@ -273,7 +273,7 @@ function tabelaEventos(){
   function pendConf(e){return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&!prog(e)&&!e.CONFIRMADO_EM&&!e.DIARIO_EM&&!e.STATUS_RH}
   function rhPend(e){var d=dtBr(e.DATA_EFEITO);return (e.TIPO==='MOB'||e.TIPO==='DESMOB')&&e.STATUS_RH==='AGUARDANDO'&&!e.DIARIO_EM&&!!d&&d>=new Date(new Date().setHours(24,0,0,0))}
   var hj=new Date();hj.setHours(0,0,0,0);
-  var rem=[];todos.forEach(function(e){if(e.TIPO==='DESMOB'&&String(e.REMOB||'').toUpperCase()==='MESMO'){var rb=isoBr(e.REMOB_RETORNO),dr=dtBr(rb);if(dr&&dr>hj)rem.push({TIPO:'MOB',DATA:rb,MAT:e.MAT,NOME:e.NOME,PROJETO:e.REMOB_PROJETO||e.PROJETO,MOTIVO:'Retorno programado (remobilização)',CHEGADA:'',_orig:e})}});
+  var rem=[];todos.forEach(function(e){if(e.TIPO==='DESMOB'&&/^(MESMO|NOVO)$/.test(String(e.REMOB||'').toUpperCase())){var rb=isoBr(e.REMOB_RETORNO),dr=dtBr(rb);if(dr&&dr>hj)rem.push({TIPO:'MOB',DATA:rb,MAT:e.MAT,NOME:e.NOME,PROJETO:e.REMOB_PROJETO||e.PROJETO,MOTIVO:'Retorno programado (remobilização)',CHEGADA:'',_orig:e})}});
   var pc=todos.filter(function(e){return pendConf(e)||rhPend(e)}).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
   var pg=todos.filter(prog).concat(rem).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
   var idPg={};pg.forEach(function(e){if(e.ID_EVENTO)idPg[e.ID_EVENTO]=1});pc=pc.filter(function(e){return !(e.ID_EVENTO&&idPg[e.ID_EVENTO])});
