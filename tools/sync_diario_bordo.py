@@ -474,8 +474,9 @@ def main():
             log("DRY_RUN: nada foi gravado.")
             return 0
         if idade is not None and idade < LIM_MIN:
-            log("[ERRO] Diario alterado ha %d min (< %d): nao grava agora." % (int(idade), LIM_MIN))
-            return 1
+            log("[%s] Diario alterado ha %d min (< %d): nao grava agora." % ("AVISO" if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else "ERRO", int(idade), LIM_MIN))
+            # rodada automatica: nao e falha, a proxima (30 min depois) tenta de novo
+            return 0 if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else 1
         carimbo = datetime.datetime.utcnow().strftime("%Y%m%d-%H%M")
         subir(tok, CAMINHO.replace(".xlsx", " - backup %s.xlsx" % carimbo), dados)
         log("[gravacao] backup criado.")
