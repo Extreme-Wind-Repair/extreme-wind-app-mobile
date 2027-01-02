@@ -209,13 +209,18 @@ function pendDes(x){
   if(dd&&!(mm&&mm>dd))return {TIPO:'DESMOB',MAT:mat,DATA_EFEITO:dd.slice(6)+'/'+dd.slice(4,6)+'/'+dd.slice(0,4),DIARIO_EM:'1',STATUS_RH:'CONFIRMADO',doDiario:true};
   return null}
 function blocoProjeto(p,ativo){
+  var progR={};if(!ativo){var hj_=new Date();hj_.setHours(0,0,0,0);var hy_=ymd(hj_.toLocaleDateString('pt-BR',{timeZone:'America/Recife'}));var ev_=D.eventos||[];
+    ev_.forEach(function(e){if(e.TIPO!=='DESMOB'||e.STATUS_RH==='CANCELADO'||!/^(MESMO|NOVO)$/.test(String(e.REMOB||'').toUpperCase()))return;if(String(e.REMOB_PROJETO||e.PROJETO)!==p.nome)return;var m_=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(e.REMOB_RETORNO||''));if(!m_)return;if(new Date(+m_[1],+m_[2]-1,+m_[3])<=hj_)return;progR[String(e.MAT)]='Programado '+m_[3]+'/'+m_[2]+'/'+m_[1]});
+    var pm_={};ev_.forEach(function(e){if(e.TIPO!=='MOB'||e.STATUS_RH==='CANCELADO'||String(e.PROJETO)!==p.nome)return;var d=ymd(e.DATA);if(!d)return;var mt=String(e.MAT);if(ev_.some(function(x){return x!==e&&x.TIPO==='DESMOB'&&x.STATUS_RH!=='CANCELADO'&&String(x.MAT)===mt&&ymd(x.DATA)>=d}))return;if(pm_[mt]&&pm_[mt].d>=d)return;pm_[mt]={d:d,l:(d>hy_?'Programado ':'Mobilizado ')+fdata(e.DATA)}});
+    Object.keys(pm_).forEach(function(k){if(!progR[k])progR[k]=pm_[k].l});
+    if(p.tecnicos.length&&p.tecnicos.every(function(t){return progR[String(t.mat)]})){var oc_=el('div');oc_.style.display='none';return oc_}}
   if(ativo&&p.tecnicos.length&&p.tecnicos.every(function(t){return pendDes(t)})){var oc=el('div');oc.style.display='none';return oc}
   var box=el('div','proj'),h=el('div','proj-h');
   h.appendChild(el('h3',null,p.nome||'(sem nome)'));
   h.appendChild(el('span','tag',ufTxt(p)));
   if(p.cliente)h.appendChild(el('span','tag',p.cliente));
   if(p.data)h.appendChild(el('span','tag',(ativo?'Previsão de término ':'Início previsto ')+p.data));
-  var tecs=ativo?p.tecnicos.filter(function(t){return !pendDes(t)}):p.tecnicos;var progR={};if(!ativo){var hj_=new Date();hj_.setHours(0,0,0,0);(D.eventos||[]).forEach(function(e){if(e.TIPO!=='DESMOB'||e.STATUS_RH==='CANCELADO'||!/^(MESMO|NOVO)$/.test(String(e.REMOB||'').toUpperCase()))return;if(String(e.REMOB_PROJETO||e.PROJETO)!==p.nome)return;var m_=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(e.REMOB_RETORNO||''));if(!m_)return;if(new Date(+m_[1],+m_[2]-1,+m_[3])<=hj_)return;progR[String(e.MAT)]=m_[3]+'/'+m_[2]+'/'+m_[1]})}var mats=tecs.filter(function(t){return !progR[String(t.mat)]}).map(function(t){return t.mat}).filter(Boolean);
+  var tecs=ativo?p.tecnicos.filter(function(t){return !pendDes(t)}):p.tecnicos;var mats=tecs.filter(function(t){return !progR[String(t.mat)]}).map(function(t){return t.mat}).filter(Boolean);
   var b=el('button','btn'+(ativo?' bad':''),ativo?'Desmobilizar equipe':'Mobilizar equipe');
   b.disabled=!mats.length;
   b.addEventListener('click',function(){modalEvento(ativo?'DESMOB':'MOB',p,mats,null)});
@@ -225,7 +230,7 @@ function blocoProjeto(p,ativo){
   var t=el('table'),th=el('tr');['Técnico','Mob','Município/UF','Telefone',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
   tecs.forEach(function(x){
     var tr=el('tr');tr.appendChild(el('td',null,(x.mat?x.mat+' · ':'')+x.nome));
-    var pr_=progR[String(x.mat)];tr.appendChild(el('td',pr_?'':'mut',pr_?'Programado '+pr_:(x.mob||'—')));
+    var pr_=progR[String(x.mat)];tr.appendChild(el('td',pr_?'':'mut',pr_?pr_:(x.mob||'—')));
     tr.appendChild(el('td',null,x.municipio?(x.municipio+(x.uf?'/'+x.uf:'')):'—'));
     tr.appendChild(el('td',x.tel?'':'mut',x.tel?fone(x.tel):'sem telefone'));
     var ac=el('td');ac.style.whiteSpace='nowrap';
