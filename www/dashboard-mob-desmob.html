@@ -601,7 +601,6 @@ function modalEvento(tipo,p,mats,sai){window.__remobCid=cidUf(p);
     });
     if(erro){res.textContent=erro;if(/data de saída/.test(erro)){inD.scrollIntoView({block:'center'});inD.focus()}return}
     var obs=inOb.value.trim();
-    if(tipo==='DESMOB'){var vg=itens.concat(itensOut).filter(function(i){return i.remob==='MESMO'||i.remob==='NOVO'}).map(function(i){return 'Viagem programada de ida ('+(i.nome||i.mat)+'): saída de casa '+i.remobSaida+', chegada no projeto '+i.remobRetorno+(i.remob==='NOVO'?' ('+i.remobProj+')':'')+', '+i.remobPlano+', '+(i.destino||'')+' → '+i.remobDestino+'.'});if(vg.length)obs=(obs?obs+' ':'')+vg.join(' ')}
     if(sai)obs='Substitui mat. '+sai.mat+'. '+obs;
     ok.disabled=true;res.textContent='Enviando…';
     var envia=function(o){if(!sai)return EWAuth.post(o);var sub=String(inM.value||'').replace(/\D/g,'');var out=Object.assign({},o,{tipo:'DESMOB',itens:itensOut,escopo:'INDIVIDUAL',obs:'Saída por substituição (substituto mat. '+sub+'). '+inOb.value.trim()});return EWAuth.post(out).then(function(r0){if(!r0||!r0.ok||r0.simulacao)return r0;return EWAuth.post(o).then(function(r1){if(r1&&r1.ok&&!r1.simulacao)r1.gravados=(r1.gravados||0)+(r0.gravados||0);return r1})})};
