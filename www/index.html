@@ -809,5 +809,15 @@ document.querySelectorAll('[data-versao]').forEach(function (el) { el.textConten
   var tm=0,ivm=setInterval(function(){if(window.EWAuth&&EWAuth.post&&EWAuth.token&&EWAuth.token()){clearInterval(ivm);busca();setInterval(busca,300000)}else if(++tm>180)clearInterval(ivm)},1000);
 })();
 </script>
+<script>
+/* CACHE-EQUIPES (02/01/2027): mostra na hora o ultimo valor conhecido de Mob/Desmob/BDH/ativos/parques e grava o novo quando a consulta responder */
+(function(){var K='ew_eq_cache_v1',IDS=['eqAtivos','eqParques','eqMob','eqDesmob','eqBdh'],PADRAO={eqAtivos:1,eqParques:1};
+function g(i){return document.getElementById(i)}
+function ok(t){t=String(t||'').trim();return !!t&&t!=='\u2014'&&t!=='-'}
+try{var c=JSON.parse(localStorage.getItem(K)||'{}');IDS.forEach(function(i){var e=g(i);if(e&&c[i]!=null&&(PADRAO[i]||!ok(e.textContent)))e.textContent=c[i]})}catch(e){}
+function salva(){try{var o=JSON.parse(localStorage.getItem(K)||'{}');IDS.forEach(function(i){var e=g(i);if(e&&ok(e.textContent))o[i]=String(e.textContent).trim()});localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
+IDS.forEach(function(i){var e=g(i);if(e)new MutationObserver(salva).observe(e,{childList:true,characterData:true,subtree:true})});
+})();
+</script>
 </body>
 </html>
