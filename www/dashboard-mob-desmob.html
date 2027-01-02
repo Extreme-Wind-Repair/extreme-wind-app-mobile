@@ -188,7 +188,17 @@ function redesenhaLista(){
   b1.forEach(function(p){var f=String(p.fabricante||'—').toUpperCase();if(f!==ult){l.appendChild(el('div','fab',f));ult=f}l.appendChild(blocoProjeto(p,true))});
 }
 
-function pendDes(x){return (D.eventos||[]).filter(function(ev){return String(ev.MAT)===String(x.mat)&&ev.TIPO==='DESMOB'&&!ev.DIARIO_EM})[0]||null}
+function ymd(x){var f=fdata(x),m=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(f);return m?m[3]+m[2]+m[1]:''}
+function pendDes(x){
+  var mat=String(x.mat),mb=ymd(x.mob),evs=D.eventos||[],best=null,bd='';
+  evs.forEach(function(ev){if(String(ev.MAT)!==mat||ev.TIPO!=='DESMOB'||ev.STATUS_RH==='CANCELADO')return;var d=ymd(ev.DATA);if(mb&&d&&d<mb)return;if(!best||d>=bd){best=ev;bd=d}});
+  if(best&&evs.some(function(ev){return String(ev.MAT)===mat&&ev.TIPO==='MOB'&&ev.STATUS_RH!=='CANCELADO'&&ymd(ev.DATA)>bd}))best=null;
+  if(best)return best;
+  if(!mb)return null;
+  var L=(D.diarioEspelho||{}).linhas||[],dd='',mm='';
+  L.forEach(function(r){if(String(r[0])!==mat)return;var c=semAc(String(r[2]||'')).toUpperCase(),d=ymd(r[3]);if(!d||d<mb)return;if(/^DESMOB/.test(c)){if(d>=dd)dd=d}else if(/^MOBILIZ/.test(c)){if(d>mm)mm=d}});
+  if(dd&&!(mm&&mm>dd))return {TIPO:'DESMOB',MAT:mat,DATA_EFEITO:dd.slice(6)+'/'+dd.slice(4,6)+'/'+dd.slice(0,4),DIARIO_EM:'1',STATUS_RH:'CONFIRMADO',doDiario:true};
+  return null}
 function blocoProjeto(p,ativo){
   if(ativo&&p.tecnicos.length&&p.tecnicos.every(function(t){return pendDes(t)})){var oc=el('div');oc.style.display='none';return oc}
   var box=el('div','proj'),h=el('div','proj-h');
