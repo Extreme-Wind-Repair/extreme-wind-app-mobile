@@ -243,15 +243,15 @@ function nomeDe(mat){var n='';D.parques.forEach(function(p){p.tecnicos.forEach(f
 function fluxoRH(e){var s=String(e.STATUS_RH||'');if(e.TIPO==='CANCEL'||s==='CANCELADO')return 'Cancelado';if(s==='AGUARDANDO')return 'Aguarda logística';if(s==='CONFIRMADO')return 'Confirmado'+(e.CONFIRMADO_POR?' ('+e.CONFIRMADO_POR+')':'')+' · aguarda RH';if(s==='ENVIADO')return 'Enviado pelo RH';return '—'}
 function fdhr(x){if(!x)return '';var d=new Date(x);if(isNaN(d))return String(x);return d.toLocaleString('pt-BR',{timeZone:'America/Recife',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 function painelConfirma(){
-  var ev=(D.eventos||[]).filter(function(e){if(e.TIPO==='CANCEL')return false;/* 02/01/2027: confirmado sai daqui; o registro segue no Diario de Bordo */var d=dtBr(e.DATA_EFEITO);return e.STATUS_RH==='AGUARDANDO'&&!!d&&d<new Date()});
+  var ev=(D.eventos||[]).filter(function(e){if(e.TIPO==='CANCEL')return false;/* 02/01/2027: confirmado sai daqui; o registro segue no Diario de Bordo */var d=dtBr(e.DATA_EFEITO);return e.STATUS_RH==='AGUARDANDO'&&!!d});
   if(!ev.length)return null;
   var h0=new Date();h0.setHours(0,0,0,0);
-  function vence(e){var d=dtBr(e.DATA_EFEITO);return !!d&&d<=new Date()}
+  function vence(e){var d=dtBr(e.DATA_EFEITO);return !!d}
   ev.sort(function(a,b){return (dtBr(a.DATA_EFEITO)||0)-(dtBr(b.DATA_EFEITO)||0)});
   var nDue=ev.filter(function(e){return e.STATUS_RH==='AGUARDANDO'&&vence(e)}).length;
   var box=el('div');box.style.cssText='background:#E1EEF6;border:1px solid #9CC7E8;border-radius:10px;padding:14px;margin-bottom:14px';box.className='pc';
   box.appendChild(el('h3',null,'Confirmações da logística'));
-  var sub=el('div','mut',nDue?(nDue+' para confirmar hoje ou em atraso. Um de Robson, João Diniz ou Sandoval confirma e o item segue para o RH.'):'Nada para confirmar hoje. Itens programados aparecem na data de efeito.');
+  var sub=el('div','mut',nDue?(nDue+' para confirmar. Um de Robson, João Diniz ou Sandoval confirma e o item segue para o RH.'):'Nada para confirmar.');
   if(nDue)sub.style.cssText='color:#03456F;font-weight:700';
   box.appendChild(sub);
   var msg=el('div','mut','');
