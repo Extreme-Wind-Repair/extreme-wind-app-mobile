@@ -3,7 +3,7 @@ name: Diario de Bordo (espelho)
 on:
   schedule:
     # a cada 30 min, das 07h as 22h30 (Recife). Grava no Diario o que o portal ja confirmou e cuja data chegou.
-    - cron: "*/30 10-23,0-1 * * *"
+    - cron: "7,37 10-23,0-1 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
