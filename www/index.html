@@ -776,6 +776,8 @@ document.addEventListener('click', function (e) {
     }).catch(function(){});
   }
   window.addEventListener('load',function(){ setTimeout(atualiza,800); setInterval(atualiza,300000); });
+  /* 02/01/2027: se o login termina depois do load, repete ate haver sessao (antes ficava com os valores padrao da tela) */
+  (function(){var t=0,iv=setInterval(function(){if(window.EWAuth&&EWAuth.token&&EWAuth.token()){clearInterval(iv);atualiza()}else if(++t>180)clearInterval(iv)},1000)})();
 })();
 </script>
 <script src="ew-tema-externo.js"></script>
@@ -793,6 +795,18 @@ document.querySelectorAll('[data-versao]').forEach(function (el) { el.textConten
     if(m){m.textContent=+e.data.mob||0;m.title='Tecnicos com mobilizacao hoje (painel Mob e Desmob)'}
     if(d){d.textContent=+e.data.desmob||0;d.title='Tecnicos com desmobilizacao hoje (painel Mob e Desmob)'}
   });
+
+  /* o proprio index calcula o mesmo valor do painel (mobLer), sem depender do painel estar carregado */
+  function sa(x){return String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase()}
+  function fd(x){if(x==null||x==='')return '';var q=String(x);if(/^\d{2}\/\d{2}\/\d{4}/.test(q))return q.slice(0,10);var d=new Date(q);if(isNaN(d))return q;return d.toLocaleDateString('pt-BR',{timeZone:'America/Recife'})}
+  function yy(x){var m=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(fd(x));return m?m[3]+m[2]+m[1]:''}
+  function contaHoje(D){var hj=yy(new Date().toLocaleDateString('pt-BR',{timeZone:'America/Recife'})),vis={},o={mob:0,desmob:0};
+    function c(t,mat){var k=String(mat)+'|'+t;if(vis[k])return;vis[k]=1;o[t==='MOB'?'mob':'desmob']++}
+    (D.eventos||[]).forEach(function(e){if(e.TIPO!=='MOB'&&e.TIPO!=='DESMOB')return;if(e.STATUS_RH==='CANCELADO')return;if(yy(e.DATA)===hj)c(e.TIPO,e.MAT)});
+    ((D.diarioEspelho||{}).linhas||[]).forEach(function(r){if(yy(r[3])!==hj)return;var t=sa(r[7]||r[2]);if(t.indexOf('MOBILIZ')===0)c('MOB',r[0]);else if(t.indexOf('DESMOB')===0)c('DESMOB',r[0])});return o}
+  function aplica(o){var m=document.getElementById('eqMob'),d=document.getElementById('eqDesmob');window.__mobHoje=true;if(m){m.textContent=o.mob;m.title='Tecnicos com mobilizacao hoje (painel Mob e Desmob)'}if(d){d.textContent=o.desmob;d.title='Tecnicos com desmobilizacao hoje (painel Mob e Desmob)'}}
+  function busca(){EWAuth.post({action:'mobLer'}).then(function(r){if(r&&r.ok)aplica(contaHoje(r))}).catch(function(){})}
+  var tm=0,ivm=setInterval(function(){if(window.EWAuth&&EWAuth.post&&EWAuth.token&&EWAuth.token()){clearInterval(ivm);busca();setInterval(busca,300000)}else if(++tm>180)clearInterval(ivm)},1000);
 })();
 </script>
 </body>
