@@ -1,6 +1,9 @@
 name: Diario de Bordo (espelho)
 
 on:
+  schedule:
+    # a cada 30 min, das 07h as 22h30 (Recife). Grava no Diario o que o portal ja confirmou e cuja data chegou.
+    - cron: "*/30 10-23,0-1 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -26,7 +29,7 @@ jobs:
       - name: Espelhar eventos no Diario de Bordo
         run: python tools/sync_diario_bordo.py
         env:
-          DRY_RUN: ${{ github.event.inputs.dry_run || 'true' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || (github.event_name == 'schedule' && 'false' || 'true') }}
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
