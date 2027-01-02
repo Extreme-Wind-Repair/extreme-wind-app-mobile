@@ -975,14 +975,23 @@
      como BDH HOJE -- se alguém sair do BDH lá, sai daqui também no proximo
      ciclo, mesmo que ainda reste uma linha antiga na aba do Sheets (a linha
      antiga simplesmente para de ser exibida, não é apagada da planilha).
-     Última atualização: 28/12/2026. */
+     Última atualização: 02/01/2027. */
   const BDH_VAGAS_MESTRE = {
+    '106': { nome: 'ALEX SALES DA CUNHA',
+             certificacoes: ['BST', 'ART', 'BTT-E', 'LOTO GE Teorico'],
+             parques: [{ parque: 'Geribatu - RS', cliente: 'SIE' }] },
+    '331': { nome: 'ANTÔNIO ERIVANDO AGOSTINHO DA SILVA',
+             certificacoes: [],
+             parques: [{ parque: 'Oitis', cliente: 'GE' }, { parque: 'Babilônia - BA', cliente: 'SIE' }] },
+    '377': { nome: 'JOAB BEZERRA DE SALES',
+             certificacoes: ['BST', 'BRT'],
+             parques: [{ parque: 'Santo Agostinho - RN', cliente: 'SIE' }, { parque: 'São Vitor - BA', cliente: 'SIE' }] }
   };
   /* BANCO DE HORAS (14/12/2026): saldo do banco de horas no Sólides Ponto (API /hoursBalance, saldo total),
      em minutos, por matrícula, SÓ de quem está em BDH_VAGAS_MESTRE. Dado ESTÁTICO gerado por
      _scripts/gerar_banco_horas_reuniao.py (a chave do Sólides nunca vai para esta página). Não editar à mão. */
   /* BANCO_HORAS:INICIO (conteudo gerado por _scripts/gerar_banco_horas_reuniao.py) */
-  const BANCO_HORAS = {"atualizado":"28/12/2026 11:10","saldo":{}};
+  const BANCO_HORAS = {"atualizado":"02/01/2027 12:00","saldo":{"106":-9057,"331":-8738,"377":-8931}};
   /* BANCO_HORAS:FIM */
   function bancoHorasHtml(mat){
     const v = (BANCO_HORAS.saldo || {})[mat];
