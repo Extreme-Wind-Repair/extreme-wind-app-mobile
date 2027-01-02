@@ -214,7 +214,7 @@ function blocoProjeto(p,ativo){
   h.appendChild(el('span','tag',ufTxt(p)));
   if(p.cliente)h.appendChild(el('span','tag',p.cliente));
   if(p.data)h.appendChild(el('span','tag',(ativo?'Previsão de término ':'Início previsto ')+p.data));
-  var tecs=ativo?p.tecnicos.filter(function(t){return !pendDes(t)}):p.tecnicos;var mats=tecs.map(function(t){return t.mat}).filter(Boolean);
+  var tecs=ativo?p.tecnicos.filter(function(t){return !pendDes(t)}):p.tecnicos;var progR={};if(!ativo){var hj_=new Date();hj_.setHours(0,0,0,0);(D.eventos||[]).forEach(function(e){if(e.TIPO!=='DESMOB'||e.STATUS_RH==='CANCELADO'||!/^(MESMO|NOVO)$/.test(String(e.REMOB||'').toUpperCase()))return;if(String(e.REMOB_PROJETO||e.PROJETO)!==p.nome)return;var m_=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(e.REMOB_RETORNO||''));if(!m_)return;if(new Date(+m_[1],+m_[2]-1,+m_[3])<=hj_)return;progR[String(e.MAT)]=m_[3]+'/'+m_[2]+'/'+m_[1]})}var mats=tecs.filter(function(t){return !progR[String(t.mat)]}).map(function(t){return t.mat}).filter(Boolean);
   var b=el('button','btn'+(ativo?' bad':''),ativo?'Desmobilizar equipe':'Mobilizar equipe');
   b.disabled=!mats.length;
   b.addEventListener('click',function(){modalEvento(ativo?'DESMOB':'MOB',p,mats,null)});
@@ -224,7 +224,7 @@ function blocoProjeto(p,ativo){
   var t=el('table'),th=el('tr');['Técnico','Mob','Município/UF','Telefone',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
   tecs.forEach(function(x){
     var tr=el('tr');tr.appendChild(el('td',null,(x.mat?x.mat+' · ':'')+x.nome));
-    tr.appendChild(el('td','mut',x.mob||'—'));
+    var pr_=progR[String(x.mat)];tr.appendChild(el('td',pr_?'':'mut',pr_?'Programado '+pr_:(x.mob||'—')));
     tr.appendChild(el('td',null,x.municipio?(x.municipio+(x.uf?'/'+x.uf:'')):'—'));
     tr.appendChild(el('td',x.tel?'':'mut',x.tel?fone(x.tel):'sem telefone'));
     var ac=el('td');ac.style.whiteSpace='nowrap';
