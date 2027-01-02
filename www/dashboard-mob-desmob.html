@@ -471,6 +471,10 @@ function linhaTec(nome,t,des,getSaida){
   d2.appendChild(el('label',null,des?'Destino (casa do técnico)':'Origem (casa do técnico)'));
   var inCid=el('input');inCid.maxLength=60;inCid.value=cid(t&&t.municipio,t&&t.uf)||cidHist(t&&t.mat);d2.appendChild(inCid);
   g.appendChild(d1);g.appendChild(d2);box.appendChild(g);
+  var semTel=!(t&&t.tel),semEnd=!(t&&t.municipio),inTel=el('input'),inRua=el('input'),inBai=el('input'),inCep=el('input');
+  inTel.maxLength=20;inTel.placeholder='(00) 00000-0000';inRua.maxLength=120;inRua.placeholder='Rua, número, complemento';inBai.maxLength=60;inBai.placeholder='Bairro';inCep.maxLength=9;inCep.placeholder='CEP';
+  if(semTel){var ct=el('div');ct.appendChild(el('label',null,'Telefone de contato (técnico sem telefone cadastrado)'));ct.appendChild(inTel);box.appendChild(ct)}
+  if(semEnd){var ce=el('div');ce.appendChild(el('label',null,'Endereço do técnico (sem endereço cadastrado; a cidade/UF vai no campo acima)'));ce.appendChild(inRua);var g3=el('div','g2');g3.appendChild(inBai);g3.appendChild(inCep);ce.appendChild(g3);box.appendChild(ce)}
   var cvb=el('div','cvq');
   if(ind){cvb.appendChild(el('div','mut',des?'Contrato indeterminado: entra em BDH no 1º dia útil após chegar em casa.':'Contrato indeterminado: o BDH termina no dia útil anterior à saída.'))}
   else{cvb.appendChild(el('label',null,des?'Vai desconvocar o técnico?':'Vai convocar o técnico?'));
@@ -508,7 +512,7 @@ function linhaTec(nome,t,des,getSaida){
   box.appendChild(cvb);box.appendChild(pdb);pdAtualiza();box.appendChild(rmb);rmAtualiza();
   function tempo(){var n=difDias(getSaida(),inCh.value);lt.textContent=n===null?'':(n<0?'chegada antes da saída':(n===0?'mesmo dia':n+' dia(s) de viagem'))}
   inCh.addEventListener('change',function(){tempo();pdAtualiza()});
-  return {ind:ind,convoca:function(){return ind?'':cvSel},box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:function(){tempo();pdAtualiza()},perdiem:function(){return (cvSel==='SIM'&&!ind&&!des)?pdSel:''},remob:function(){return des?{remob:rmSel,remobSaida:inRs.value?isoParaBr(inRs.value):'',remobRetorno:inRr.value?isoParaBr(inRr.value):'',remobProj:selRp.value}:{}},remobIso:function(){return [inRs.value,inRr.value]},
+  return {ind:ind,contato:function(){var o={};if(semTel&&inTel.value.trim())o.telefone=inTel.value.trim();if(semEnd&&inRua.value.trim()){o.endereco=inRua.value.trim();o.bairro=inBai.value.trim();o.cep=inCep.value.trim();o.municipio=inCid.value.trim()}return o},convoca:function(){return ind?'':cvSel},box:box,sel:sel,plcs:plcs,inCh:inCh,inCid:inCid,tempo:function(){tempo();pdAtualiza()},perdiem:function(){return (cvSel==='SIM'&&!ind&&!des)?pdSel:''},remob:function(){return des?{remob:rmSel,remobSaida:inRs.value?isoParaBr(inRs.value):'',remobRetorno:inRr.value?isoParaBr(inRr.value):'',remobProj:selRp.value}:{}},remobIso:function(){return [inRs.value,inRr.value]},
     plano:function(){return PLANOS.filter(function(x){return sel[x]}).join(' + ').toUpperCase()},
     setPlano:function(o){Object.keys(sel).forEach(function(k){delete sel[k]});plcs.querySelectorAll('.plc').forEach(function(x){var on=!!o[x.textContent];x.classList.toggle('on',on);if(on)sel[x.textContent]=1})}};
 }
@@ -564,7 +568,7 @@ function modalEvento(tipo,p,mats,sai){
         if(!rr.remob)erro='Responda se '+nm+' será remobilizado.';
         else if(rr.remob==='MESMO'){if(!qi[0]||!qi[1])erro='Informe a saída de casa e a chegada no projeto de '+nm+'.';else if(qi[0]<=ch)erro='A saída de casa de '+nm+' precisa ser depois da chegada em casa.';else if(qi[1]<qi[0])erro='A chegada no projeto de '+nm+' não pode ser antes da saída de casa.'}
         else if(rr.remob==='NOVO'&&!rr.remobProj)erro='Escolha o projeto novo de '+nm+' (Bloco 3).';}
-      (x.out?itensOut:itens).push(Object.assign(x.it.remob(),{perdiem:x.it.perdiem(),convoca:cvv,mat:mat,nome:(nomeDe(mat)||''),plano:pl,chegada:isoParaBr(ch),data:((x.sd&&x.sd.value&&x.sd.value!==inD.value)?isoParaBr(x.sd.value):''),origem:des?cidP:cd,destino:des?cd:cidP}));
+      (x.out?itensOut:itens).push(Object.assign(x.it.remob(),x.it.contato(),{perdiem:x.it.perdiem(),convoca:cvv,mat:mat,nome:(nomeDe(mat)||''),plano:pl,chegada:isoParaBr(ch),data:((x.sd&&x.sd.value&&x.sd.value!==inD.value)?isoParaBr(x.sd.value):''),origem:des?cidP:cd,destino:des?cd:cidP}));
     });
     if(erro){res.textContent=erro;if(/data de saída/.test(erro)){inD.scrollIntoView({block:'center'});inD.focus()}return}
     var obs=inOb.value.trim();
