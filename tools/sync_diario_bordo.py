@@ -375,6 +375,10 @@ def publicar_espelho(dados):
     base = datetime.date(1899, 12, 30)
     ano_f, mes_f = (hoje.year + 1, 1) if hoje.month == 12 else (hoje.year, hoje.month + 1)
     ini = (datetime.date(hoje.year, hoje.month, 1) - base).days
+    # 02/01/2027: o mes anterior tambem vai no espelho (o portal o mostra ate a validacao do fechamento)
+    ini_cur = ini
+    ano_p, mes_p = (hoje.year - 1, 12) if hoje.month == 1 else (hoje.year, hoje.month - 1)
+    ini = (datetime.date(ano_p, mes_p, 1) - base).days
     fim = (datetime.date(ano_f, mes_f, 1) - base).days
 
     def tx(c, r):
@@ -418,10 +422,10 @@ def publicar_espelho(dados):
     for m, (e, r) in ult.items():
         if _norm(tx("I", r)).startswith("MOBILIZ"):
             mobs.append([m, tx("C", r), dt("E", r), tx("K", r), tx("L", r), tx("M", r)])
-    d = _portal({"op": "espelhar", "mes": _mes_pt(ini), "linhas": linhas, "mobilizados": mobs})
+    d = _portal({"op": "espelhar", "mes": _mes_pt(ini_cur), "linhas": linhas, "mobilizados": mobs})
     if not d.get("ok"):
         raise RuntimeError("Portal recusou o espelho (%s)." % str(d.get("error") or d.get("motivo") or d.get("ok"))[:40])
-    log("[espelho] mes %s: %d linhas do Diario publicadas no portal (%s)" % (_mes_pt(ini), len(linhas), d.get("linhas")))
+    log("[espelho] mes %s (com o anterior): %d linhas do Diario publicadas no portal (%s)" % (_mes_pt(ini_cur), len(linhas), d.get("linhas")))
     log("[espelho] mobilizados no Diario publicados: %d" % len(mobs))
 
 
