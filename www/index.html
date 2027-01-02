@@ -769,8 +769,8 @@ document.addEventListener('click', function (e) {
       if(el('eqAtivos')) el('eqAtivos').textContent=n;
       if(el('eqParques')) el('eqParques').textContent=b1.length;
       var vg=r.viagem||null, bd=(r.status||{})['BDH - Aguardando em Casa'];
-      if(el('eqMob')){ el('eqMob').textContent=vg?vg.mob:'\u2014'; el('eqMob').title=vg?'Em viagem para o projeto (parque ativo)':'Sem dados'; }
-      if(el('eqDesmob')){ el('eqDesmob').textContent=vg?vg.desmob:'\u2014'; el('eqDesmob').title=vg?'Em viagem para casa (parque ativo)':'Sem dados'; }
+      if(el('eqMob')&&!window.__mobHoje){ el('eqMob').textContent=vg?vg.mob:'\u2014'; el('eqMob').title=vg?'Em viagem para o projeto (parque ativo)':'Sem dados'; }
+      if(el('eqDesmob')&&!window.__mobHoje){ el('eqDesmob').textContent=vg?vg.desmob:'\u2014'; el('eqDesmob').title=vg?'Em viagem para casa (parque ativo)':'Sem dados'; }
       if(el('eqBdh')) el('eqBdh').textContent=(bd===undefined?0:bd);
       if(el('eqTram')){ el('eqTram').textContent='\u2014'; el('eqTram').title='Fonte ainda não definida'; }
     }).catch(function(){});
@@ -782,6 +782,18 @@ document.addEventListener('click', function (e) {
 <script>
 /* Versão deste portal, à vista na tela inicial e no login. Trocar em TODO commit de versão, igual ao topo do LEIA-ME.md. */
 document.querySelectorAll('[data-versao]').forEach(function (el) { el.textContent = 'v1.35.0'; });
+</script>
+<script>
+/* 02/01/2027: Mobilizacao/Desmob. do card "Equipes" = tecnicos com evento de mob/desmob HOJE, o mesmo valor do painel Mob e Desmob (o painel envia por postMessage ao abrir). */
+(function(){
+  window.addEventListener('message',function(e){
+    if(e.origin!==location.origin||!e.data||e.data.ew!=='mobdesmob-hoje')return;
+    var m=document.getElementById('eqMob'),d=document.getElementById('eqDesmob');
+    window.__mobHoje=true;
+    if(m){m.textContent=+e.data.mob||0;m.title='Tecnicos com mobilizacao hoje (painel Mob e Desmob)'}
+    if(d){d.textContent=+e.data.desmob||0;d.title='Tecnicos com desmobilizacao hoje (painel Mob e Desmob)'}
+  });
+})();
 </script>
 </body>
 </html>
