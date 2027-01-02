@@ -468,6 +468,8 @@ var PLANOS=['Aéreo','Rodoviário','Marítimo','Uber/táxi','Veículo alugado','
 function isoParaBr(v){var m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:''}
 function brParaIso(v){var m=String(v||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:''}
 function difDias(a,b){if(!a||!b)return null;return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)}
+function ufDe(p){var e=String((p&&p.estado)||'').trim();if(/^[A-Za-z]{2}$/.test(e))return e.toUpperCase();var m=/\/\s*([A-Za-z]{2})\s*$/.exec(String((p&&p.cidade)||''));return m?m[1].toUpperCase():''}
+function cidUf(p){var c=String((p&&p.cidade)||'').trim(),u=ufDe(p);if(!c)return '';if(!u||/\/\s*[A-Za-z]{2}\s*$/.test(c))return c;return c+'/'+u}
 function cid(c,u){c=String(c||'').trim();u=String(u||'').trim();return c?(u?c+'/'+u:c):''}
 function cidHist(mat){mat=String(mat||'');if(!mat)return '';var ev=D.eventos||[];for(var i=ev.length-1;i>=0;i--){var x=ev[i];if(String(x.MAT)!==mat||x.TIPO==='CANCEL')continue;var c=String((x.TIPO==='DESMOB'?x.DESTINO:x.ORIGEM)||'').trim();if(c)return c}return ''}
 function linhaTec(nome,t,des,getSaida){
@@ -531,7 +533,7 @@ function linhaTec(nome,t,des,getSaida){
     selRp.appendChild(new Option('Escolha o projeto',''));
     [['b1','Bloco 1 · em atividade'],['b2','Bloco 2 · próximos'],['b3','Bloco 3 · previstos']].forEach(function(g){var ls=D.parques.filter(function(q){return q.bloco===g[0]});if(!ls.length)return;var og=document.createElement('optgroup');og.label=g[1];ls.forEach(function(q){og.appendChild(new Option(q.nome,q.nome))});selRp.appendChild(og)});
     selRp.value=(t&&t.remobProj)||'';rmb.insertBefore(selRp,rmIn);
-    selRp.addEventListener('change',function(){var q=D.parques.filter(function(x){return x.nome===selRp.value})[0];if(q)inRd.value=cid(q.cidade,q.estado)});
+    selRp.addEventListener('change',function(){var q=D.parques.filter(function(x){return x.nome===selRp.value})[0];if(q)inRd.value=cidUf(q)});
     if(!inRd.value&&window.__remobCid)inRd.value=window.__remobCid;
   }
   function rmAtualiza(){if(!des)return;var seg=(ind||cvSel==='NAO'||cvSel==='AUTO');rmb.style.display=seg?'block':'none';if(!seg)rmSel='';Object.keys(rmBt).forEach(function(k){rmBt[k].classList.toggle('on',k===rmSel)});rmIn.style.display=(rmSel==='MESMO'||rmSel==='NOVO')?'block':'none';selRp.style.display=rmSel==='NOVO'?'block':'none'}
@@ -542,7 +544,7 @@ function linhaTec(nome,t,des,getSaida){
     plano:function(){return PLANOS.filter(function(x){return sel[x]}).join(' + ').toUpperCase()},
     setPlano:function(o){Object.keys(sel).forEach(function(k){delete sel[k]});plcs.querySelectorAll('.plc').forEach(function(x){var on=!!o[x.textContent];x.classList.toggle('on',on);if(on)sel[x.textContent]=1})}};
 }
-function modalEvento(tipo,p,mats,sai){window.__remobCid=cid(p.cidade,p.estado);
+function modalEvento(tipo,p,mats,sai){window.__remobCid=cidUf(p);
   var c=document.getElementById('mdlCard');c.textContent='';c.className='card wide';
   var des=tipo==='DESMOB',escopo=(sai||(mats&&mats.length===1&&p.tecnicos.length>1))?'INDIVIDUAL':'EQUIPE';
   c.appendChild(el('h3',null,(des?(escopo==='INDIVIDUAL'?'Desmobilizar técnico':'Desmobilizar equipe'):(sai?'Mobilizar substituto':'Mobilizar equipe'))+' · '+p.nome));
@@ -578,8 +580,9 @@ function modalEvento(tipo,p,mats,sai){window.__remobCid=cid(p.cidade,p.estado);
   var ac=el('div','ac'),can=el('button','btn sec','Cancelar'),ok=el('button','btn','Confirmar');
   can.addEventListener('click',fecha);
   ok.addEventListener('click',function(){
+    if(!ufDe(p)){res.textContent='O projeto '+p.nome+' está sem cidade/UF definido. Defina o local (CIDADE/UF) do projeto na Reunião Diária antes de registrar.';return}
     if(!inD.value){res.textContent='Informe a data de saída.';return}
-    var itens=[],itensOut=[],nomes={},cidP=cid(p.cidade,p.estado),erro='';
+    var itens=[],itensOut=[],nomes={},cidP=cidUf(p),erro='';
     linhas.forEach(function(x){
       var des=(x.out||tipo==='DESMOB');
       var mat=x.out?x.mat:(sai?String(inM.value||'').replace(/\D/g,''):x.mat);
@@ -602,17 +605,17 @@ function modalEvento(tipo,p,mats,sai){window.__remobCid=cid(p.cidade,p.estado);
     if(sai)obs='Substitui mat. '+sai.mat+'. '+obs;
     ok.disabled=true;res.textContent='Enviando…';
     var envia=function(o){if(!sai)return EWAuth.post(o);var sub=String(inM.value||'').replace(/\D/g,'');var out=Object.assign({},o,{tipo:'DESMOB',itens:itensOut,escopo:'INDIVIDUAL',obs:'Saída por substituição (substituto mat. '+sub+'). '+inOb.value.trim()});return EWAuth.post(out).then(function(r0){if(!r0||!r0.ok||r0.simulacao)return r0;return EWAuth.post(o).then(function(r1){if(r1&&r1.ok&&!r1.simulacao)r1.gravados=(r1.gravados||0)+(r0.gravados||0);return r1})})};
-    envia({action:'mobGravar',uf:(/^[A-Za-z]{2}$/.test(String(p.estado||'').trim())?String(p.estado).trim().toUpperCase():''),tipo:tipo,data:isoParaBr(inD.value),itens:itens,escopo:escopo,projeto:p.nome,parque:p.parkId,cliente:p.fabricante,motivo:inO.value,obs:obs}).then(function(r){
+    envia({action:'mobGravar',uf:ufDe(p),tipo:tipo,data:isoParaBr(inD.value),itens:itens,escopo:escopo,projeto:p.nome,parque:p.parkId,cliente:p.fabricante,motivo:inO.value,obs:obs}).then(function(r){
       ok.disabled=false;
       if(!r||!r.ok){
         var mm={DATA_INVALIDA:'Data inválida.',DUPLICADO:'Esse registro já existe.',MATS:'Matrícula inválida.',NEGADO:'Sem permissão.',SESSAO:'Sessão expirada.',OBS_OBRIGATORIA:'Escreva a observação.',PROJETO:'Projeto não informado.'};
-        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',PARQUE:'parque não informado',CLIENTE:'cliente não informado',DATA:'data de saída inválida',NOME:'nome do técnico não encontrado (não está na lista de equipes)',ORIGEM:'cidade de origem não informada',DESTINO:'cidade de destino não informada',MOTIVO:'motivo não informado',ENVIADO:'já enviado pelo RH',DIARIO:'evento no Diário há mais de 7 dias (cancelar não é permitido depois do Diário)',FECHADO:'mês já validado e fechado',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',REMOB:'remobilização inválida (confira as datas ou o projeto)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
+        if(r&&r.motivo==='ITENS'){var ex=(r.erros||[]).map(function(e){var q=String(e).split(':');var n=nomes[q[0]]||q[0];var w={CHEGADA:'chegada inválida (até 15 dias após a saída)',PLANO:'plano inválido',PARQUE:'parque não informado',CLIENTE:'cliente não informado',DATA:'data de saída inválida',NOME:'nome do técnico não encontrado (não está na lista de equipes)',ORIGEM:'cidade de origem não informada',DESTINO:'cidade de destino não informada',MOTIVO:'motivo não informado',ENVIADO:'já enviado pelo RH',DIARIO:'evento no Diário há mais de 7 dias (cancelar não é permitido depois do Diário)',FECHADO:'mês já validado e fechado',CONVOCA:'responda se vai '+(des?'desconvocar':'convocar'),PERDIEM:'per diem 100% só vale com domingo na viagem (informe a chegada)',UF:'projeto sem cidade/UF definido (defina o local do projeto na Reunião Diária)',REMOB:'remobilização inválida (confira as datas ou o projeto)',REPETIDO:'repetido'}[q[1]]||'dado inválido';return n+': '+w});res.textContent=ex.join(' · ')||'Dados inválidos.';return}
         res.textContent=mm[r&&r.motivo]||'Não foi possível registrar agora.';return}
       res.textContent=r.simulacao?('Simulação: '+r.previa+' registro(s) validado(s), nada foi gravado.'):(r.gravados+' registro(s) gravado(s).');
       if(!r.simulacao)setTimeout(function(){fecha();carregar()},900);
     }).catch(function(){ok.disabled=false;res.textContent='Não foi possível registrar agora.'});
   });
-  ac.appendChild(can);ac.appendChild(ok);c.appendChild(ac);abre();
+  ac.appendChild(can);ac.appendChild(ok);c.appendChild(ac);if(!ufDe(p)){res.textContent='O projeto '+p.nome+' está sem cidade/UF definido. Defina o local (CIDADE/UF) do projeto na Reunião Diária antes de registrar.'}abre();
 }
 
 carregar();
