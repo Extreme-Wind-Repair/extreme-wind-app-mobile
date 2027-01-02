@@ -152,17 +152,25 @@ function passa(p){
   return p.tecnicos.some(function(t){return String(t.nome).toLowerCase().indexOf(b)>=0});
 }
 
+function movHoje(){
+  var hj=ymd(new Date().toLocaleDateString('pt-BR',{timeZone:'America/Recife'})),vis={},o={mob:0,desmob:0};
+  function conta(t,mat){var k=String(mat)+'|'+t;if(vis[k])return;vis[k]=1;o[t==='MOB'?'mob':'desmob']++}
+  (D.eventos||[]).forEach(function(e){if(e.TIPO!=='MOB'&&e.TIPO!=='DESMOB')return;if(e.STATUS_RH==='CANCELADO')return;if(ymd(e.DATA)===hj)conta(e.TIPO,e.MAT)});
+  (((D.diarioEspelho||{}).linhas)||[]).forEach(function(r){if(ymd(r[3])!==hj)return;var t=semAc(String(r[7]||r[2]||'')).toUpperCase();if(t.indexOf('MOBILIZ')===0)conta('MOB',r[0]);else if(t.indexOf('DESMOB')===0)conta('DESMOB',r[0])});
+  return o}
+function avisaIndex(m){try{parent.postMessage({ew:'mobdesmob-hoje',mob:m.mob,desmob:m.desmob},location.origin)}catch(e){}}
 function desenhar(){
   var c=document.getElementById('conteudo');c.textContent='';
+  var b1=D.parques.filter(function(p){return p.bloco==='b1'}), pr=D.parques.filter(function(p){return p.bloco!=='b1'&&p.tecnicos.length});
+  var tec=0,semTel=0;b1.forEach(function(p){p.tecnicos.forEach(function(t){tec++;if(!t.tel)semTel++})});
+  var mh=movHoje();avisaIndex(mh);
+  var k=el('div','kpis');
+  [['Projetos ativos',b1.length],['Técnicos em campo',tec],['Equipes a mobilizar',pr.length],['Mob hoje',mh.mob],['Desmob hoje',mh.desmob],['Sem telefone',semTel]].forEach(function(x){var d=el('div','kpi');d.appendChild(el('div','lbl',x[0]));d.appendChild(el('div','n',x[1]));k.appendChild(d)});
+  c.appendChild(k);
+  var pc=painelConfirma();if(pc)c.appendChild(pc);
   c.appendChild(secaoDiario());
   c.appendChild(el('h2',null,'Programados e a confirmar'));
   var te=tabelaEventos();te.style.marginBottom='24px';c.appendChild(te);
-  var b1=D.parques.filter(function(p){return p.bloco==='b1'}), pr=D.parques.filter(function(p){return p.bloco!=='b1'&&p.tecnicos.length});
-  var tec=0,semTel=0;b1.forEach(function(p){p.tecnicos.forEach(function(t){tec++;if(!t.tel)semTel++})});
-  var k=el('div','kpis');
-  [['Projetos ativos',b1.length],['Técnicos em campo',tec],['Equipes a mobilizar',pr.length],['Sem telefone',semTel]].forEach(function(x){var d=el('div','kpi');d.appendChild(el('div','lbl',x[0]));d.appendChild(el('div','n',x[1]));k.appendChild(d)});
-  c.appendChild(k);
-  var pc=painelConfirma();if(pc)c.appendChild(pc);
 
   var bar=el('div','bar'),inp=el('input');inp.placeholder='Buscar projeto ou técnico';inp.value=busca;
   inp.addEventListener('input',function(){busca=inp.value.trim();redesenhaLista()});bar.appendChild(inp);
