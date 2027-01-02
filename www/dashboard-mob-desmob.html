@@ -165,7 +165,7 @@ function desenhar(){
   var tec=0,semTel=0;b1.forEach(function(p){p.tecnicos.forEach(function(t){tec++;if(!t.tel)semTel++})});
   var mh=movHoje();avisaIndex(mh);
   var k=el('div','kpis');
-  [['Projetos ativos',b1.length],['Técnicos em campo',tec],['Equipes a mobilizar',pr.length],['Mob hoje',mh.mob],['Desmob hoje',mh.desmob],['Sem telefone',semTel]].forEach(function(x){var d=el('div','kpi');d.appendChild(el('div','lbl',x[0]));d.appendChild(el('div','n',x[1]));k.appendChild(d)});
+  [['Projetos ativos',b1.length],['Técnicos em campo',tec],['Equipes a mobilizar',pr.filter(function(p){return !/^\s*TROCA\b/i.test(String(p.nome||''))}).length],['Mob hoje',mh.mob],['Desmob hoje',mh.desmob],['Sem telefone',semTel]].forEach(function(x){var d=el('div','kpi');d.appendChild(el('div','lbl',x[0]));d.appendChild(el('div','n',x[1]));k.appendChild(d)});
   c.appendChild(k);
   var pc=painelConfirma();if(pc)c.appendChild(pc);
   c.appendChild(secaoDiario());
