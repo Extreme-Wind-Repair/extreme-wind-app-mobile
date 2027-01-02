@@ -268,6 +268,7 @@ function tabelaEventos(){
   var rem=[];todos.forEach(function(e){if(e.TIPO==='DESMOB'&&String(e.REMOB||'').toUpperCase()==='MESMO'){var rb=isoBr(e.REMOB_RETORNO),dr=dtBr(rb);if(dr&&dr>hj)rem.push({TIPO:'MOB',DATA:rb,MAT:e.MAT,NOME:e.NOME,PROJETO:e.REMOB_PROJETO||e.PROJETO,MOTIVO:'Retorno programado (remobilização)',CHEGADA:'',_orig:e})}});
   var pc=todos.filter(function(e){return pendConf(e)||rhPend(e)}).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
   var pg=todos.filter(prog).concat(rem).sort(function(a,b){return dtBr(a.DATA)-dtBr(b.DATA)});
+  var idPg={};pg.forEach(function(e){if(e.ID_EVENTO)idPg[e.ID_EVENTO]=1});pc=pc.filter(function(e){return !(e.ID_EVENTO&&idPg[e.ID_EVENTO])});
   var ev=pc.concat(pg).slice(0,80);
   if(!ev.length)return el('div','vazio','Nenhum evento programado nem aguardando confirmação.');
   var t=el('table','ev'),th=el('tr');['Data','Tipo','Matrícula','Técnico','Projeto','Motivo','Chegada','Situação','Fluxo RH',''].forEach(function(x){th.appendChild(el('th',null,x))});t.appendChild(th);
