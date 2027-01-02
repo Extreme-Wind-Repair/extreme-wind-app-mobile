@@ -336,12 +336,12 @@ function secaoMesBotao(mes){
 function espelhoBotao(mes){
   var box=el('div'),nome=mesNome(mes)+'/'+mes.slice(0,4),b=el('button','btn',''),c=el('div');
   b.style.cssText='margin:14px 0 10px';c.appendChild(espelhoDiario(mes));
-  function pinta(){b.textContent='Eventos Diário de Bordo - '+nome+(ESP_ABERTO?'  ▴':'  ▾');c.style.display=ESP_ABERTO?'block':'none'}
-  b.onclick=function(){ESP_ABERTO=!ESP_ABERTO;pinta()};
+  window.__EA=window.__EA||{};var kk='m'+mes;if(window.__EA[kk]===undefined)window.__EA[kk]=!!ESP_ABERTO;function pinta(){var ab=window.__EA[kk];b.textContent='Eventos Diário de Bordo - '+nome+(ab?'  ▴':'  ▾');c.style.display=ab?'block':'none'}
+  b.onclick=function(){window.__EA[kk]=!window.__EA[kk];pinta()};
   pinta();box.appendChild(b);box.appendChild(c);return box}
 function espelhoDiario(mes){
   var box=el('div');
-  var E=D.diarioEspelho||{};if(E.mes&&semAc(E.mes)!==semAc(mesNome(mes)+'/'+mes.slice(2,4)))E={};var L=E.linhas||[];
+  var E=D.diarioEspelho||{};var rotM=semAc(mesNome(mes)+'/'+mes.slice(2,4));var L=(E.linhas||[]).filter(function(r){return semAc(String(r[6]||''))===rotM});
     var cols=['MAT','NOME','CLASSIFICAÇÃO','DATA','CHEGADA','TEMPO','MÊS','DESCRIÇÃO','ORIGEM','DESTINO','PARQUE','CLIENTE','MOTIVO','PLANO','OBSERVAÇÕES','SEMANA','Situação'];
   var rows=[];
   var vistos={};
@@ -375,7 +375,9 @@ function espelhoDiario(mes){
 function secaoDiario(){
   var h=new Date(),p2=function(n){return('0'+n).slice(-2)},cur=h.getFullYear()+'-'+p2(h.getMonth()+1),pv=new Date(h.getFullYear(),h.getMonth()-1,1),prev=pv.getFullYear()+'-'+p2(pv.getMonth()+1),box=el('div');
   var temPrev=(D.eventos||[]).some(function(e){return(e.TIPO==='MOB'||e.TIPO==='DESMOB')&&mesChave(e.DATA)===prev});
+  var rotP=semAc(mesNome(prev)+'/'+prev.slice(2,4));var espPrev=((D.diarioEspelho||{}).linhas||[]).some(function(r){return semAc(String(r[6]||''))===rotP});
   if(temPrev&&!(D.fechados||{})[prev])box.appendChild(secaoMesBotao(prev));
+  if((temPrev||espPrev)&&!(D.fechados||{})[prev])box.appendChild(espelhoBotao(prev));
   box.appendChild(espelhoBotao(cur));box.appendChild(secaoMesBotao(cur));return box}
 function modalFechar(mes,tot,sem,pend){
   var c=document.getElementById('mdlCard');c.textContent='';c.className='card';
